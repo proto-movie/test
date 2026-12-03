@@ -2743,6 +2743,8 @@
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, box-shadow 0.3s ease, border-radius 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .gs3-cell .genre-stack-film-treatment { max-height: 18%; max-width: 70%; left: 8%; bottom: 8%; }
+    .gs4-slide { position: absolute; inset: 0; opacity: 0; z-index: 2; pointer-events: none; }
+    .gs4-slide .genre-stack-film-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     /* Grid spots, and the transform-origin each grows from (its outer corner). */
     .gs3-cell--0 { left: 0; top: 0; transform-origin: 0 0; z-index: 1; }
     .gs3-cell--1 { right: 0; top: 0; transform-origin: 100% 0; z-index: 2; }
@@ -2770,6 +2772,14 @@
       .genre-tile--stack3:not(.row-carousel-peek):hover .gs3-cell:hover { transform: scale(2.07); opacity: 1; z-index: 10; box-shadow: 0 10px 28px rgba(0,0,0,0.45); border-radius: calc(var(--c) * 0.14 / 2.07); }
       /* The zoom scales the corners too, so divide the radius by the same 2.07 to keep it looking unchanged. */
       .genre-tile--stack4:not(.row-carousel-peek):hover .gs3-cell:hover { border-radius: 0; }
+      /* V4 slow crossfade: 0.6s after the cell starts growing (it takes 0.45s), each slide
+         fades in over 1s, holds 2s and fades out as the next fades in — 3s per film, the
+         cell's own film showing again between rounds. */
+      @keyframes gs4-cycle { 0% { opacity: 0; } 6.67% { opacity: 1; } 20% { opacity: 1; } 26.67% { opacity: 0; } 100% { opacity: 0; } }
+      .genre-tile--stack4:not(.row-carousel-peek):hover .gs3-cell:hover .gs4-slide {
+        animation: gs4-cycle 15s linear infinite both;
+        animation-delay: calc(0.6s + var(--k) * 3s);
+      }
       .genre-tile--stack3:not(.row-carousel-peek):hover .gs3-cell:hover .genre-stack-film-treatment,
       .genre-tile--stack3:not(.row-carousel-peek):hover .gs3-cell:hover .genre-stack-film-name { transform: scale(0.6); transform-origin: 0 100%; }
     }
@@ -7102,11 +7112,30 @@ function genreStackTileHTML(genre, idx = 0, doubletile = false, v2 = false) {
 // they open into a 2×2 grid, and hovering one film grows it to fill the grid (see .gs3-*).
 // V4 (v4 = true): the same stack-to-grid tile in a double-height row, with a big genre title
 // and the cards in the top middle (see .genre-tile--stack4).
+// V4: each cell also carries GS4_FADES more of the genre's films as stacked slides; once the
+// hovered cell has grown to fill the grid they crossfade slowly over it, one after another,
+// then back to the cell's own film (see .gs4-slide). Their images use data-src and only load
+// when the tile is first hovered (see the V4 fade loader script), so the row stays light.
+const GS4_FADES = 4;
 function genreStack3TileHTML(genre, idx = 0, doubletile = false, v4 = false) {
-  const films = nsRandomFilmsByGenre(genre, 4);
+  const pool = nsRandomFilmsByGenre(genre, v4 ? 4 + 4 * GS4_FADES : 4);
+  const films = pool.slice(0, 4);
+  const fadesHTML = i => {
+    if (!v4 || pool.length < 2) return '';
+    const slides = [];
+    for (let k = 0; k < GS4_FADES; k++) {
+      const f = pool[(4 + i * GS4_FADES + k) % pool.length];
+      slides.push(`<span class="gs4-slide" style="--k:${k}">
+        <img class="genre-stack-film-still" data-src="${f.image}" alt="">
+        ${nsStackFilmLabelHTML(f).replace(' src="', ' data-src="')}
+      </span>`);
+    }
+    return slides.join('');
+  };
   const cells = films.map((f, i) => `<span class="gs3-cell gs3-cell--${i}">
       <img class="genre-stack-film-still" src="${f.image}" alt="" loading="lazy">
       ${nsStackFilmLabelHTML(f)}
+      ${fadesHTML(i)}
     </span>`).join('');
   const color = NS_GENRE_STACK_TILE_COLOR_MAP[genre] || NS_GENRE_TILE_COLOR;
   return `<a class="genre-tile genre-tile--stack genre-tile--stack3${v4 ? ' genre-tile--stack4' : ''}${doubletile ? ' genre-tile--double' : ''}" href="${nsBrowseGenreHref(genre)}" target="_self" style="background:${color}" aria-label="${genre}">
@@ -7179,6 +7208,25 @@ function bfi5Output(ctx) {
   master.connect(delay); delay.connect(tone); tone.connect(fb); fb.connect(delay); tone.connect(wet); wet.connect(ctx.destination);
   return (bfi5Out = master);
 }
+// V4 fade loader: the first time a Colour + Stack V4 tile is hovered, its fade slides'
+// images get their real src (and title treatments their --ar, as renderGrid does for the rest).
+document.addEventListener('mouseover', e => {
+  const tile = e.target.closest && e.target.closest('.genre-tile--stack4');
+  if (!tile || tile.dataset.fadesLoaded) return;
+  tile.dataset.fadesLoaded = '1';
+  tile.querySelectorAll('.gs4-slide img[data-src]').forEach(img => {
+    if (img.classList.contains('genre-stack-film-treatment')) {
+      img.addEventListener('load', () => {
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const ar = img.naturalWidth / img.naturalHeight;
+        img.style.setProperty('--ar', ar.toFixed(3));
+        if (ar < 2.2) img.classList.add('genre-stack-film-treatment--square');
+      }, { once: true });
+    }
+    img.src = img.dataset.src;
+    img.removeAttribute('data-src');
+  });
+});
 // Every note of the MUBI ident, in the order it plays (sound by Yuri Suzuki; from MUBI's
 // own "MUBI Ident by SPIN, Yuri Suzuki, and the team at Pentagram" video): 62 hits found by
 // onset detection across its first 26s, 0.32s each, mono MP3, high-passed to drop the
