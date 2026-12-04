@@ -3447,6 +3447,9 @@
     .ns-style-opt-sound-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s; }
     .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track { background: #001489; }
     .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track::after { transform: translateX(18px); }
+    /* V5.2's hover colours, one segment per genre in list order (hover a segment for its name). */
+    .ns-style-opt-colors { display: flex; height: 14px; margin-top: 10px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,0.35); }
+    .ns-style-opt-colors > span { flex: 1; }
     .ns-style-opt-sound:focus-visible { outline: 2px solid #001489; outline-offset: 2px; border-radius: 4px; }
     #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-sound { color: #fff; border-top-color: rgba(255,255,255,0.3); }
     #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-sound-track { background: rgba(255,255,255,0.35); }
@@ -8559,7 +8562,7 @@ const NS_GENRE_STYLE_DESCS = {
   type21: 'No commas. On hover one large film still floats above the word and crossfades through 5 of the genre\'s films.',
   type3: 'Bigger type. On hover the word takes its genre colour and one or two letters turn into film stills.',
   type5: 'Bigger type. On hover every letter pops into a film still of a different shape, one by one, starting slow and speeding up.',
-  type52: 'All caps in black. On hover the other genres turn grey and the letters turn, left to right, into same-size squares that play a few frames of a scene from the genre\'s most popular film.',
+  type52: 'All caps in black. On hover the genre takes its colour (below), the others turn grey, and its letters turn, left to right, into same-size squares that play a few frames of a scene from the genre\'s most popular film.',
   type7: 'V5 with a pounding four-to-the-floor kick drum at 140 BPM while the list is on screen, so you can hover the genres in time with the beat.',
   type6: 'All caps in black, with commas. On hover a film still slides open to the right of the word, and every other word fades to light grey.',
   stack: 'Coloured genre tiles with a small fanned stack of 3 films. On hover the tile lifts and the stack spreads a little.',
@@ -8589,6 +8592,13 @@ document.querySelectorAll('#laneOfGenresStyleToggle .ns-type-toggle-btn').forEac
   d.className = 'ns-style-opt-desc';
   d.textContent = NS_GENRE_STYLE_DESCS[b.dataset.nsGenreStyle] || '';
   b.appendChild(d);
+  if (b.dataset.nsGenreStyle === 'type52') {
+    const strip = document.createElement('span');
+    strip.className = 'ns-style-opt-colors';
+    strip.setAttribute('aria-label', 'Hover colours by genre');
+    strip.innerHTML = NS_LANE_OF_GENRES_ITEMS.map(g => `<span style="background:${NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR}" title="${g}"></span>`).join('');
+    b.appendChild(strip);
+  }
   if (['type5', 'type52', 'type7'].includes(b.dataset.nsGenreStyle)) {
     const sw = document.createElement('span');
     sw.className = 'ns-style-opt-sound';
