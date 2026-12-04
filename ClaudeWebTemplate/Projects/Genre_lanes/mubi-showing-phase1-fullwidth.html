@@ -2988,6 +2988,38 @@
     .bfi5-br { flex-basis: 100%; height: 0; margin-bottom: -6px; }
     /* Slightly tighter lines than V3. */
     .bfi-genre-section--v5 .bfi-genre-list { row-gap: 6px; }
+    /* Type Only V6 — all caps, Riforma Regular, black, with commas. The list flows as inline
+       text (not flex) so an opening still can wrap to the next line on its own instead of
+       pushing its word there. On hover the still's slot widens from 0 while the image slides
+       in from the left, and the other words fade to light grey. */
+    .bfi-genre-section--v6 .bfi-genre-list { display: block; line-height: 1.12; font-family: Riforma, sans-serif; font-size: clamp(32px, 4.6vw, 62px); }
+    .bfi-genre-section--v6 .bfi-genre-word {
+      display: inline; white-space: normal;
+      font-weight: 400; text-transform: uppercase; letter-spacing: 0;
+      color: #000; transition: color 0.3s ease;
+    }
+    .bfi-genre-section--v6 .bfi-genre-word:hover { color: #000; }
+    .bfi6-label { white-space: nowrap; }
+    .bfi6-reveal {
+      display: inline-block; vertical-align: baseline;
+      width: 0; height: 0.72em; margin-left: 0; overflow: hidden;
+      transition: width 0.55s cubic-bezier(.2,.7,.2,1), margin-left 0.55s cubic-bezier(.2,.7,.2,1);
+    }
+    .bfi6-reveal img {
+      display: block; width: 1.28em; height: 100%; object-fit: cover;
+      transform: translateX(-100%);
+      transition: transform 0.55s cubic-bezier(.2,.7,.2,1);
+    }
+    @media (hover: hover) {
+      .bfi-genre-section--v6 .bfi-genre-list:has(.bfi6-word:hover) .bfi6-word:not(:hover) { color: #d4d4d4; }
+      .bfi6-word:hover .bfi6-reveal { width: 1.28em; margin-left: 0.18em; }
+      .bfi6-word:hover .bfi6-reveal img { transform: none; }
+    }
+    :root[data-theme="dark"] .bfi-genre-section--v6 .bfi-genre-word,
+    :root[data-theme="dark"] .bfi-genre-section--v6 .bfi-genre-word:hover { color: #fff; }
+    @media (hover: hover) {
+      :root[data-theme="dark"] .bfi-genre-section--v6 .bfi-genre-list:has(.bfi6-word:hover) .bfi6-word:not(:hover) { color: #444; }
+    }
     .bfi-genre-section--v5 .bfi-genre-word { line-height: 0.95; }
     @media (hover: hover) {
       .bfi5-word:hover { color: var(--gc); }
@@ -4481,6 +4513,7 @@
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type21">V2.1</button>
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type3">V3</button>
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type5">V5</button>
+                    <button class="ns-type-toggle-btn" data-ns-genre-style="type6">V6</button>
                   </div>
                   <div class="ns-toggle-row ns-style-sound" id="bfi5SoundRow">
                     <div>
@@ -6522,7 +6555,7 @@ function renderGrid() {
   // branch below) once they actually have more than one lane's worth (4) of content to page
   // through. Essential Viewing keeps its own fixed 6-tile layout; Spotlight is unrelated.
   .map(row => {
-    if (!nsCarouselLayout() || row.isSpotlight || row.isNewToMubi || (row.isGenreTiles && ['type', 'type2', 'type21', 'type3', 'type5'].includes(nsState.laneOfGenresStyle))) return row;
+    if (!nsCarouselLayout() || row.isSpotlight || row.isNewToMubi || (row.isGenreTiles && ['type', 'type2', 'type21', 'type3', 'type5', 'type6'].includes(nsState.laneOfGenresStyle))) return row;
     const count = row.films ? row.films.length : (row.colls ? row.colls.length : 0);
     // Film rows are carousels from 2 films up (e.g. Outstretched Hands: Two by Ken Loach),
     // so they sit on the same peeking grid; collection rows still need more than 4.
@@ -6531,7 +6564,7 @@ function renderGrid() {
 
   container.innerHTML = rows.map((row, rowIdx) => {
     if (row.isSpotlight) return spotlightSectionHTML(row.spotlightColl, rowIdx);
-    if (row.isGenreTiles && ['type', 'type2', 'type21', 'type3', 'type5'].includes(nsState.laneOfGenresStyle)) return bfiGenreSectionHTML(row, rowIdx, nsState.laneOfGenresStyle);
+    if (row.isGenreTiles && ['type', 'type2', 'type21', 'type3', 'type5', 'type6'].includes(nsState.laneOfGenresStyle)) return bfiGenreSectionHTML(row, rowIdx, nsState.laneOfGenresStyle);
     if (row.isCollections) {
       const buildCollTiles = colls => row.isGenreTiles
         ? colls.map((g, i) => (nsState.laneOfGenresStyle === 'stack3' || nsState.laneOfGenresStyle === 'stack4') ? genreStack3TileHTML(g, i, row.doubletile, nsState.laneOfGenresStyle === 'stack4') : (nsState.laneOfGenresStyle === 'stack' || nsState.laneOfGenresStyle === 'stack2') ? genreStackTileHTML(g, i, row.doubletile, nsState.laneOfGenresStyle === 'stack2') : genreTileHTML(g, i, row.doubletile)).join('')
@@ -7435,7 +7468,23 @@ function bfi5WordHTML(g) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
   schedule();
 })();
+// V6 (style 'type6'): all-caps Riforma Regular in black, with commas. Each genre word holds
+// a hidden film still (.bfi6-reveal) that slides open to the right of the word on hover,
+// while every other word fades to light grey (see .bfi-genre-section--v6).
+function bfi6SectionHTML(row) {
+  const word = (href, label, img, last) => `<a class="bfi-genre-word bfi6-word" href="${href}" target="_self"><span class="bfi6-label">${label}${last ? '' : ','}</span>${img
+    ? `<wbr><span class="bfi6-reveal" aria-hidden="true"><img src="${img}" alt="" loading="lazy"></span>` : ''}</a> `;
+  const genres = row.colls.map(g => word(nsBrowseGenreHref(g), g, (nsRandomFilmsByGenre(g, 1)[0] || {}).image)).join('');
+  return `
+    <div class="row-section bfi-genre-section bfi-genre-section--v6" aria-label="${row.title}">
+      <div class="bfi-genre-list">
+        ${genres}${word(`${NS_BROWSE_URL}?sort=rating`, 'Rating')}${word(NS_BROWSE_URL, 'Language')}${word(NS_BROWSE_URL, '&amp; more', null, true)}
+      </div>
+    </div>
+  `;
+}
 function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
+  if (style === 'type6') return bfi6SectionHTML(row);
   const v21 = style === 'type21', v2 = style === 'type2' || v21, v5 = style === 'type5', v3 = style === 'type3' || v5;
   const peekHTML = g => {
     const cards = nsRandomFilmsByGenre(g, 3).map(f => `<span class="bfi2-card">
@@ -7965,7 +8014,7 @@ function nsLoadState() {
 // persona so Continue Watching / Your Watchlist / Suggested for You all have content to show.
 const nsState = Object.assign({ watchlist: nsCatalogSlugs(2, 20), continueWatching: nsCatalogSlugs(22, 3), watched: nsCatalogSlugs(25, 20), marquee: ['it-was-just-an-accident'], spotlight: [], collectionsDisplayCount: 6, numberOfRows: 5, laneOfLanes: true, allDoubleTiles: false, carouselRows: true, carouselProgress: false, rowSpacing: true, stage1: false, parallax: true, parallaxStrength: 1, topTen: true, hoverGenres: false, genreLane: false, genreLaneGenre: 'Documentary', comingSoon: true, laneOfGenres: true, laneOfGenresStyle: 'stack', marqueeDisplayCount: 1, marqueeNavStyle: 'rotation', marqueeSquareCorners: false, watchNextMerged: false, meta: {} }, nsLoadState());
 // Phase 1 only offers Type Only / Colour + Stack for Lane of Genres — fall back from a saved 'tiles' choice.
-if (!['type', 'type2', 'type21', 'type3', 'type5', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
+if (!['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
 // Stage radios are gone from Settings — always Stage 2, even if Stage 1 was saved earlier.
 nsState.stage1 = false;
 
@@ -8049,7 +8098,7 @@ function nsSyncFromSheet() {
       if (nsHasLocalEdits) return;
       Object.assign(nsState, remote);
       nsState.stage1 = false;   // always Stage 2 — the Sheet may still hold an old Stage 1 pick
-      if (!['type', 'type2', 'type21', 'type3', 'type5', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
+      if (!['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
       localStorage.setItem(NS_STORAGE_KEY, JSON.stringify(nsState));
       // Refresh the page itself, not just the settings modal — the Sheet may hold
       // different picks than whatever was last saved to this browser's localStorage.
@@ -8335,6 +8384,7 @@ const NS_GENRE_STYLE_DESCS = {
   type21: 'No commas. On hover one large film still floats above the word and crossfades through 5 of the genre\'s films.',
   type3: 'Bigger type. On hover the word takes its genre colour and one or two letters turn into film stills.',
   type5: 'Bigger type. On hover every letter pops into a film still of a different shape, one by one, starting slow and speeding up.',
+  type6: 'All caps in black, with commas. On hover a film still slides open to the right of the word, and every other word fades to light grey.',
   stack: 'Coloured genre tiles with a small fanned stack of 3 films. On hover the tile lifts and the stack spreads a little.',
   stack2: 'A bigger fanned stack, centred on the tile. On hover the cards straighten into a row of films across the tile.',
   stack3: 'A small stack of 4 films in the tile\'s corner. On hover it opens into a 2×2 grid, and the film under the pointer fills the grid.',
