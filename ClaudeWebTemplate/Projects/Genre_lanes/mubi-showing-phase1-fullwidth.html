@@ -3726,11 +3726,23 @@
     .ns-infobar.is-dismissed { box-shadow: none; visibility: hidden; transition: transform 0.3s ease, visibility 0s linear 0.3s; }
     .ns-infobar-icon { font-size: 19px; flex-shrink: 0; }
     .ns-infobar-text { flex: 1; }
-    /* Touch screens get the shake hint instead of the keyboard one. */
-    .ns-infobar-text--shake { display: none; }
+    /* Touch screens: instead of the keyboard hint bar, a round blue Settings button sits in
+       the bottom-right corner (shaking the phone opens Settings too). */
+    .ns-settings-fab { display: none; }
     @media (hover: none) and (pointer: coarse) {
-      .ns-infobar-text--keys { display: none; }
-      .ns-infobar-text--shake { display: block; }
+      .ns-infobar { display: none; }
+      .ns-settings-fab {
+        position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        z-index: 1100;
+        width: 52px; height: 52px; border-radius: 50%; border: none; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+        background: #001489; color: #fff;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .ns-settings-fab .material-icons { font-size: 26px; }
+      .ns-settings-fab:active { transform: scale(0.94); }
     }
     .ns-infobar-text kbd {
       display: inline-block;
@@ -4491,12 +4503,14 @@
 <div class="ns-width-panel" id="nsWidthPanel" aria-hidden="true"></div>
 <div class="ns-infobar" id="nsInfobar">
   <span class="material-icons ns-infobar-icon" aria-hidden="true">info</span>
-  <span class="ns-infobar-text ns-infobar-text--keys">Press <kbd>S</kbd> for settings.</span>
-  <span class="ns-infobar-text ns-infobar-text--shake">Shake your phone for settings.</span>
+  <span class="ns-infobar-text">Press <kbd>S</kbd> for settings.</span>
   <button class="ns-infobar-close" id="nsInfobarClose" aria-label="Dismiss">
     <span class="material-icons">close</span>
   </button>
 </div>
+<button class="ns-settings-fab" id="nsSettingsFab" aria-label="Settings">
+  <span class="material-icons" aria-hidden="true">settings</span>
+</button>
 <div class="settings-modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="settings-modal-head">
     <div class="settings-modal-title-row">
@@ -9760,6 +9774,7 @@ document.addEventListener('keydown', e => {
 /* ─── KEYBOARD-SHORTCUT HINT BAR ─── floating at the bottom of the viewport (position:fixed,
    see its own CSS comment) so dismissing/showing it never affects any other layout math on
    the page — unlike the top-of-flow version this replaced. */
+document.getElementById('nsSettingsFab').addEventListener('click', openSettingsModal);
 document.getElementById('nsInfobarClose').addEventListener('click', () => {
   document.getElementById('nsInfobar').classList.add('is-dismissed');
 });
