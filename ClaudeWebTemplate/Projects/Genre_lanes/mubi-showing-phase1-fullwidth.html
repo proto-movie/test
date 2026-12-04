@@ -3726,6 +3726,12 @@
     .ns-infobar.is-dismissed { box-shadow: none; visibility: hidden; transition: transform 0.3s ease, visibility 0s linear 0.3s; }
     .ns-infobar-icon { font-size: 19px; flex-shrink: 0; }
     .ns-infobar-text { flex: 1; }
+    /* Touch screens get the shake hint instead of the keyboard one. */
+    .ns-infobar-text--shake { display: none; }
+    @media (hover: none) and (pointer: coarse) {
+      .ns-infobar-text--keys { display: none; }
+      .ns-infobar-text--shake { display: block; }
+    }
     .ns-infobar-text kbd {
       display: inline-block;
       font-family: inherit;
@@ -4485,7 +4491,8 @@
 <div class="ns-width-panel" id="nsWidthPanel" aria-hidden="true"></div>
 <div class="ns-infobar" id="nsInfobar">
   <span class="material-icons ns-infobar-icon" aria-hidden="true">info</span>
-  <span class="ns-infobar-text">Press <kbd>S</kbd> for settings.</span>
+  <span class="ns-infobar-text ns-infobar-text--keys">Press <kbd>S</kbd> for settings.</span>
+  <span class="ns-infobar-text ns-infobar-text--shake">Shake your phone for settings.</span>
   <button class="ns-infobar-close" id="nsInfobarClose" aria-label="Dismiss">
     <span class="material-icons">close</span>
   </button>
@@ -9719,6 +9726,37 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   openSettingsModal();
 });
+// Shaking the phone opens Content Settings too (the touch-screen equivalent of "s"). A shake
+// is two sharp jolts within 0.8s; after one, it waits 1.5s before listening again. iOS only
+// sends motion events once the visitor allows them, which it asks for on a tap, so the
+// first tap anywhere on the page asks.
+(function(){
+  if (typeof DeviceMotionEvent === 'undefined') return;
+  let last = null, jolts = [], quietUntil = 0;
+  function onMotion(e) {
+    const a = e.accelerationIncludingGravity;
+    if (!a || a.x == null) return;
+    const now = Date.now();
+    if (last) {
+      const d = Math.abs(a.x - last.x) + Math.abs(a.y - last.y) + Math.abs(a.z - last.z);
+      if (d > 25 && now > quietUntil) {
+        jolts = jolts.filter(t => now - t < 800);
+        jolts.push(now);
+        if (jolts.length >= 2) {
+          jolts = []; quietUntil = now + 1500;
+          if (!document.getElementById('settingsModal').classList.contains('is-open')) openSettingsModal();
+        }
+      }
+    }
+    last = { x: a.x, y: a.y, z: a.z };
+  }
+  // Listen straight away (Android sends events without asking); where the browser needs
+  // permission first, the events simply start arriving once it's granted.
+  window.addEventListener('devicemotion', onMotion);
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    document.addEventListener('touchend', () => { DeviceMotionEvent.requestPermission().catch(() => {}); }, { once: true });
+  }
+})();
 /* ─── KEYBOARD-SHORTCUT HINT BAR ─── floating at the bottom of the viewport (position:fixed,
    see its own CSS comment) so dismissing/showing it never affects any other layout math on
    the page — unlike the top-of-flow version this replaced. */
