@@ -3045,6 +3045,18 @@
        black and fades the others to grey. */
     .bfi-genre-section--v52 .bfi-genre-word { color: #141414; transition: color 0.3s ease; }
     :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-word { color: #fff; }
+    /* Tighter still on phones, where the small size makes the caps read loosely spaced. */
+    @media (max-width: 809px) {
+      .bfi-genre-section--v52 .bfi-genre-word { letter-spacing: -0.09em; }
+      /* One genre per line on phones. */
+      .bfi-genre-section--v52 .bfi-genre-list { flex-direction: column; align-items: flex-start; }
+      .bfi-genre-section--v52 .bfi5-br { display: none; }
+    }
+    /* Touch: the tapped genre takes its colour, the others turn grey. */
+    .bfi-genre-section--v52 .bfi-genre-list:has(.is-active) .bfi-genre-word:not(.is-active) { color: #a29f9a; }
+    :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-list:has(.is-active) .bfi-genre-word:not(.is-active) { color: #444; }
+    .bfi-genre-section--v52 .bfi5-word.is-active { color: var(--gc); }
+    :root[data-theme="dark"] .bfi-genre-section--v52 .bfi5-word.is-active { color: color-mix(in srgb, var(--gc) 55%, #fff); }
     @media (hover: hover) {
       .bfi-genre-section--v52 .bfi-genre-word:hover { color: #141414; }
       :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-word:hover { color: #fff; }
@@ -3057,6 +3069,14 @@
     @media (hover: hover) {
       .bfi5-word:hover { color: var(--gc); }
       :root[data-theme="dark"] .bfi5-word:hover { color: color-mix(in srgb, var(--gc) 55%, #fff); }
+    }
+    /* On touch screens a tap plays the same animation: the V5 driver marks the tapped word
+       .is-active (a second tap opens it). */
+    .bfi5-word.is-active { color: var(--gc); }
+    :root[data-theme="dark"] .bfi5-word.is-active { color: color-mix(in srgb, var(--gc) 55%, #fff); }
+    /* The letter-to-still mechanics apply on every device; only the driver differs
+       (pointer hover on desktop, tap on touch). */
+    @media all {
       .bfi5-ch { transition: opacity 0.1s ease; }
       .bfi5-slot { width: var(--lw, auto); transition: width 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), margin 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
       /* The letter's box grows 90% of the way from the letter's width to the shape's, with a
@@ -3082,7 +3102,7 @@
     }
     /* V5.2: each opened slot is exactly its square's width with no margin, so the frames sit
        flush against each other. */
-    @media (hover: hover) {
+    @media all {
       /* No bounce: the slot snaps to its square's width instead of springing open. */
       .bfi-genre-section--v52 .bfi5-slot { transition: none; }
       .bfi-genre-section--v52 .bfi5-slot.is-on { width: var(--w); margin-inline: 0; }
@@ -3820,6 +3840,16 @@
       .settings-column { border-right: none; border-bottom: 1px solid #EAEAEA; }
       .settings-list { max-height: 220px; }
       .settings-details { width: 100%; max-width: 100%; }
+    }
+    /* Phones: Settings fills the whole screen (dvh so it isn't cut off under the browser's
+       toolbars) and the style list scrolls in full instead of a short box. */
+    @media (max-width: 809px) {
+      .settings-modal {
+        top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh;
+        border-radius: 0; transform: translateY(2%);
+      }
+      .settings-modal.is-open { transform: none; }
+      .settings-list { max-height: none; }
     }
   </style>
 
@@ -7535,6 +7565,7 @@ function bfi5WordHTML(g, v52 = false) {
     clearTimeout(timer); timer = null;
     if (active) {
       const w = active;
+      w.classList.remove('is-active');
       w.querySelectorAll('.bfi5-slot.is-on').forEach(sl => { sl.classList.remove('is-on'); sl.style.zIndex = ''; });
       // Once the slots have animated back to letter width, drop the pinned widths so they
       // re-measure next time (the type size follows the viewport).
@@ -7542,13 +7573,31 @@ function bfi5WordHTML(g, v52 = false) {
     }
     active = null;
   }
+  // Touch: a tap plays the word's animation, holds the finished frames for a moment, then
+  // follows the link. Tapping the same word again mid-animation goes straight there.
+  let pending = null;
+  document.addEventListener('click', e => {
+    if (canHover.matches) return;
+    const word = e.target.closest && e.target.closest('.bfi5-word');
+    if (word && word === active) return;
+    clearTimeout(pending);
+    stop();
+    if (!word) return;
+    e.preventDefault();
+    start(word, () => { pending = setTimeout(() => { location.href = word.href; }, 450); });
+  });
+  // Coming back to the page (incl. from the back/forward cache) shows the words as letters.
+  window.addEventListener('pageshow', () => { clearTimeout(pending); stop(); });
   document.addEventListener('mouseover', e => {
     if (!canHover.matches) return;
     const word = e.target.closest && e.target.closest('.bfi5-word');
     if (word === active) return;
     stop();
-    if (!word) return;
+    if (word) start(word);
+  });
+  function start(word, done) {
     active = word;
+    word.classList.add('is-active');
     // Pin each letter's own width so the slot can animate from it to the shape's width.
     word.querySelectorAll('.bfi5-slot').forEach(sl => { if (!sl.style.getPropertyValue('--lw')) sl.style.setProperty('--lw', sl.getBoundingClientRect().width + 'px'); });
     // V5.2 goes left to right; V5 / V7 go in random order.
@@ -7557,7 +7606,7 @@ function bfi5WordHTML(g, v52 = false) {
     // Starts slow and accelerates: each gap is 68% of the one before, from 340ms down to 40ms.
     let i = 0, gap = 340;
     const next = () => {
-      if (i >= order.length) { timer = null; return; }
+      if (i >= order.length) { timer = null; if (done) done(); return; }
       order[i].style.zIndex = 1 + i;
       order[i++].classList.add('is-on');
       bfi5Pop();
@@ -7565,7 +7614,7 @@ function bfi5WordHTML(g, v52 = false) {
       gap = Math.max(40, gap * 0.68);
     };
     next();
-  });
+  }
   document.addEventListener('mouseleave', stop);
 })();
 // Type Only V5 line breaks: a hovered word grows (each letter's slot widens to its still), and
@@ -7579,7 +7628,6 @@ function bfi5WordHTML(g, v52 = false) {
     const list = document.querySelector('.bfi-genre-section--v5 .bfi-genre-list');
     if (!list) return;
     list.querySelectorAll('.bfi5-br').forEach(b => b.remove());
-    if (!canHover.matches) return;
     // Most any word grows: sum over its letters of (shape width + 0.1em gap - letter width).
     let grow = 0;
     list.querySelectorAll('.bfi5-word').forEach(w => {
