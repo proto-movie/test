@@ -3052,10 +3052,14 @@
       .bfi-genre-section--v52 .bfi-genre-list { flex-direction: column; align-items: flex-start; }
       .bfi-genre-section--v52 .bfi5-br { display: none; }
     }
+    /* The "Browse by" title shows on phones only. */
+    @media (min-width: 810px) { .bfi52-header { display: none; } }
     /* Touch: the tapped genre takes its colour, the others turn grey. */
     .bfi-genre-section--v52 .bfi-genre-list:has(.is-active) .bfi-genre-word:not(.is-active) { color: #a29f9a; }
     :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-list:has(.is-active) .bfi-genre-word:not(.is-active) { color: #444; }
     .bfi-genre-section--v52 .bfi5-word.is-active { color: var(--gc); }
+    /* A tap changes the colours at once (no fade). */
+    .bfi-genre-section--v52 .bfi-genre-list:has(.is-active) .bfi-genre-word { transition: none; }
     :root[data-theme="dark"] .bfi-genre-section--v52 .bfi5-word.is-active { color: color-mix(in srgb, var(--gc) 55%, #fff); }
     @media (hover: hover) {
       .bfi-genre-section--v52 .bfi-genre-word:hover { color: #141414; }
@@ -7602,7 +7606,7 @@ function bfi5WordHTML(g, v52 = false) {
     if (word.closest('.bfi-genre-section--v52') && BFI52_FILMS[g]) {
       active = word;
       word.classList.add('is-active');
-      pending = setTimeout(() => fillScreen(g, go), 300);
+      pending = setTimeout(() => fillScreen(g, go), 600);
     } else {
       start(word, () => { pending = setTimeout(go, 450); });
     }
@@ -7623,7 +7627,7 @@ function bfi5WordHTML(g, v52 = false) {
     const next = () => {
       if (i >= imgs.length) { pending = setTimeout(done, 500); return; }
       imgs[i++].classList.add('is-on');
-      pending = setTimeout(next, 120);
+      pending = setTimeout(next, 200);
     };
     next();
   }
@@ -7781,7 +7785,7 @@ function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
   const moreHTML = `<a class="bfi-genre-word" href="${NS_BROWSE_URL}" target="_self">&amp; more</a>`;
   return `
     <div class="row-section bfi-genre-section${v2 ? ' bfi-genre-section--v2' : ''}${v21 ? ' bfi-genre-section--v21' : ''}${v3 ? ' bfi-genre-section--v3' : ''}${v5 ? ' bfi-genre-section--v5' : ''}${v52 ? ' bfi-genre-section--v52' : ''}${v7 ? ' bfi-genre-section--v7' : ''}"${v52 ? ` aria-label="${row.title}"` : ''}>
-      ${v52 ? '' : `<div class="row-header"><span class="row-title">${row.title}</span></div>`}
+      <div class="row-header${v52 ? ' bfi52-header' : ''}"><span class="row-title">${row.title}</span></div>
       <div class="bfi-genre-list">
         ${itemsHTML}${ratingHTML}${languageHTML}${moreHTML}
       </div>
