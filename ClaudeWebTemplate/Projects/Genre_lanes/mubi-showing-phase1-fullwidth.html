@@ -3038,10 +3038,15 @@
     .bfi-genre-section--v5 .bfi-genre-word { line-height: 0.95; }
     /* V5.2 takes V6's lettering: Riforma Medium, all caps, tight tracking. */
     .bfi-genre-section--v52 .bfi-genre-word { font-weight: 500; text-transform: uppercase; letter-spacing: -0.04em; }
-    /* V5.2 hover is plain black (white in dark mode), not the genre colour. */
+    /* V5.2 colours, as V6: every genre black (white in dark mode); hovering one keeps it
+       black and fades the others to grey. */
+    .bfi-genre-section--v52 .bfi-genre-word { color: #141414; transition: color 0.3s ease; }
+    :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-word { color: #fff; }
     @media (hover: hover) {
       .bfi-genre-section--v52 .bfi5-word:hover { color: #141414; }
       :root[data-theme="dark"] .bfi-genre-section--v52 .bfi5-word:hover { color: #fff; }
+      .bfi-genre-section--v52 .bfi-genre-list:has(.bfi5-word:hover) .bfi5-word:not(:hover) { color: #a29f9a; }
+      :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-list:has(.bfi5-word:hover) .bfi5-word:not(:hover) { color: #444; }
     }
     @media (hover: hover) {
       .bfi5-word:hover { color: var(--gc); }
@@ -7463,16 +7468,36 @@ const BFI5_SHAPES = [
   { w: 0.96, h: 0.56, t: 0.22, r: '0.28em' },  // wide pill
   { w: 0.5,  h: 0.8,  t: 0.12, r: '0.25em' },  // upright pill
 ];
-function bfi5WordHTML(g) {
+// V5.2: every letter is the same square, and the stills are 12 consecutive frames of one shot
+// from the trailer of the genre's most popular film on mubi.com/en/browse (checked
+// 2026-12-04; Action and Music had no browse list, so they use their most popular film in
+// this catalog). Letter k shows frame k, so as the letters pop in left to right the scene
+// plays across the word. Frames live in genre-frames/<genre slug>/01–12.jpg.
+const BFI52_SHAPE = { w: 0.74, h: 0.74, t: 0.12, r: '0' };
+const BFI52_FRAMES = 12;
+const BFI52_FILMS = {
+  'Series': 'Self-Portrait as a Coffee Pot', 'Drama': 'Perfect Days', 'Comedy': 'Modern Times',
+  'Thriller': 'Amores Perros', 'Documentary': 'Night and Fog', 'Romance': 'Drive My Car',
+  'Horror': 'Faust', 'Crime': 'Amores Perros', 'Sci-Fi': 'Fantastic Planet (La Jetée has no trailer)',
+  'Action': 'Children of Men', 'Mystery': 'Drive My Car', 'Fantasy': 'The Fall',
+  'Animation': 'Fantastic Planet', 'History': 'Night and Fog', 'Avant-Garde': 'Twin Peaks: Fire Walk with Me',
+  'Cult': 'The Fall', 'LGBTQ+': 'Great Freedom', 'Erotica': 'In the Realm of the Senses',
+  'Music': 'Crossing the Bridge: The Sound of Istanbul', 'Short': 'Night and Fog',
+};
+function bfi52FrameSrc(g, k) {
+  const slug = String(g).toLowerCase().replace(/[^a-z0-9-]+/g, '');
+  return `genre-frames/${slug}/${String(k % BFI52_FRAMES + 1).padStart(2, '0')}.jpg`;
+}
+function bfi5WordHTML(g, v52 = false) {
   const chars = [...g];
   const n = chars.filter(c => /[A-Za-z0-9]/.test(c)).length;
-  const films = nsRandomFilmsByGenre(g, n);
+  const films = v52 && BFI52_FILMS[g] ? Array.from({ length: n }, (_, k) => ({ image: bfi52FrameSrc(g, k) })) : nsRandomFilmsByGenre(g, n);
   let k = 0, last = -1;
   const letters = chars.map(c => {
     if (!/[A-Za-z0-9]/.test(c) || !films.length) return `<span class="bfi3-l">${c}</span>`;
     let si; do { si = Math.floor(Math.random() * BFI5_SHAPES.length); } while (si === last);
     last = si;
-    const sh = BFI5_SHAPES[si], f = films[k++ % films.length];
+    const sh = v52 ? BFI52_SHAPE : BFI5_SHAPES[si], f = films[k++ % films.length];
     return `<span class="bfi3-l bfi5-slot" style="--w:${sh.w}em;--h:${sh.h}em;--t:${sh.t}em;--r:${sh.r}"><span class="bfi5-ch">${c}</span><img class="bfi5-img" src="${f.image}" alt="" loading="lazy"></span>`;
   }).join('');
   return `<a class="bfi-genre-word bfi5-word" href="${nsBrowseGenreHref(g)}" target="_self" aria-label="${g}" style="--gc:${NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR}">${letters}</a><span class="bfi-genre-sep">,</span>`;
@@ -7630,7 +7655,7 @@ function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
       </span>`).join('')}</span>`;
   const itemsHTML = row.colls.map(g => v21
     ? `<a class="bfi-genre-word bfi2-word bfi21-word" href="${nsBrowseGenreHref(g)}" target="_self" style="--gc:${NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR}"><span class="bfi2-label">${g}</span>${floatHTML(g)}</a><span class="bfi-genre-sep">,</span>`
-    : v5 ? bfi5WordHTML(g) : v3 ? bfi3WordHTML(g) : v2
+    : v5 ? bfi5WordHTML(g, v52) : v3 ? bfi3WordHTML(g) : v2
     ? `<a class="bfi-genre-word bfi2-word" href="${nsBrowseGenreHref(g)}" target="_self" style="--gc:${NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR}"><span class="bfi2-label">${g}</span>${peekHTML(g)}</a><span class="bfi-genre-sep">,</span>`
     : `<a class="bfi-genre-word" href="${nsBrowseGenreHref(g)}" target="_self">${g}</a><span class="bfi-genre-sep">,</span>`
   ).join('');
@@ -8519,7 +8544,7 @@ const NS_GENRE_STYLE_DESCS = {
   type21: 'No commas. On hover one large film still floats above the word and crossfades through 5 of the genre\'s films.',
   type3: 'Bigger type. On hover the word takes its genre colour and one or two letters turn into film stills.',
   type5: 'Bigger type. On hover every letter pops into a film still of a different shape, one by one, starting slow and speeding up.',
-  type52: 'V5, but the letters turn into film stills in order, from left to right, instead of in random order.',
+  type52: 'All caps in black. On hover the other genres turn grey and the letters turn, left to right, into same-size squares that play a few frames of a scene from the genre\'s most popular film.',
   type7: 'V5 with a pounding four-to-the-floor kick drum at 140 BPM while the list is on screen, so you can hover the genres in time with the beat.',
   type6: 'All caps in black, with commas. On hover a film still slides open to the right of the word, and every other word fades to light grey.',
   stack: 'Coloured genre tiles with a small fanned stack of 3 films. On hover the tile lifts and the stack spreads a little.',
