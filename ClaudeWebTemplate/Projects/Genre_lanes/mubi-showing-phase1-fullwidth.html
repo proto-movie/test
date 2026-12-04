@@ -3038,15 +3038,18 @@
     .bfi-genre-section--v5 .bfi-genre-word { line-height: 0.95; }
     /* V5.2 takes V6's lettering (Riforma Medium, all caps), tracked tighter still. */
     .bfi-genre-section--v52 .bfi-genre-word { font-weight: 500; text-transform: uppercase; letter-spacing: -0.06em; }
+    /* Smaller than V5 (about 80%), with tighter lines. */
+    .bfi-genre-section--v52 .bfi-genre-word { font-size: clamp(32px, 5.3vw, 78px); line-height: 0.86; }
+    .bfi-genre-section--v52 .bfi-genre-list { row-gap: 2px; }
     /* V5.2 colours, as V6: every genre black (white in dark mode); hovering one keeps it
        black and fades the others to grey. */
     .bfi-genre-section--v52 .bfi-genre-word { color: #141414; transition: color 0.3s ease; }
     :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-word { color: #fff; }
     @media (hover: hover) {
-      .bfi-genre-section--v52 .bfi5-word:hover { color: #141414; }
-      :root[data-theme="dark"] .bfi-genre-section--v52 .bfi5-word:hover { color: #fff; }
-      .bfi-genre-section--v52 .bfi-genre-list:has(.bfi5-word:hover) .bfi5-word:not(:hover) { color: #a29f9a; }
-      :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-list:has(.bfi5-word:hover) .bfi5-word:not(:hover) { color: #444; }
+      .bfi-genre-section--v52 .bfi-genre-word:hover { color: #141414; }
+      :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-word:hover { color: #fff; }
+      .bfi-genre-section--v52 .bfi-genre-list:has(.bfi-genre-word:hover) .bfi-genre-word:not(:hover) { color: #a29f9a; }
+      :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-list:has(.bfi-genre-word:hover) .bfi-genre-word:not(:hover) { color: #444; }
     }
     @media (hover: hover) {
       .bfi5-word:hover { color: var(--gc); }
@@ -7672,8 +7675,8 @@ function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
   const languageHTML = `<a class="bfi-genre-word" href="${NS_BROWSE_URL}" target="_self">Language</a><span class="bfi-genre-sep">,</span>`;
   const moreHTML = `<a class="bfi-genre-word" href="${NS_BROWSE_URL}" target="_self">&amp; more</a>`;
   return `
-    <div class="row-section bfi-genre-section${v2 ? ' bfi-genre-section--v2' : ''}${v21 ? ' bfi-genre-section--v21' : ''}${v3 ? ' bfi-genre-section--v3' : ''}${v5 ? ' bfi-genre-section--v5' : ''}${v52 ? ' bfi-genre-section--v52' : ''}${v7 ? ' bfi-genre-section--v7' : ''}">
-      <div class="row-header"><span class="row-title">${row.title}</span></div>
+    <div class="row-section bfi-genre-section${v2 ? ' bfi-genre-section--v2' : ''}${v21 ? ' bfi-genre-section--v21' : ''}${v3 ? ' bfi-genre-section--v3' : ''}${v5 ? ' bfi-genre-section--v5' : ''}${v52 ? ' bfi-genre-section--v52' : ''}${v7 ? ' bfi-genre-section--v7' : ''}"${v52 ? ` aria-label="${row.title}"` : ''}>
+      ${v52 ? '' : `<div class="row-header"><span class="row-title">${row.title}</span></div>`}
       <div class="bfi-genre-list">
         ${itemsHTML}${ratingHTML}${languageHTML}${moreHTML}
       </div>
