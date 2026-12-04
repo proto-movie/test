@@ -3009,6 +3009,9 @@
        each line short enough to leave room for one opened still, so hovering never pushes a
        word onto the next line. */
     .bfi-genre-section--v6 .bfi-genre-list { white-space: nowrap; }
+    /* When the V6 band is the last row, drop the page's bottom padding so the footer starts
+       right under the cream. */
+    .now-showing:has(> .film-grid > .bfi-genre-section--v6:last-child) { padding-bottom: 0; }
     .bfi6-tail { white-space: nowrap; }
     .bfi6-measuring .bfi6-reveal { width: 0 !important; margin: 0 !important; transition: none !important; }
     .bfi6-reveal {
