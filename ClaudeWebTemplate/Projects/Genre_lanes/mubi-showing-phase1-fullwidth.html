@@ -3869,11 +3869,14 @@
     /* V5.2 on touch: after a tapped word turns into frames, its frames fill the screen as a
        2-column grid of squares before the genre page opens (see the V5 driver). */
     .bfi52-fill {
-      position: fixed; inset: 0; z-index: 1200;
-      display: grid; grid-template-columns: repeat(2, 1fr);
+      position: fixed; top: 0; left: 0; z-index: 1200;
+      display: grid;
       overflow: hidden; pointer-events: none;
     }
-    .bfi52-fill img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; }
+    .bfi52-fill img {
+      width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%;
+      object-fit: cover; display: block; opacity: 0;
+    }
     .bfi52-fill img.is-on { opacity: 1; }
     /* Phones: Settings fills the whole screen (dvh so it isn't cut off under the browser's
        toolbars) and the style list scrolls in full instead of a short box. */
@@ -7642,11 +7645,14 @@ function bfi5WordHTML(g, v52 = false) {
     clearFill();
     // As many rows as squares would nearly fit, then each row is stretched (or squeezed) a
     // little so that whole rows fill the screen exactly, with no tile cut off at the bottom.
-    const cols = 2, rows = Math.max(1, Math.round(window.innerHeight / (window.innerWidth / cols)));
-    const n = cols * rows;
+    // Tile sizes are fixed in px: with fr tracks, mobile Safari let each frame's natural size
+    // (240px) stretch the grid instead of shrinking the frame to its tile.
+    const vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+    const cols = 2, rows = Math.max(1, Math.round(vh / (vw / cols)));
+    const n = cols * rows, tw = vw / cols, th = vh / rows;
     fill = document.createElement('div');
     fill.className = 'bfi52-fill';
-    fill.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+    fill.style.cssText = `width:${vw}px;height:${vh}px;grid-template-columns:repeat(${cols},${tw}px);grid-template-rows:repeat(${rows},${th}px)`;
     fill.innerHTML = Array.from({ length: n }, (_, k) => `<img src="${bfi52FrameSrc(g, k)}" alt="">`).join('');
     document.body.appendChild(fill);
     const imgs = [...fill.children];
