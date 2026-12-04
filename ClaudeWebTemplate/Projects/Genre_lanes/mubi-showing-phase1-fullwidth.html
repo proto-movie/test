@@ -4529,11 +4529,12 @@
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type3">V3</button>
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type5">V5</button>
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type6">V6</button>
+                    <button class="ns-type-toggle-btn" data-ns-genre-style="type7">V7</button>
                   </div>
                   <div class="ns-toggle-row ns-style-sound" id="bfi5SoundRow">
                     <div>
-                      <span class="ns-toggle-label">V5 Sound Effects</span>
-                      <div class="ns-toggle-desc">Plays notes from the MUBI ident as the letters turn into stills (saved in this browser).</div>
+                      <span class="ns-toggle-label">V5 / V7 Sound Effects</span>
+                      <div class="ns-toggle-desc">Plays notes from the MUBI ident as the letters turn into stills, plus V7's kick drum (saved in this browser).</div>
                     </div>
                     <label class="ns-switch"><input type="checkbox" id="bfi5SoundToggle"><span class="ns-switch-track"><span class="ns-switch-thumb"></span></span></label>
                   </div>
@@ -6570,7 +6571,7 @@ function renderGrid() {
   // branch below) once they actually have more than one lane's worth (4) of content to page
   // through. Essential Viewing keeps its own fixed 6-tile layout; Spotlight is unrelated.
   .map(row => {
-    if (!nsCarouselLayout() || row.isSpotlight || row.isNewToMubi || (row.isGenreTiles && ['type', 'type2', 'type21', 'type3', 'type5', 'type6'].includes(nsState.laneOfGenresStyle))) return row;
+    if (!nsCarouselLayout() || row.isSpotlight || row.isNewToMubi || (row.isGenreTiles && ['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'type7'].includes(nsState.laneOfGenresStyle))) return row;
     const count = row.films ? row.films.length : (row.colls ? row.colls.length : 0);
     // Film rows are carousels from 2 films up (e.g. Outstretched Hands: Two by Ken Loach),
     // so they sit on the same peeking grid; collection rows still need more than 4.
@@ -6579,7 +6580,7 @@ function renderGrid() {
 
   container.innerHTML = rows.map((row, rowIdx) => {
     if (row.isSpotlight) return spotlightSectionHTML(row.spotlightColl, rowIdx);
-    if (row.isGenreTiles && ['type', 'type2', 'type21', 'type3', 'type5', 'type6'].includes(nsState.laneOfGenresStyle)) return bfiGenreSectionHTML(row, rowIdx, nsState.laneOfGenresStyle);
+    if (row.isGenreTiles && ['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'type7'].includes(nsState.laneOfGenresStyle)) return bfiGenreSectionHTML(row, rowIdx, nsState.laneOfGenresStyle);
     if (row.isCollections) {
       const buildCollTiles = colls => row.isGenreTiles
         ? colls.map((g, i) => (nsState.laneOfGenresStyle === 'stack3' || nsState.laneOfGenresStyle === 'stack4') ? genreStack3TileHTML(g, i, row.doubletile, nsState.laneOfGenresStyle === 'stack4') : (nsState.laneOfGenresStyle === 'stack' || nsState.laneOfGenresStyle === 'stack2') ? genreStackTileHTML(g, i, row.doubletile, nsState.laneOfGenresStyle === 'stack2') : genreTileHTML(g, i, row.doubletile)).join('')
@@ -7374,6 +7375,66 @@ function bfi5Pop() {
   src.connect(gain).connect(bfi5Output(ctx));
   src.start();
 }
+// V7 (style 'type7'): V5 plus a pounding four-to-the-floor kick drum at 140 BPM, playing
+// while the V7 list is on screen (and sound is on and the page has been clicked once, as
+// browsers require), so the genres can be hovered in time with the beat. Each kick is
+// synthesised: a sine dropping fast from 160Hz to 45Hz, a short noise click for the attack,
+// and a soft clipper for weight. Beats are scheduled ahead on the audio clock so they stay
+// steady even if the page is busy.
+const BFI7_BPM = 140;
+let bfi7Out = null, bfi7Timer = 0, bfi7Next = 0, bfi7InView = false, bfi7Noise = null;
+function bfi7Output(ctx) {
+  if (bfi7Out) return bfi7Out;
+  const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
+  shaper.curve = curve;
+  const level = ctx.createGain(); level.gain.value = 0.55;
+  shaper.connect(level).connect(ctx.destination);
+  return (bfi7Out = shaper);
+}
+function bfi7Kick(ctx, t) {
+  const out = bfi7Output(ctx);
+  const osc = ctx.createOscillator(), amp = ctx.createGain();
+  osc.frequency.setValueAtTime(160, t);
+  osc.frequency.exponentialRampToValueAtTime(45, t + 0.11);
+  amp.gain.setValueAtTime(0.0001, t);
+  amp.gain.exponentialRampToValueAtTime(1, t + 0.003);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+  osc.connect(amp).connect(out);
+  osc.start(t); osc.stop(t + 0.4);
+  if (!bfi7Noise) {
+    bfi7Noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.02), ctx.sampleRate);
+    const d = bfi7Noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  }
+  const click = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), cg = ctx.createGain();
+  click.buffer = bfi7Noise; hp.type = 'highpass'; hp.frequency.value = 2500; cg.gain.value = 0.25;
+  click.connect(hp).connect(cg).connect(out);
+  click.start(t);
+}
+function bfi7Tick() {
+  const ctx = bfi5AudioCtx();
+  const on = bfi7InView && bfi5SoundOn && nsState.laneOfGenresStyle === 'type7' && ctx && ctx.state === 'running';
+  if (!on) { bfi7Next = 0; return; }
+  const step = 60 / BFI7_BPM;
+  if (bfi7Next < ctx.currentTime) bfi7Next = ctx.currentTime + 0.05;
+  while (bfi7Next < ctx.currentTime + 0.12) { bfi7Kick(ctx, bfi7Next); bfi7Next += step; }
+}
+(function bfi7Watch() {
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+    bfi7InView = es.some(e => e.isIntersecting);
+  }) : null;
+  const observe = () => {
+    if (!io) return;
+    io.disconnect(); bfi7InView = false;
+    const sec = document.querySelector('.bfi-genre-section--v7');
+    if (sec) io.observe(sec);
+  };
+  const grid = document.getElementById('filmGrid');
+  if (grid) new MutationObserver(observe).observe(grid, { childList: true });
+  observe();
+  bfi7Timer = setInterval(bfi7Tick, 25);
+})();
 // V5 (style 'type5'), after the "artifact" letters-to-images animation: on hover the word's
 // letters are swapped one by one, in random order, for its genre's film stills — each in
 // its own shape (circle, rounded square, tall card hanging below the line, wide pill,
@@ -7534,7 +7595,7 @@ function bfi6SectionHTML(row) {
 })();
 function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
   if (style === 'type6') return bfi6SectionHTML(row);
-  const v21 = style === 'type21', v2 = style === 'type2' || v21, v5 = style === 'type5', v3 = style === 'type3' || v5;
+  const v21 = style === 'type21', v2 = style === 'type2' || v21, v7 = style === 'type7', v5 = style === 'type5' || v7, v3 = style === 'type3' || v5;
   const peekHTML = g => {
     const cards = nsRandomFilmsByGenre(g, 3).map(f => `<span class="bfi2-card">
         <img class="genre-stack-film-still" src="${f.image}" alt="" loading="lazy">
@@ -7563,7 +7624,7 @@ function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
   const languageHTML = `<a class="bfi-genre-word" href="${NS_BROWSE_URL}" target="_self">Language</a><span class="bfi-genre-sep">,</span>`;
   const moreHTML = `<a class="bfi-genre-word" href="${NS_BROWSE_URL}" target="_self">&amp; more</a>`;
   return `
-    <div class="row-section bfi-genre-section${v2 ? ' bfi-genre-section--v2' : ''}${v21 ? ' bfi-genre-section--v21' : ''}${v3 ? ' bfi-genre-section--v3' : ''}${v5 ? ' bfi-genre-section--v5' : ''}">
+    <div class="row-section bfi-genre-section${v2 ? ' bfi-genre-section--v2' : ''}${v21 ? ' bfi-genre-section--v21' : ''}${v3 ? ' bfi-genre-section--v3' : ''}${v5 ? ' bfi-genre-section--v5' : ''}${v7 ? ' bfi-genre-section--v7' : ''}">
       <div class="row-header"><span class="row-title">${row.title}</span></div>
       <div class="bfi-genre-list">
         ${itemsHTML}${ratingHTML}${languageHTML}${moreHTML}
@@ -8065,7 +8126,7 @@ function nsLoadState() {
 // persona so Continue Watching / Your Watchlist / Suggested for You all have content to show.
 const nsState = Object.assign({ watchlist: nsCatalogSlugs(2, 20), continueWatching: nsCatalogSlugs(22, 3), watched: nsCatalogSlugs(25, 20), marquee: ['gasoline-rainbow'], spotlight: [], collectionsDisplayCount: 6, numberOfRows: 5, laneOfLanes: true, allDoubleTiles: false, carouselRows: true, carouselProgress: false, rowSpacing: true, stage1: false, parallax: true, parallaxStrength: 1, topTen: true, hoverGenres: false, genreLane: false, genreLaneGenre: 'Documentary', comingSoon: true, laneOfGenres: true, laneOfGenresStyle: 'stack', marqueeDisplayCount: 1, marqueeNavStyle: 'rotation', marqueeSquareCorners: false, watchNextMerged: false, meta: {} }, nsLoadState());
 // Phase 1 only offers Type Only / Colour + Stack for Lane of Genres — fall back from a saved 'tiles' choice.
-if (!['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
+if (!['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'type7', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
 // Stage radios are gone from Settings — always Stage 2, even if Stage 1 was saved earlier.
 nsState.stage1 = false;
 // The marquee always opens on Gasoline Rainbow, whatever was saved earlier (it can still be
@@ -8154,7 +8215,7 @@ function nsSyncFromSheet() {
       Object.assign(nsState, remote);
       nsState.stage1 = false;   // always Stage 2 — the Sheet may still hold an old Stage 1 pick
       nsState.marquee = NS_DEFAULT_MARQUEE.slice();
-      if (!['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
+      if (!['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'type7', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
       localStorage.setItem(NS_STORAGE_KEY, JSON.stringify(nsState));
       // Refresh the page itself, not just the settings modal — the Sheet may hold
       // different picks than whatever was last saved to this browser's localStorage.
@@ -8440,6 +8501,7 @@ const NS_GENRE_STYLE_DESCS = {
   type21: 'No commas. On hover one large film still floats above the word and crossfades through 5 of the genre\'s films.',
   type3: 'Bigger type. On hover the word takes its genre colour and one or two letters turn into film stills.',
   type5: 'Bigger type. On hover every letter pops into a film still of a different shape, one by one, starting slow and speeding up.',
+  type7: 'V5 with a pounding four-to-the-floor kick drum at 140 BPM while the list is on screen, so you can hover the genres in time with the beat.',
   type6: 'All caps in black, with commas. On hover a film still slides open to the right of the word, and every other word fades to light grey.',
   stack: 'Coloured genre tiles with a small fanned stack of 3 films. On hover the tile lifts and the stack spreads a little.',
   stack2: 'A bigger fanned stack, centred on the tile. On hover the cards straighten into a row of films across the tile.',
@@ -8447,7 +8509,7 @@ const NS_GENRE_STYLE_DESCS = {
   stack4: 'Taller tiles with a loose pile of 4 films at the top and the genre name below. On hover the pile opens into a 2×2 grid.',
 };
 function nsSyncBfi5SoundRow() {
-  document.getElementById('laneOfGenresStyleToggle').classList.toggle('is-v5', nsState.laneOfGenresStyle === 'type5');
+  document.getElementById('laneOfGenresStyleToggle').classList.toggle('is-v5', nsState.laneOfGenresStyle === 'type5' || nsState.laneOfGenresStyle === 'type7');
   document.getElementById('bfi5SoundToggle').checked = bfi5SoundOn;
 }
 document.getElementById('bfi5SoundToggle').addEventListener('change', e => {
