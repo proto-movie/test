@@ -3449,7 +3449,9 @@
     .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track::after { transform: translateX(18px); }
     /* V5.2's hover colours, one block per genre in list order, each with its name and hex value below. */
     .ns-style-opt-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 8px; margin-top: 12px; }
-    .ns-style-opt-color { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-family: 'DM Sans', sans-serif; font-size: 12px; line-height: 1.2; }
+    .ns-style-opt-color { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-family: 'DM Sans', sans-serif; font-size: 12px; line-height: 1.2; cursor: copy; border-radius: 4px; }
+    .ns-style-opt-color:hover i { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.8); }
+    .ns-style-opt-color:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     .ns-style-opt-color i { display: block; height: 22px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); }
     .ns-style-opt-color b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ns-style-opt-color code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: 0.7; user-select: all; }
@@ -8573,6 +8575,19 @@ const NS_GENRE_STYLE_DESCS = {
   stack3: 'A small stack of 4 films in the tile\'s corner. On hover it opens into a 2×2 grid, and the film under the pointer fills the grid.',
   stack4: 'Taller tiles with a loose pile of 4 films at the top and the genre name below. On hover the pile opens into a 2×2 grid.',
 };
+// Copies text to the clipboard, falling back to a hidden textarea where the async API isn't
+// available (e.g. the page opened from file://).
+function nsCopyText(text) {
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(fallback);
+  else fallback();
+}
 // Keeps the V5 / V7 cards' sound switches in step with their settings.
 function nsSyncBfi5SoundRow() {
   document.querySelectorAll('.ns-style-opt-sound').forEach(sw => {
@@ -8601,8 +8616,21 @@ document.querySelectorAll('#laneOfGenresStyleToggle .ns-type-toggle-btn').forEac
     strip.setAttribute('aria-label', 'Hover colours by genre');
     strip.innerHTML = NS_LANE_OF_GENRES_ITEMS.map(g => {
       const c = NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR;
-      return `<span class="ns-style-opt-color"><i style="background:${c}"></i><b>${g}</b><code>${c.toUpperCase()}</code></span>`;
+      return `<span class="ns-style-opt-color" role="button" tabindex="0" data-hex="${c.toUpperCase()}" title="Copy ${c.toUpperCase()}"><i style="background:${c}"></i><b>${g}</b><code>${c.toUpperCase()}</code></span>`;
     }).join('');
+    // Clicking a colour copies its hex value (and doesn't pick the card it sits in).
+    strip.querySelectorAll('.ns-style-opt-color').forEach(el => {
+      const copy = e => {
+        e.stopPropagation(); e.preventDefault();
+        nsCopyText(el.dataset.hex);
+        const code = el.querySelector('code');
+        code.textContent = 'Copied';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { code.textContent = el.dataset.hex; }, 1200);
+      };
+      el.addEventListener('click', copy);
+      el.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') copy(e); });
+    });
     b.appendChild(strip);
   }
   if (['type5', 'type52', 'type7'].includes(b.dataset.nsGenreStyle)) {
