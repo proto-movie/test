@@ -6370,26 +6370,25 @@ function nsCarouselLayout() { return !!(nsState.carouselRows || nsState.stage1);
 function nsCols() {
   return parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cols'), 10) || 4;
 }
-// Coming Soon from the API's coming-soon collection (soonest first), with each badge worked out
-// now from the film's real availability date (UK calendar days); falls back to COMING_SOON_FILMS.
+// Coming Soon from the API's coming-soon collection (soonest first; falls back to
+// COMING_SOON_FILMS). Each badge reads "Coming <Month> <day>" with a made-up date: random
+// but always in the future from the viewer's own clock, increasing down the row, and picked
+// once per page load so re-renders don't reshuffle them.
+let nsComingSoonDates = null;
 function nsComingSoonFilms() {
-  const films = (NS_API_ROWS['coming-soon'] || []).filter(f => f.availableAt);
-  if (!films.length) return COMING_SOON_FILMS;
-  const ukDay = d => new Date(new Date(d).toLocaleString('en-US', { timeZone: 'Europe/London' })).setHours(0, 0, 0, 0);
-  const today = ukDay(Date.now());
-  const label = iso => {
-    const days = Math.round((ukDay(iso) - today) / 86400000);
-    if (days <= 0) return 'Today';
-    if (days === 1) return 'Tomorrow';
-    if (days < 7) return `In ${days} Days`;
-    if (days < 14) return 'In 1 Week';
-    if (days < 21) return 'In 2 Weeks';
-    if (days < 28) return 'In 3 Weeks';
-    return 'Next Month';
-  };
-  return films.slice()
-    .sort((a, b) => new Date(a.availableAt) - new Date(b.availableAt))
-    .map(f => ({ ...f, releaseDate: label(f.availableAt) }));
+  const api = (NS_API_ROWS['coming-soon'] || []).filter(f => f.availableAt);
+  const films = api.length
+    ? api.slice().sort((a, b) => new Date(a.availableAt) - new Date(b.availableAt))
+    : COMING_SOON_FILMS;
+  if (!nsComingSoonDates || nsComingSoonDates.length < films.length) {
+    const d = new Date(); d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + 1 + Math.floor(Math.random() * 4));   // first: 1–4 days away
+    nsComingSoonDates = films.map((_, i) => {
+      if (i) d.setDate(d.getDate() + Math.floor(Math.random() * 6)); // then 0–5 days apart
+      return `Coming ${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
+    });
+  }
+  return films.map((f, i) => ({ ...f, releaseDate: nsComingSoonDates[i] }));
 }
 // Full row from the API when it has films, otherwise the hand-picked fallback list.
 function nsApiRow(slug, fallback) {
