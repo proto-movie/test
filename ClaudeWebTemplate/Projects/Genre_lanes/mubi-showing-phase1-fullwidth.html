@@ -3447,9 +3447,12 @@
     .ns-style-opt-sound-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s; }
     .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track { background: #001489; }
     .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track::after { transform: translateX(18px); }
-    /* V5.2's hover colours, one segment per genre in list order (hover a segment for its name). */
-    .ns-style-opt-colors { display: flex; height: 14px; margin-top: 10px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,0.35); }
-    .ns-style-opt-colors > span { flex: 1; }
+    /* V5.2's hover colours, one block per genre in list order, each with its name and hex value below. */
+    .ns-style-opt-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 8px; margin-top: 12px; }
+    .ns-style-opt-color { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-family: 'DM Sans', sans-serif; font-size: 12px; line-height: 1.2; }
+    .ns-style-opt-color i { display: block; height: 22px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); }
+    .ns-style-opt-color b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ns-style-opt-color code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: 0.7; user-select: all; }
     .ns-style-opt-sound:focus-visible { outline: 2px solid #001489; outline-offset: 2px; border-radius: 4px; }
     #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-sound { color: #fff; border-top-color: rgba(255,255,255,0.3); }
     #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-sound-track { background: rgba(255,255,255,0.35); }
@@ -8596,7 +8599,10 @@ document.querySelectorAll('#laneOfGenresStyleToggle .ns-type-toggle-btn').forEac
     const strip = document.createElement('span');
     strip.className = 'ns-style-opt-colors';
     strip.setAttribute('aria-label', 'Hover colours by genre');
-    strip.innerHTML = NS_LANE_OF_GENRES_ITEMS.map(g => `<span style="background:${NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR}" title="${g}"></span>`).join('');
+    strip.innerHTML = NS_LANE_OF_GENRES_ITEMS.map(g => {
+      const c = NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR;
+      return `<span class="ns-style-opt-color"><i style="background:${c}"></i><b>${g}</b><code>${c.toUpperCase()}</code></span>`;
+    }).join('');
     b.appendChild(strip);
   }
   if (['type5', 'type52', 'type7'].includes(b.dataset.nsGenreStyle)) {
