@@ -3038,6 +3038,11 @@
     .bfi-genre-section--v5 .bfi-genre-word { line-height: 0.95; }
     /* V5.2 takes V6's lettering: Riforma Medium, all caps, tight tracking. */
     .bfi-genre-section--v52 .bfi-genre-word { font-weight: 500; text-transform: uppercase; letter-spacing: -0.04em; }
+    /* V5.2 hover is plain black (white in dark mode), not the genre colour. */
+    @media (hover: hover) {
+      .bfi-genre-section--v52 .bfi5-word:hover { color: #141414; }
+      :root[data-theme="dark"] .bfi-genre-section--v52 .bfi5-word:hover { color: #fff; }
+    }
     @media (hover: hover) {
       .bfi5-word:hover { color: var(--gc); }
       :root[data-theme="dark"] .bfi5-word:hover { color: color-mix(in srgb, var(--gc) 55%, #fff); }
