@@ -2988,14 +2988,14 @@
     .bfi5-br { flex-basis: 100%; height: 0; margin-bottom: -6px; }
     /* Slightly tighter lines than V3. */
     .bfi-genre-section--v5 .bfi-genre-list { row-gap: 6px; }
-    /* Type Only V6 — all caps, Riforma Regular, black, with commas. The list flows as inline
+    /* Type Only V6 — all caps, Riforma Medium, black, with commas. The list flows as inline
        text (not flex) so an opening still can wrap to the next line on its own instead of
        pushing its word there. On hover the still's slot widens from 0 while the image slides
        in from the left, and the other words fade to light grey. */
     .bfi-genre-section--v6 .bfi-genre-list { display: block; line-height: 1.12; font-family: Riforma, sans-serif; font-size: clamp(32px, 4.6vw, 62px); }
     .bfi-genre-section--v6 .bfi-genre-word {
       display: inline; white-space: normal;
-      font-weight: 400; text-transform: uppercase; letter-spacing: 0;
+      font-weight: 500; text-transform: uppercase; letter-spacing: 0;
       color: #000; transition: color 0.3s ease;
     }
     .bfi-genre-section--v6 .bfi-genre-word:hover { color: #000; }
@@ -3003,7 +3003,7 @@
     .bfi6-reveal {
       display: inline-block; vertical-align: baseline;
       width: 0; height: 0.72em; margin-left: 0; overflow: hidden;
-      transition: width 0.55s cubic-bezier(.2,.7,.2,1), margin-left 0.55s cubic-bezier(.2,.7,.2,1);
+      transition: width 0.55s cubic-bezier(.2,.7,.2,1), margin 0.55s cubic-bezier(.2,.7,.2,1);
     }
     .bfi6-reveal img {
       display: block; width: 1.28em; height: 100%; object-fit: cover;
@@ -3012,7 +3012,7 @@
     }
     @media (hover: hover) {
       .bfi-genre-section--v6 .bfi-genre-list:has(.bfi6-word:hover) .bfi6-word:not(:hover) { color: #d4d4d4; }
-      .bfi6-word:hover .bfi6-reveal { width: 1.28em; margin-left: 0.18em; }
+      .bfi6-word:hover .bfi6-reveal { width: 1.28em; margin-inline: 0.16em 0.08em; }
       .bfi6-word:hover .bfi6-reveal img { transform: none; }
     }
     :root[data-theme="dark"] .bfi-genre-section--v6 .bfi-genre-word,
@@ -7468,12 +7468,12 @@ function bfi5WordHTML(g) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
   schedule();
 })();
-// V6 (style 'type6'): all-caps Riforma Regular in black, with commas. Each genre word holds
+// V6 (style 'type6'): all-caps Riforma Medium in black, with commas. Each genre word holds
 // a hidden film still (.bfi6-reveal) that slides open to the right of the word on hover,
 // while every other word fades to light grey (see .bfi-genre-section--v6).
 function bfi6SectionHTML(row) {
-  const word = (href, label, img, last) => `<a class="bfi-genre-word bfi6-word" href="${href}" target="_self"><span class="bfi6-label">${label}${last ? '' : ','}</span>${img
-    ? `<wbr><span class="bfi6-reveal" aria-hidden="true"><img src="${img}" alt="" loading="lazy"></span>` : ''}</a> `;
+  const word = (href, label, img, last) => `<a class="bfi-genre-word bfi6-word" href="${href}" target="_self"><span class="bfi6-label">${label}</span>${img
+    ? `<span class="bfi6-reveal" aria-hidden="true"><img src="${img}" alt="" loading="lazy"></span>` : ''}${last ? '' : ','}</a> `;
   const genres = row.colls.map(g => word(nsBrowseGenreHref(g), g, (nsRandomFilmsByGenre(g, 1)[0] || {}).image)).join('');
   return `
     <div class="row-section bfi-genre-section bfi-genre-section--v6" aria-label="${row.title}">
