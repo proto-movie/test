@@ -7757,8 +7757,10 @@ function nsBrowseGenreHref(genre) {
   const slug = String(genre).toLowerCase().replace(/[^a-z0-9-]+/g, '');
   return slug ? `${NS_BROWSE_URL}/genre/${slug}` : NS_BROWSE_URL;
 }
-// Every genre on mubi.com/en/browse (20, checked 2026-12-03).
-const NS_LANE_OF_GENRES_ITEMS = ['Documentary', 'Drama', 'Comedy', 'Thriller', 'Series', 'Romance', 'Horror', 'Crime', 'Sci-Fi', 'Action', 'Mystery', 'Fantasy', 'Animation', 'History', 'Avant-Garde', 'Cult', 'LGBTQ+', 'Erotica', 'Music', 'Short'];
+// Every genre on mubi.com/en/browse, in the order its genre list shows them (checked
+// 2026-12-04). Action and Music weren't in that list this time but their genre pages still
+// exist, so they keep their earlier places (after Sci-Fi and after Erotica).
+const NS_LANE_OF_GENRES_ITEMS = ['Series', 'Drama', 'Comedy', 'Thriller', 'Documentary', 'Romance', 'Horror', 'Crime', 'Sci-Fi', 'Action', 'Mystery', 'Fantasy', 'Animation', 'History', 'Avant-Garde', 'Cult', 'LGBTQ+', 'Erotica', 'Music', 'Short'];
 // Real films tagged with `genre` (see NS_FILM_GENRES) from the full catalog, capped to a
 // single lane — used by the Genre Lane row.
 function nsFilmsByGenre(genre, cap = 4) {
