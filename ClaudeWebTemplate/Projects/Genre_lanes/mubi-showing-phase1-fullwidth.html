@@ -3413,10 +3413,19 @@
     #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active { color: #fff; }
     #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-desc { color: rgba(255,255,255,0.92); }
     .ns-style-group-label { font-size: 15px !important; color: #1A1A1A !important; }
-    /* V5 sound switch: shown under the Type Only options only while V5 is selected. */
-    #laneOfGenresStyleToggle .ns-style-sound { display: none; margin-top: 8px; padding: 10px 14px; border: 1px solid #E6E6E6; border-radius: 8px; gap: 16px; }
-    #laneOfGenresStyleToggle.is-v5 .ns-style-sound { display: flex; }
-    #laneOfGenresStyleToggle .ns-style-sound .ns-toggle-desc { font-size: 13px; color: #4A4A4A; line-height: 1.4; }
+    /* Sound switch inside the V5 and V7 option cards (each its own setting). It's a span with
+       role="switch", since a real input can't sit inside a <button>. */
+    .ns-style-opt-sound { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(0,0,0,0.1); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: #1A1A1A; cursor: pointer; }
+    .ns-style-opt-sound-track { position: relative; width: 40px; height: 22px; flex-shrink: 0; border-radius: 22px; background: #D0D0D0; transition: background 0.2s; }
+    .ns-style-opt-sound-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s; }
+    .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track { background: #001489; }
+    .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track::after { transform: translateX(18px); }
+    .ns-style-opt-sound:focus-visible { outline: 2px solid #001489; outline-offset: 2px; border-radius: 4px; }
+    #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-sound { color: #fff; border-top-color: rgba(255,255,255,0.3); }
+    #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-sound-track { background: rgba(255,255,255,0.35); }
+    #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track { background: #fff; }
+    #laneOfGenresStyleToggle .ns-type-toggle-btn.is-active .ns-style-opt-sound[aria-checked="true"] .ns-style-opt-sound-track::after { background: #001489; }
+    .ns-style-opt-sound:focus-visible { outline-color: currentColor; }
     .settings-row-type-badge {
       display: inline-block;
       font-size: 10px; font-weight: 500;
@@ -4530,13 +4539,6 @@
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type5">V5</button>
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type6">V6</button>
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type7">V7</button>
-                  </div>
-                  <div class="ns-toggle-row ns-style-sound" id="bfi5SoundRow">
-                    <div>
-                      <span class="ns-toggle-label">V5 / V7 Sound Effects</span>
-                      <div class="ns-toggle-desc">Plays notes from the MUBI ident as the letters turn into stills, plus V7's kick drum (saved in this browser).</div>
-                    </div>
-                    <label class="ns-switch"><input type="checkbox" id="bfi5SoundToggle"><span class="ns-switch-track"><span class="ns-switch-thumb"></span></span></label>
                   </div>
                 </div>
                 <div class="ns-style-group">
@@ -7227,10 +7229,14 @@ function bfi3WordHTML(g) {
 // Browsers keep audio muted until the person has clicked or pressed a key on the page, so
 // the context is resumed on the first such gesture; before that, pops are silent.
 let bfi5Audio = null;
-// Settings → V5 Sound Effects (on by default), kept in this browser like Dark Mode.
-const NS_BFI5_SOUND_STORAGE_KEY = 'ns_bfi5_sound';
-let bfi5SoundOn = true;
-try { bfi5SoundOn = localStorage.getItem(NS_BFI5_SOUND_STORAGE_KEY) !== 'off'; } catch (e) {}
+// Sound switches inside the V5 and V7 option cards in Settings (each on by default, each its
+// own setting), kept in this browser like Dark Mode. V7's switch covers its pops and kick.
+const NS_BFI5_SOUND_STORAGE_KEY = 'ns_bfi5_sound', NS_BFI7_SOUND_STORAGE_KEY = 'ns_bfi7_sound';
+let bfi5SoundOn = true, bfi7SoundOn = true;
+try {
+  bfi5SoundOn = localStorage.getItem(NS_BFI5_SOUND_STORAGE_KEY) !== 'off';
+  bfi7SoundOn = localStorage.getItem(NS_BFI7_SOUND_STORAGE_KEY) !== 'off';
+} catch (e) {}
 function bfi5AudioCtx() {
   if (!bfi5Audio) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -7360,7 +7366,7 @@ function bfi5LoadSamples(ctx) {
 // pause of 2.5s or once the sequence ends.
 let bfi5SeqPos = 0, bfi5SeqLast = 0;
 function bfi5Pop() {
-  if (!bfi5SoundOn) return;
+  if (!(nsState.laneOfGenresStyle === 'type7' ? bfi7SoundOn : bfi5SoundOn)) return;
   const ctx = bfi5AudioCtx();
   if (!ctx || ctx.state !== 'running') return;
   bfi5LoadSamples(ctx);
@@ -7388,7 +7394,9 @@ function bfi7Output(ctx) {
   const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);
   for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
   shaper.curve = curve;
-  const level = ctx.createGain(); level.gain.value = 0.55;
+  // Matched to the V5 ident notes: same loudness, measured K-weighted (as LUFS meters do)
+  // over a 50ms window, about 0.03 RMS for both.
+  const level = ctx.createGain(); level.gain.value = 0.045;
   shaper.connect(level).connect(ctx.destination);
   return (bfi7Out = shaper);
 }
@@ -7414,7 +7422,7 @@ function bfi7Kick(ctx, t) {
 }
 function bfi7Tick() {
   const ctx = bfi5AudioCtx();
-  const on = bfi7InView && bfi5SoundOn && nsState.laneOfGenresStyle === 'type7' && ctx && ctx.state === 'running';
+  const on = bfi7InView && bfi7SoundOn && nsState.laneOfGenresStyle === 'type7' && ctx && ctx.state === 'running';
   if (!on) { bfi7Next = 0; return; }
   const step = 60 / BFI7_BPM;
   if (bfi7Next < ctx.currentTime) bfi7Next = ctx.currentTime + 0.05;
@@ -8508,21 +8516,45 @@ const NS_GENRE_STYLE_DESCS = {
   stack3: 'A small stack of 4 films in the tile\'s corner. On hover it opens into a 2×2 grid, and the film under the pointer fills the grid.',
   stack4: 'Taller tiles with a loose pile of 4 films at the top and the genre name below. On hover the pile opens into a 2×2 grid.',
 };
+// Keeps the V5 / V7 cards' sound switches in step with their settings.
 function nsSyncBfi5SoundRow() {
-  document.getElementById('laneOfGenresStyleToggle').classList.toggle('is-v5', nsState.laneOfGenresStyle === 'type5' || nsState.laneOfGenresStyle === 'type7');
-  document.getElementById('bfi5SoundToggle').checked = bfi5SoundOn;
+  document.querySelectorAll('.ns-style-opt-sound').forEach(sw => {
+    const on = sw.dataset.sound === 'type7' ? bfi7SoundOn : bfi5SoundOn;
+    sw.setAttribute('aria-checked', String(on));
+  });
 }
-document.getElementById('bfi5SoundToggle').addEventListener('change', e => {
-  bfi5SoundOn = e.target.checked;
-  try { localStorage.setItem(NS_BFI5_SOUND_STORAGE_KEY, bfi5SoundOn ? 'on' : 'off'); } catch (err) {}
-});
-nsSyncBfi5SoundRow();
+function nsToggleStyleSound(sw) {
+  if (sw.dataset.sound === 'type7') {
+    bfi7SoundOn = !bfi7SoundOn;
+    try { localStorage.setItem(NS_BFI7_SOUND_STORAGE_KEY, bfi7SoundOn ? 'on' : 'off'); } catch (err) {}
+  } else {
+    bfi5SoundOn = !bfi5SoundOn;
+    try { localStorage.setItem(NS_BFI5_SOUND_STORAGE_KEY, bfi5SoundOn ? 'on' : 'off'); } catch (err) {}
+  }
+  nsSyncBfi5SoundRow();
+}
 document.querySelectorAll('#laneOfGenresStyleToggle .ns-type-toggle-btn').forEach(b => {
   const d = document.createElement('span');
   d.className = 'ns-style-opt-desc';
   d.textContent = NS_GENRE_STYLE_DESCS[b.dataset.nsGenreStyle] || '';
   b.appendChild(d);
+  if (b.dataset.nsGenreStyle === 'type5' || b.dataset.nsGenreStyle === 'type7') {
+    const sw = document.createElement('span');
+    sw.className = 'ns-style-opt-sound';
+    sw.dataset.sound = b.dataset.nsGenreStyle;
+    sw.setAttribute('role', 'switch');
+    sw.tabIndex = 0;
+    sw.innerHTML = `<span>Sound${b.dataset.nsGenreStyle === 'type7' ? ' (ident notes + kick drum)' : ' (ident notes)'}</span><span class="ns-style-opt-sound-track" aria-hidden="true"></span>`;
+    // Flipping the switch doesn't also pick the option it sits in.
+    sw.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); nsToggleStyleSound(sw); });
+    sw.addEventListener('keydown', e => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      e.stopPropagation(); e.preventDefault(); nsToggleStyleSound(sw);
+    });
+    b.appendChild(sw);
+  }
 });
+nsSyncBfi5SoundRow();
 document.getElementById('topTenToggle').addEventListener('change', e => {
   nsState.topTen = e.target.checked;
   nsSaveState();
