@@ -3036,8 +3036,8 @@
       :root[data-theme="dark"] .bfi-genre-section--v6 .bfi-genre-list:has(.bfi6-word:hover) .bfi6-word:not(:hover) { color: #444; }
     }
     .bfi-genre-section--v5 .bfi-genre-word { line-height: 0.95; }
-    /* V5.2 takes V6's lettering: Riforma Medium, all caps, tight tracking. */
-    .bfi-genre-section--v52 .bfi-genre-word { font-weight: 500; text-transform: uppercase; letter-spacing: -0.04em; }
+    /* V5.2 takes V6's lettering (Riforma Medium, all caps), tracked tighter still. */
+    .bfi-genre-section--v52 .bfi-genre-word { font-weight: 500; text-transform: uppercase; letter-spacing: -0.06em; }
     /* V5.2 colours, as V6: every genre black (white in dark mode); hovering one keeps it
        black and fades the others to grey. */
     .bfi-genre-section--v52 .bfi-genre-word { color: #141414; transition: color 0.3s ease; }
@@ -3073,6 +3073,11 @@
       }
       .bfi5-slot.is-on .bfi5-ch { opacity: 0; }
       .bfi5-slot.is-on .bfi5-img { opacity: 1; transform: none; }
+    }
+    /* V5.2: each opened slot is exactly its square's width with no margin, so the frames sit
+       flush against each other. */
+    @media (hover: hover) {
+      .bfi-genre-section--v52 .bfi5-slot.is-on { width: var(--w); margin-inline: 0; }
     }
     /* Double tile: full-bleed poster image (matching the film doubletile cards' visual
        language) with a bottom-up gradient tinted in the collection's own colour, and the
