@@ -3050,6 +3050,9 @@
       :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-word:hover { color: #fff; }
       .bfi-genre-section--v52 .bfi-genre-list:has(.bfi-genre-word:hover) .bfi-genre-word:not(:hover) { color: #a29f9a; }
       :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-list:has(.bfi-genre-word:hover) .bfi-genre-word:not(:hover) { color: #444; }
+      /* The hovered genre takes its genre colour, as in V5. */
+      .bfi-genre-section--v52 .bfi5-word:hover { color: var(--gc); }
+      :root[data-theme="dark"] .bfi-genre-section--v52 .bfi5-word:hover { color: color-mix(in srgb, var(--gc) 55%, #fff); }
     }
     @media (hover: hover) {
       .bfi5-word:hover { color: var(--gc); }
