@@ -2999,12 +2999,18 @@
     }
     .bfi-genre-section--v6 .bfi-genre-list { display: block; line-height: 1.2; font-family: Riforma, sans-serif; font-size: clamp(32px, 4.6vw, 62px); }
     .bfi-genre-section--v6 .bfi-genre-word {
-      display: inline; white-space: normal;
+      display: inline; white-space: nowrap;
       font-weight: 500; text-transform: uppercase; letter-spacing: 0;
       color: #141414; transition: color 0.3s ease;
     }
     .bfi-genre-section--v6 .bfi-genre-word:hover { color: #141414; }
-    .bfi6-label { white-space: nowrap; }
+    /* Lines are broken by JS (bfi6Layout), not the browser: the list never wraps by itself,
+       and each word + its comma is unbreakable, so a line can't start with a comma. JS packs
+       each line short enough to leave room for one opened still, so hovering never pushes a
+       word onto the next line. */
+    .bfi-genre-section--v6 .bfi-genre-list { white-space: nowrap; }
+    .bfi6-tail { white-space: nowrap; }
+    .bfi6-measuring .bfi6-reveal { width: 0 !important; margin: 0 !important; transition: none !important; }
     .bfi6-reveal {
       display: inline-block; vertical-align: -0.06em;
       width: 0; height: 0.86em; margin-left: 0; overflow: hidden;
@@ -7479,7 +7485,8 @@ function bfi5WordHTML(g) {
 // while every other word fades to light grey (see .bfi-genre-section--v6).
 function bfi6SectionHTML(row) {
   const word = (href, label, img, last) => `<a class="bfi-genre-word bfi6-word" href="${href}" target="_self"><span class="bfi6-label">${label}</span>${img
-    ? `<span class="bfi6-reveal" aria-hidden="true"><img src="${img}" alt="" loading="lazy"></span>` : ''}${last ? '' : ','}</a> `;
+    ? `<span class="bfi6-tail"><span class="bfi6-reveal" aria-hidden="true"><img src="${img}" alt="" loading="lazy"></span>${last ? '' : ','}</span>`
+    : last ? '' : ','}</a> `;
   const genres = row.colls.map(g => word(nsBrowseGenreHref(g), g, (nsRandomFilmsByGenre(g, 1)[0] || {}).image)).join('');
   return `
     <div class="row-section bfi-genre-section bfi-genre-section--v6" aria-label="${row.title}">
@@ -7489,6 +7496,39 @@ function bfi6SectionHTML(row) {
     </div>
   `;
 }
+// V6 line breaking (see the .bfi-genre-section--v6 CSS): measure every word at rest on one
+// unbroken line, then greedily pack lines no wider than the list minus one opened still,
+// inserting a <br> before each word that starts a new line.
+(function bfi6Layout() {
+  function layout() {
+    document.querySelectorAll('.bfi-genre-section--v6 .bfi-genre-list').forEach(list => {
+      list.querySelectorAll('.bfi6-br').forEach(b => b.remove());
+      const words = [...list.querySelectorAll('.bfi6-word')];
+      if (!words.length) return;
+      list.classList.add('bfi6-measuring');
+      const fs = parseFloat(getComputedStyle(words[0]).fontSize);
+      const max = list.clientWidth - (1.58 + 0.24 + 0.02) * fs - 2;
+      const rects = words.map(w => w.getBoundingClientRect());
+      list.classList.remove('bfi6-measuring');
+      let start = rects[0].left;
+      for (let i = 1; i < words.length; i++) {
+        if (rects[i].right - start > max) {
+          const br = document.createElement('br');
+          br.className = 'bfi6-br';
+          words[i].before(br);
+          start = rects[i].left;
+        }
+      }
+    });
+  }
+  let raf = 0;
+  const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); };
+  const grid = document.getElementById('filmGrid');
+  if (grid) new MutationObserver(schedule).observe(grid, { childList: true });
+  window.addEventListener('resize', schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  schedule();
+})();
 function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
   if (style === 'type6') return bfi6SectionHTML(row);
   const v21 = style === 'type21', v2 = style === 'type2' || v21, v5 = style === 'type5', v3 = style === 'type3' || v5;
@@ -8018,11 +8058,15 @@ function nsLoadState() {
 // Phase 1 fixed layout defaults: Top Picks (renamed FEATURED), Lane of Lanes, Coming Soon
 // and Lane of Genres (Colour + Stacked) all on by default, seeded with the Priya Nair
 // persona so Continue Watching / Your Watchlist / Suggested for You all have content to show.
-const nsState = Object.assign({ watchlist: nsCatalogSlugs(2, 20), continueWatching: nsCatalogSlugs(22, 3), watched: nsCatalogSlugs(25, 20), marquee: ['it-was-just-an-accident'], spotlight: [], collectionsDisplayCount: 6, numberOfRows: 5, laneOfLanes: true, allDoubleTiles: false, carouselRows: true, carouselProgress: false, rowSpacing: true, stage1: false, parallax: true, parallaxStrength: 1, topTen: true, hoverGenres: false, genreLane: false, genreLaneGenre: 'Documentary', comingSoon: true, laneOfGenres: true, laneOfGenresStyle: 'stack', marqueeDisplayCount: 1, marqueeNavStyle: 'rotation', marqueeSquareCorners: false, watchNextMerged: false, meta: {} }, nsLoadState());
+const nsState = Object.assign({ watchlist: nsCatalogSlugs(2, 20), continueWatching: nsCatalogSlugs(22, 3), watched: nsCatalogSlugs(25, 20), marquee: ['gasoline-rainbow'], spotlight: [], collectionsDisplayCount: 6, numberOfRows: 5, laneOfLanes: true, allDoubleTiles: false, carouselRows: true, carouselProgress: false, rowSpacing: true, stage1: false, parallax: true, parallaxStrength: 1, topTen: true, hoverGenres: false, genreLane: false, genreLaneGenre: 'Documentary', comingSoon: true, laneOfGenres: true, laneOfGenresStyle: 'stack', marqueeDisplayCount: 1, marqueeNavStyle: 'rotation', marqueeSquareCorners: false, watchNextMerged: false, meta: {} }, nsLoadState());
 // Phase 1 only offers Type Only / Colour + Stack for Lane of Genres — fall back from a saved 'tiles' choice.
 if (!['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
 // Stage radios are gone from Settings — always Stage 2, even if Stage 1 was saved earlier.
 nsState.stage1 = false;
+// The marquee always opens on Gasoline Rainbow, whatever was saved earlier (it can still be
+// changed in Settings for the visit).
+const NS_DEFAULT_MARQUEE = ['gasoline-rainbow'];
+nsState.marquee = NS_DEFAULT_MARQUEE.slice();
 
 // Dark mode is a personal display preference, not "content" — kept in its own localStorage
 // key rather than nsState, so it isn't pushed to the shared Google Sheet (see NS_SHEET_API_URL
@@ -8104,6 +8148,7 @@ function nsSyncFromSheet() {
       if (nsHasLocalEdits) return;
       Object.assign(nsState, remote);
       nsState.stage1 = false;   // always Stage 2 — the Sheet may still hold an old Stage 1 pick
+      nsState.marquee = NS_DEFAULT_MARQUEE.slice();
       if (!['type', 'type2', 'type21', 'type3', 'type5', 'type6', 'stack', 'stack2', 'stack3', 'stack4'].includes(nsState.laneOfGenresStyle)) nsState.laneOfGenresStyle = 'stack';
       localStorage.setItem(NS_STORAGE_KEY, JSON.stringify(nsState));
       // Refresh the page itself, not just the settings modal — the Sheet may hold
