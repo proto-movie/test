@@ -3054,6 +3054,9 @@
     }
     /* The "Browse by" title shows on phones only. */
     @media (min-width: 810px) { .bfi52-header { display: none; } }
+    /* On phones the section sits the usual row gap (the previous row's 40px margin) below the
+       content above, instead of the desktop 100px. */
+    @media (max-width: 809px) { .bfi-genre-section--v52 { margin-top: 0; } }
     /* Touch: the tapped genre takes its colour, the others turn grey. */
     .bfi-genre-section--v52 .bfi-genre-list:has(.is-active) .bfi-genre-word:not(.is-active) { color: #a29f9a; }
     :root[data-theme="dark"] .bfi-genre-section--v52 .bfi-genre-list:has(.is-active) .bfi-genre-word:not(.is-active) { color: #444; }
@@ -3849,7 +3852,7 @@
        2-column grid of squares before the genre page opens (see the V5 driver). */
     .bfi52-fill {
       position: fixed; inset: 0; z-index: 1200;
-      display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 50vw;
+      display: grid; grid-template-columns: repeat(2, 1fr);
       overflow: hidden; pointer-events: none;
     }
     .bfi52-fill img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; }
@@ -7616,10 +7619,13 @@ function bfi5WordHTML(g, v52 = false) {
   let fill = null;
   function fillScreen(g, done) {
     clearFill();
-    const cols = 2, size = window.innerWidth / cols;
-    const n = cols * Math.ceil(window.innerHeight / size);
+    // As many rows as squares would nearly fit, then each row is stretched (or squeezed) a
+    // little so that whole rows fill the screen exactly, with no tile cut off at the bottom.
+    const cols = 2, rows = Math.max(1, Math.round(window.innerHeight / (window.innerWidth / cols)));
+    const n = cols * rows;
     fill = document.createElement('div');
     fill.className = 'bfi52-fill';
+    fill.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
     fill.innerHTML = Array.from({ length: n }, (_, k) => `<img src="${bfi52FrameSrc(g, k)}" alt="">`).join('');
     document.body.appendChild(fill);
     const imgs = [...fill.children];
