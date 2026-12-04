@@ -6428,12 +6428,13 @@ function renderGrid() {
   // breakpoint) — extra watched-in-progress/watchlisted films beyond that just aren't shown.
   // Carousel rows show the whole list instead. The seeded Continue Watching list is only 3
   // films, so it's padded to 10 from the catalogue (skipping anything already in either list)
-  // to give it something to page through.
+  // to give it something to page through — only with films that have a synopsis, so every
+  // tile's hover panel shows one like the other rows.
   const watchCap = nsCarouselLayout() ? Infinity : 4;
   const cwSlugs = nsState.continueWatching.slice();
   if (nsCarouselLayout() && cwSlugs.length < 10) {
     NS_CATALOG.slice(45).some(f => {
-      if (!cwSlugs.includes(f._slug) && !nsState.watchlist.includes(f._slug)) cwSlugs.push(f._slug);
+      if (!cwSlugs.includes(f._slug) && !nsState.watchlist.includes(f._slug) && nsOurTake(f)) cwSlugs.push(f._slug);
       return cwSlugs.length >= 10;
     });
   }
