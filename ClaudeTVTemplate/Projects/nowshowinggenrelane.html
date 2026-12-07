@@ -2111,7 +2111,7 @@ body.carousel-active .long-press-hint {
   color: #fff;
   transition: color 0.3s ease;
 }
-#tvScreen24.is-active .gl-word:not(.is-focused) { color: rgba(255,255,255,0.22); }
+#tvScreen24.is-active .gl-word:not(.is-focused) { color: rgba(255,255,255,0.36); }
 #tvScreen24.is-active .gl-word.is-focused { color: var(--fc, #fff); }
 /* Pinned line break (see glLayout): a zero-height full-width flex item; the negative margin
    cancels the extra row gap its own line would add. */
@@ -2125,6 +2125,9 @@ body.carousel-active .long-press-hint {
    instead of its dark-mode genre colour. */
 #tvScreen24.gl--sentence .gl-word { text-transform: none; letter-spacing: -0.01em; }
 #tvScreen24.is-active.gl--white .gl-word.is-focused { color: #fff; }
+/* "Dim" options keep every word grey even before the lane has focus; only the focused word
+   lights up (white). */
+#tvScreen24.gl--dim .gl-word:not(.is-focused) { color: rgba(255,255,255,0.36); }
 .gl-slot.is-on { width: 0.74em; }
 .gl-ch { transition: opacity 0.1s ease; }
 .gl-img {
@@ -2612,6 +2615,13 @@ body.carousel-active .long-press-hint {
           <span class="tv-checkbox-meta">
             <span class="tv-checkbox-label">Option 5</span>
             <span class="tv-checkbox-sub">ALL CAPS · WHITE ONLY</span>
+          </span>
+        </div>
+        <div class="tv-checkbox" tabindex="0" role="radio" aria-checked="false" data-genre-style="6">
+          <span class="tv-checkbox-box"></span>
+          <span class="tv-checkbox-meta">
+            <span class="tv-checkbox-label">Option 6</span>
+            <span class="tv-checkbox-sub">SENTENCE CASE · GREY, WHITE ON FOCUS</span>
           </span>
         </div>
       </div>
@@ -5049,13 +5059,15 @@ function glPop() {
 // frames on focus, frames fill the screen on Enter). Option 2 is the same lane in sentence
 // case with no film images at all: focus only changes the colours and Enter opens Browse
 // straight away. Option 3 is Option 2 with a white focus instead of the genre colour.
-// Options 4 and 5 are Options 2 and 3 in all caps. Kept in this browser between visits.
+// Options 4 and 5 are Options 2 and 3 in all caps. Option 6 is Option 3 with the words grey
+// all the time, not only while the lane has focus, so only the focused word is white. Kept in this browser between visits.
 const GL_STYLES = {
   '1': { caps: true,  frames: true,  white: false },
   '2': { caps: false, frames: false, white: false },
   '3': { caps: false, frames: false, white: true  },
   '4': { caps: true,  frames: false, white: false },
   '5': { caps: true,  frames: false, white: true  },
+  '6': { caps: false, frames: false, white: true, dim: true },
 };
 const GL_STYLE_KEY = 'tv_genre_lane_style';
 let glStyle = '1';
@@ -5102,6 +5114,7 @@ function buildGenreLane() {
   ].join('');
   tvScreen24.classList.toggle('gl--sentence', !glOpt().caps);
   tvScreen24.classList.toggle('gl--white', glOpt().white);
+  tvScreen24.classList.toggle('gl--dim', !!glOpt().dim);
   glWords = [...list.querySelectorAll('.gl-word')];
   glLayout();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(glLayout);
@@ -5235,8 +5248,7 @@ function glSelect() {
   const g = word.dataset.genre;
   // Options without film images skip the frame fill on Enter.
   if (!glOpt().frames) { openBrowseToGenre(g || 'Recently Added'); return; }
-  // Browse has no tab for Action, History, Erotica or Music,
-  // so those open on its first tab, Recently Added.
+  // Every genre in the lane has a Browse tab of the same name.
   const open = () => openBrowseToGenre(g || 'Recently Added');
   if (g) glFillScreen(g, open); else open();
 }
@@ -5569,22 +5581,27 @@ const searchQueryText   = document.getElementById('searchQueryText');
 const searchPlaceholder = document.getElementById('searchPlaceholder');
 
 // Same order as the web build's Lane of Genres (NS_LANE_OF_GENRES_ITEMS).
+// Same order as the "Browse by" genre lane on Now Showing (GL_GENRES).
 const SEARCH_GENRES = [
-  { name: 'Documentary', bg: '#1E3264', accent: '#3ab87a' },
+  { name: 'Series',      bg: '#503750', accent: '#4a6ab4' },
   { name: 'Drama',       bg: '#8C1932', accent: '#4a7fc1' },
   { name: 'Comedy',      bg: '#E1A100', accent: '#c4a03a' },
   { name: 'Thriller',    bg: '#7B1C1C', accent: '#c14a4a' },
-  { name: 'Series',      bg: '#503750', accent: '#4a6ab4' },
+  { name: 'Documentary', bg: '#1E3264', accent: '#3ab87a' },
   { name: 'Romance',     bg: '#E8115B', accent: '#c47aa0' },
   { name: 'Horror',      bg: '#141414', accent: '#8a5fc1' },
   { name: 'Crime',       bg: '#2B2D42', accent: '#aaaaaa' },
   { name: 'Sci-Fi',      bg: '#7358FF', accent: '#3ab8d0' },
+  { name: 'Action',      bg: '#C2410C', accent: '#ee9460' },
   { name: 'Mystery',     bg: '#4B2E83', accent: '#7a60c0' },
   { name: 'Fantasy',     bg: '#0F5132', accent: '#8ab4f8' },
   { name: 'Animation',   bg: '#00A99D', accent: '#c07ae0' },
+  { name: 'History',     bg: '#6B4F2A', accent: '#cdb088' },
   { name: 'Avant-Garde', bg: '#E13300', accent: '#707070' },
   { name: 'Cult',        bg: '#5C0099', accent: '#c45a8a' },
   { name: 'LGBTQ+',      bg: '#FF6A00', accent: '#e060c0' },
+  { name: 'Erotica',     bg: '#9D174D', accent: '#d882a0' },
+  { name: 'Music',       bg: '#1E40AF', accent: '#93a3e6' },
   { name: 'Short',       bg: '#477D95', accent: '#5ab4d0' },
 ];
 
@@ -5646,12 +5663,15 @@ let glColourListStyle = null;
 function glBuildColourList(style = glStyle) {
   if (style === glColourListStyle) return;
   glColourListStyle = style;
-  const white = GL_STYLES[style].white;
-  const rows = white ? [['All genres', '#FFFFFF']] : GL_GENRES.map(g => [g, GL_FOCUS_COLORS[g]]);
+  const opt = GL_STYLES[style];
+  // Dim options: the grey is white at 36% opacity over the lane's dark background: about 3:1, the WCAG AA minimum for large text.
+  const rows = opt.dim ? [['Focus', '#FFFFFF'], ['Grey', '#FFFFFF 36%', 'rgba(255,255,255,0.36)']]
+    : opt.white ? [['All genres', '#FFFFFF']]
+    : GL_GENRES.map(g => [g, GL_FOCUS_COLORS[g]]);
   document.querySelector('#settingsModal .gl-colours-title').textContent = `Option ${style} colours`;
   const grid = document.getElementById('glSwatches');
-  grid.innerHTML = rows.map(([name, hex]) => `<div class="gl-swatch" tabindex="0" role="button" data-hex="${hex}" aria-label="Copy ${name} ${hex}">
-      <i style="background:${hex}"></i><b>${name}</b><code>${hex}</code></div>`).join('');
+  grid.innerHTML = rows.map(([name, hex, css]) => `<div class="gl-swatch" tabindex="0" role="button" data-hex="${hex}" aria-label="Copy ${name} ${hex}">
+      <i style="background:${css || hex}"></i><b>${name}</b><code>${hex}</code></div>`).join('');
   grid.querySelectorAll('.gl-swatch').forEach(sw => sw.addEventListener('click', () => glCopy(sw.dataset.hex, sw)));
   glColourListRows = rows;
 }
