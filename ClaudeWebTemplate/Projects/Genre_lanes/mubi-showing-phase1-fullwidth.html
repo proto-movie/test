@@ -7351,7 +7351,8 @@ function bfi5AudioCtx() {
   }
   return bfi5Audio;
 }
-['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => {
+// touchend/click too: iOS Safari only unlocks audio from those, not from pointerdown.
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, () => {
   const ctx = bfi5AudioCtx();
   if (ctx && ctx.state === 'suspended') ctx.resume();
   if (ctx) bfi5LoadSamples(ctx);
@@ -7660,6 +7661,7 @@ function bfi5WordHTML(g, v52 = false) {
     const next = () => {
       if (i >= imgs.length) { pending = setTimeout(done, 500); return; }
       imgs[i++].classList.add('is-on');
+      bfi5Pop();   // same ident note as each letter's still on desktop (follows the Sound switch)
       pending = setTimeout(next, 200);
     };
     next();
