@@ -2832,7 +2832,9 @@
        the big editorial typography on player.bfi.org.uk's genre browsing screen.
        Deliberately doesn't participate in Carousel Rows — a wrapping word cloud doesn't fit
        the peek/slide model. */
-    .bfi-genre-section { margin-top: 100px; margin-bottom: 100px; }
+    /* No top margin: the section sits the same row gap (the previous row's margin-bottom)
+       below the content above as the film rows do. */
+    .bfi-genre-section { margin-top: 0; margin-bottom: 100px; }
     .bfi-genre-list {
       display: flex;
       flex-wrap: wrap;
