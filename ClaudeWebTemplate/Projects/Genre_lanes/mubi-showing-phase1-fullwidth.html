@@ -2882,6 +2882,12 @@
     .bfi-genre-section--v8 .bfi-genre-word { line-height: 1; }
     .bfi-genre-section--v8 .bfi-genre-word:hover { color: #141414; }
     :root[data-theme="dark"] .bfi-genre-section--v8 .bfi-genre-word:hover { color: #fff; }
+    /* Phones: one genre per line; a tap turns it black (at once) before its page opens. */
+    @media (max-width: 809px) {
+      .bfi-genre-section--v8 .bfi-genre-list { flex-direction: column; align-items: flex-start; }
+    }
+    .bfi-genre-section--v8 .bfi-genre-word.is-active { color: #141414; transition: none; }
+    :root[data-theme="dark"] .bfi-genre-section--v8 .bfi-genre-word.is-active { color: #fff; }
     .bfi2-peek { display: none; }
     @media (hover: hover) {
       .bfi2-word:hover { color: var(--gc); z-index: 30; }
@@ -7705,6 +7711,24 @@ function bfi5WordHTML(g, v52 = false) {
     next();
   }
   document.addEventListener('mouseleave', stop);
+})();
+// Type Only V8 on touch screens: a tap turns the genre black, then its page opens a moment
+// later so the change is seen. Coming back to the page clears it.
+(function(){
+  const canHover = window.matchMedia('(hover: hover)');
+  let t = null, active = null;
+  const clear = () => { clearTimeout(t); if (active) active.classList.remove('is-active'); active = null; };
+  document.addEventListener('click', e => {
+    if (canHover.matches) return;
+    const word = e.target.closest && e.target.closest('.bfi-genre-section--v8 .bfi-genre-word');
+    if (!word || word === active) return;
+    e.preventDefault();
+    clear();
+    active = word;
+    word.classList.add('is-active');
+    t = setTimeout(() => { location.href = word.href; }, 350);
+  });
+  window.addEventListener('pageshow', clear);
 })();
 // Type Only V5 line breaks: a hovered word grows (each letter's slot widens to its still), and
 // if that pushed it past the line end it would wrap away from the pointer and flicker. So,
