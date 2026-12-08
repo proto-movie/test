@@ -2876,18 +2876,19 @@
     /* No commas in V2 — just the words, spaced by the list's own gap. */
     .bfi-genre-section--v2 .bfi-genre-sep { display: none; }
     /* Type Only V8 — text only: V2's sentence case with no commas, tighter lines, light grey
-       at rest and black on hover (no colours, no images). */
+       at rest; on hover the genre takes its V5.2 colour (Rating / Language / & more, which
+       have none, turn black). No images. */
     .bfi-genre-section--v8 .bfi-genre-sep { display: none; }
     .bfi-genre-section--v8 .bfi-genre-list { row-gap: 0; }
     .bfi-genre-section--v8 .bfi-genre-word { line-height: 1; }
-    .bfi-genre-section--v8 .bfi-genre-word:hover { color: #141414; }
-    :root[data-theme="dark"] .bfi-genre-section--v8 .bfi-genre-word:hover { color: #fff; }
+    .bfi-genre-section--v8 .bfi-genre-word:hover { color: var(--gc, #141414); }
+    :root[data-theme="dark"] .bfi-genre-section--v8 .bfi-genre-word:hover { color: color-mix(in srgb, var(--gc, #fff) 55%, #fff); }
     /* Phones: one genre per line; a tap turns it black (at once) before its page opens. */
     @media (max-width: 809px) {
       .bfi-genre-section--v8 .bfi-genre-list { flex-direction: column; align-items: flex-start; }
     }
-    .bfi-genre-section--v8 .bfi-genre-word.is-active { color: #141414; transition: none; }
-    :root[data-theme="dark"] .bfi-genre-section--v8 .bfi-genre-word.is-active { color: #fff; }
+    .bfi-genre-section--v8 .bfi-genre-word.is-active { color: var(--gc, #141414); transition: none; }
+    :root[data-theme="dark"] .bfi-genre-section--v8 .bfi-genre-word.is-active { color: color-mix(in srgb, var(--gc, #fff) 55%, #fff); }
     .bfi2-peek { display: none; }
     @media (hover: hover) {
       .bfi2-word:hover { color: var(--gc); z-index: 30; }
@@ -3469,6 +3470,17 @@
     .ns-type-toggle-btn:hover { border-color: #001489; color: #001489; }
     .ns-type-toggle-btn.is-active { background: #001489; border-color: #001489; color: #fff; }
     .ns-style-group + .ns-style-group { margin-top: 14px; }
+    /* Lane of Genres Style tabs: Phase 1 / Phase 2 / Archive. Only the open tab's options show. */
+    .ns-style-tabs { display: flex; gap: 24px; border-bottom: 1px solid #EAEAEA; margin: 4px 0 14px; }
+    .ns-style-tab {
+      background: none; border: none; padding: 0 0 10px; margin-bottom: -1px; cursor: pointer;
+      font-family: Riforma, sans-serif; font-size: 15px; font-weight: 500; color: #8A8A8A;
+      border-bottom: 2px solid transparent;
+    }
+    .ns-style-tab:hover { color: #323232; }
+    .ns-style-tab.is-active { color: #1A1A1A; border-bottom-color: #001489; }
+    .ns-style-tab-panel { display: none; }
+    .ns-style-tab-panel.is-active { display: block; }
     .ns-style-group-label { font-family: Riforma, sans-serif; font-size: 13px; color: #323232; }
     .ns-style-group .ns-type-toggle { margin-top: 6px; }
     /* Lane of Genres Style: each option is a full-width card with its name and a short
@@ -4647,27 +4659,42 @@
             <div class="ns-field" id="laneOfGenresBFIRow" style="padding-left:18px; padding-right:18px;">
               <div class="ns-field-label">Lane of Genres Style</div>
               <div id="laneOfGenresStyleToggle">
-                <div class="ns-style-group">
-                  <div class="ns-style-group-label">Type Only</div>
+                <div class="ns-style-tabs" role="tablist">
+                  <button class="ns-style-tab" role="tab" data-style-tab="phase1">Phase 1</button>
+                  <button class="ns-style-tab" role="tab" data-style-tab="phase2">Phase 2</button>
+                  <button class="ns-style-tab" role="tab" data-style-tab="archive">Archive</button>
+                </div>
+                <div class="ns-style-tab-panel" role="tabpanel" data-style-panel="phase1">
                   <div class="ns-type-toggle" style="flex-wrap:wrap;">
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="type">V1</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="type2">V2</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="type21">V2.1</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="type3">V3</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="type5">V5</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="type52">V5.2</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="type6">V6</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="type7">V7</button>
                     <button class="ns-type-toggle-btn" data-ns-genre-style="type8">V8</button>
                   </div>
                 </div>
-                <div class="ns-style-group">
-                  <div class="ns-style-group-label">Colour + Stack</div>
+                <div class="ns-style-tab-panel" role="tabpanel" data-style-panel="phase2">
                   <div class="ns-type-toggle" style="flex-wrap:wrap;">
-                    <button class="ns-type-toggle-btn is-active" data-ns-genre-style="stack">V1</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="stack2">V2</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="stack3">V3</button>
-                    <button class="ns-type-toggle-btn" data-ns-genre-style="stack4">V4</button>
+                    <button class="ns-type-toggle-btn" data-ns-genre-style="type5">V5</button>
+                    <button class="ns-type-toggle-btn" data-ns-genre-style="type52">V5.2</button>
+                  </div>
+                </div>
+                <div class="ns-style-tab-panel" role="tabpanel" data-style-panel="archive">
+                  <div class="ns-style-group">
+                    <div class="ns-style-group-label">Type Only</div>
+                    <div class="ns-type-toggle" style="flex-wrap:wrap;">
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="type">V1</button>
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="type2">V2</button>
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="type21">V2.1</button>
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="type3">V3</button>
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="type6">V6</button>
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="type7">V7</button>
+                    </div>
+                  </div>
+                  <div class="ns-style-group">
+                    <div class="ns-style-group-label">Colour + Stack</div>
+                    <div class="ns-type-toggle" style="flex-wrap:wrap;">
+                      <button class="ns-type-toggle-btn is-active" data-ns-genre-style="stack">V1</button>
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="stack2">V2</button>
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="stack3">V3</button>
+                      <button class="ns-type-toggle-btn" data-ns-genre-style="stack4">V4</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -7712,7 +7739,7 @@ function bfi5WordHTML(g, v52 = false) {
   }
   document.addEventListener('mouseleave', stop);
 })();
-// Type Only V8 on touch screens: a tap turns the genre black, then its page opens a moment
+// Type Only V8 on touch screens: a tap turns the genre its colour, then its page opens a moment
 // later so the change is seen. Coming back to the page clears it.
 (function(){
   const canHover = window.matchMedia('(hover: hover)');
@@ -7841,7 +7868,7 @@ function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
     ? `<a class="bfi-genre-word bfi2-word bfi21-word" href="${nsBrowseGenreHref(g)}" target="_self" style="--gc:${NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR}"><span class="bfi2-label">${g}</span>${floatHTML(g)}</a><span class="bfi-genre-sep">,</span>`
     : v5 ? bfi5WordHTML(g, v52) : v3 ? bfi3WordHTML(g) : v2
     ? `<a class="bfi-genre-word bfi2-word" href="${nsBrowseGenreHref(g)}" target="_self" style="--gc:${NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR}"><span class="bfi2-label">${g}</span>${peekHTML(g)}</a><span class="bfi-genre-sep">,</span>`
-    : `<a class="bfi-genre-word" href="${nsBrowseGenreHref(g)}" target="_self">${g}</a><span class="bfi-genre-sep">,</span>`
+    : `<a class="bfi-genre-word" href="${nsBrowseGenreHref(g)}" target="_self"${v8 ? ` style="--gc:${NS_GENRE_STACK_TILE_COLOR_MAP[g] || NS_GENRE_TILE_COLOR}"` : ''}>${g}</a><span class="bfi-genre-sep">,</span>`
   ).join('');
   // Two extra "words" alongside the genres themselves. Rating opens Browse sorted by rating
   // (mubi.com's Browse reads ?sort=<id> from the URL; "rating" is one of its sort ids,
@@ -8721,6 +8748,26 @@ document.getElementById('laneOfGenresStyleToggle').addEventListener('click', e =
   nsSaveState();
   renderGrid();
 });
+// Lane of Genres Style tabs. Opening Settings shows the tab holding the current style;
+// clicking a tab only switches which options are shown (it doesn't change the style).
+function nsShowStyleTab(name) {
+  const root = document.getElementById('laneOfGenresStyleToggle');
+  if (!name) {
+    const cur = root.querySelector(`.ns-type-toggle-btn[data-ns-genre-style="${nsState.laneOfGenresStyle}"]`);
+    const panel = cur && cur.closest('.ns-style-tab-panel');
+    name = panel ? panel.dataset.stylePanel : 'phase1';
+  }
+  root.querySelectorAll('.ns-style-tab').forEach(t => {
+    const on = t.dataset.styleTab === name;
+    t.classList.toggle('is-active', on);
+    t.setAttribute('aria-selected', on);
+  });
+  root.querySelectorAll('.ns-style-tab-panel').forEach(p => p.classList.toggle('is-active', p.dataset.stylePanel === name));
+}
+document.querySelectorAll('#laneOfGenresStyleToggle .ns-style-tab').forEach(t => {
+  t.addEventListener('click', e => { e.preventDefault(); nsShowStyleTab(t.dataset.styleTab); });
+});
+nsShowStyleTab();
 // Short description shown inside each Lane of Genres Style option, under its name.
 const NS_GENRE_STYLE_DESCS = {
   type: 'Genres as a list of big grey words separated by commas. Each word turns blue on hover.',
@@ -8730,7 +8777,7 @@ const NS_GENRE_STYLE_DESCS = {
   type5: 'Bigger type. On hover every letter pops into a film still of a different shape, one by one, starting slow and speeding up.',
   type52: 'All caps in black. On hover the genre takes its colour (below), the others turn grey, and its letters turn, left to right, into same-size squares that play a few frames of a scene from the genre\'s most popular film.',
   type7: 'V5 with a pounding four-to-the-floor kick drum at 140 BPM while the list is on screen, so you can hover the genres in time with the beat.',
-  type8: 'Text only, in sentence case like V2 with no commas, set with tighter lines. Light grey; on hover the genre turns black. No images.',
+  type8: 'Text only, in sentence case like V2 with no commas, set with tighter lines. Light grey; on hover (or tap) the genre takes its colour, as in V5.2 (below). No images.',
   type6: 'All caps in black, with commas. On hover a film still slides open to the right of the word, and every other word fades to light grey.',
   stack: 'Coloured genre tiles with a small fanned stack of 3 films. On hover the tile lifts and the stack spreads a little.',
   stack2: 'A bigger fanned stack, centred on the tile. On hover the cards straighten into a row of films across the tile.',
@@ -8772,7 +8819,7 @@ document.querySelectorAll('#laneOfGenresStyleToggle .ns-type-toggle-btn').forEac
   d.className = 'ns-style-opt-desc';
   d.textContent = NS_GENRE_STYLE_DESCS[b.dataset.nsGenreStyle] || '';
   b.appendChild(d);
-  if (b.dataset.nsGenreStyle === 'type52') {
+  if (['type52', 'type8'].includes(b.dataset.nsGenreStyle)) {
     const strip = document.createElement('span');
     strip.className = 'ns-style-opt-colors';
     strip.setAttribute('aria-label', 'Hover colours by genre');
@@ -9733,6 +9780,7 @@ function openSettingsModal() {
   document.querySelectorAll('#laneOfGenresStyleToggle .ns-type-toggle-btn').forEach(b => {
     b.classList.toggle('is-active', b.dataset.nsGenreStyle === nsState.laneOfGenresStyle);
   });
+  nsShowStyleTab();
   nsSyncBfi5SoundRow();
   document.getElementById('topTenToggle').checked = !!nsState.topTen;
   document.getElementById('laneOfLanesToggle').checked = !!nsState.laneOfLanes;
