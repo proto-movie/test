@@ -2878,8 +2878,8 @@
     /* No commas in V2 — just the words, spaced by the list's own gap. */
     .bfi-genre-section--v2 .bfi-genre-sep { display: none; }
     /* Type Only V8 — text only: V2's sentence case with no commas, tighter lines, light grey
-       at rest; on hover the genre takes its V5.2 colour (Rating / Language / & more, which
-       have none, turn black). No images. */
+       at rest; on hover the genre takes its V5.2 colour. Genres only: no Rating / Language /
+       & more. No images. */
     .bfi-genre-section--v8 .bfi-genre-sep { display: none; }
     .bfi-genre-section--v8 .bfi-genre-list { row-gap: 0; }
     .bfi-genre-section--v8 .bfi-genre-word { line-height: 1; }
@@ -7883,7 +7883,7 @@ function bfiGenreSectionHTML(row, rowIdx, style = 'type') {
     <div class="row-section bfi-genre-section${v2 ? ' bfi-genre-section--v2' : ''}${v21 ? ' bfi-genre-section--v21' : ''}${v3 ? ' bfi-genre-section--v3' : ''}${v5 ? ' bfi-genre-section--v5' : ''}${v52 ? ' bfi-genre-section--v52' : ''}${v7 ? ' bfi-genre-section--v7' : ''}${v8 ? ' bfi-genre-section--v8' : ''}"${v52 ? ` aria-label="${row.title}"` : ''}>
       <div class="row-header${v52 ? ' bfi52-header' : ''}"><span class="row-title">${row.title}</span></div>
       <div class="bfi-genre-list">
-        ${itemsHTML}${ratingHTML}${languageHTML}${moreHTML}
+        ${itemsHTML}${v8 ? '' : ratingHTML + languageHTML + moreHTML}
       </div>
     </div>
   `;
