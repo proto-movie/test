@@ -1740,16 +1740,6 @@ body.carousel-active .long-press-hint {
 /* ══ LANGUAGE PAGE ═══════════════════════════════════════════════════════ */
 /* Header sits where the Browse page's title does, lined up with the 3-column film grid. */
 .lang-page-head { width: 1717px; margin: 96px auto 0; }
-.lang-page-eyebrow {
-  font-family: 'Riforma', sans-serif; font-size: 21px; font-weight: 500;
-  text-transform: uppercase; letter-spacing: 0.02em; color: rgba(255,255,255,0.6);
-  margin-bottom: 14px;
-}
-.lang-page-count {
-  font-family: 'Riforma', sans-serif; font-size: 24px; font-weight: 500;
-  color: rgba(255,255,255,0.6); margin-top: 18px;
-}
-
 /* ══ SETTINGS MODAL ══════════════════════════════════════════════════════ */
 .settings-modal {
   position: fixed;
@@ -2443,7 +2433,7 @@ body.carousel-active .long-press-hint {
 <div class="tv-screen" id="tvScreen12" tabindex="0">
   <div class="carousel" id="carousel12"></div>
   <div class="left-panel">
-    <h2 class="heading">Browse by<br>Language</h2>
+    <h2 class="heading">Explore<br>World Cinema</h2>
   </div>
 </div>
 
@@ -2545,13 +2535,11 @@ body.carousel-active .long-press-hint {
   </div>
 </div>
 
-<!-- ═══ LANGUAGE PAGE (opened from the Browse by Language lane, see openLanguagePage) ═══ -->
+<!-- ═══ LANGUAGE PAGE (opened from the Explore World Cinema lane, see openLanguagePage) ═══ -->
 <div id="langModal" class="browse-modal" role="dialog" aria-modal="true" aria-label="Language">
   <div class="browse-modal-body" id="langModalBody">
     <div class="lang-page-head">
-      <div class="lang-page-eyebrow">Browse by language</div>
       <h1 class="browse-modal-title" id="langPageTitle"></h1>
-      <div class="lang-page-count" id="langPageCount"></div>
     </div>
     <div class="browse-film-area" id="langFilmArea"></div>
   </div>
@@ -4814,7 +4802,7 @@ const SLOTS12 = {
   '2':  { left:  1356, width: 498, top: 39, height: 282, opacity: 1,   z: 2 },
   '3':  { left:  1884, width: 498, top: 39, height: 282, opacity: 1,   z: 1 },
 };
-// BROWSE BY LANGUAGE — one collection tile per original language, in the same order as
+// EXPLORE WORLD CINEMA — one collection tile per original language, in the same order as
 // mubi.com's Browse > Original language filter. Films, counts and stills are real: every film
 // currently showing on MUBI in the UK in that original language, from the public API
 // (GET api.mubi.com/v4/explore/films-and-series/all?original_language=<id>, CLIENT-COUNTRY: GB),
@@ -6679,8 +6667,8 @@ browseNavSettings.addEventListener('keydown', e => {
 });
 
 // ── Language page ──
-// Opened with Enter on a Browse by Language tile: the language's name, how many films are
-// showing, and all of them as a 3-column grid of film tiles. Back (Escape / Backspace) returns
+// Opened with Enter on an Explore World Cinema tile: the language's name as the title, then all
+// its films as a 3-column grid of film tiles. Back (Escape / Backspace) returns
 // to the lane, on the same tile.
 const langModal     = document.getElementById('langModal');
 const langModalBody = document.getElementById('langModalBody');
@@ -6706,7 +6694,6 @@ function openLanguagePage(i) {
   const lang = LANGUAGES12[i];
   if (!lang) return;
   document.getElementById('langPageTitle').textContent = lang.name;
-  document.getElementById('langPageCount').textContent = `${lang.count} ${lang.count === 1 ? 'film' : 'films'}`;
   langFilmArea.innerHTML = lang.films.map((f, k) => `
     <div class="search-result-card" tabindex="-1" data-idx="${k}">
       <img src="${f.img}" alt="${f.title}" loading="lazy" style="object-position:${Math.round(f.fx * 100)}% ${Math.round(f.fy * 100)}%">
