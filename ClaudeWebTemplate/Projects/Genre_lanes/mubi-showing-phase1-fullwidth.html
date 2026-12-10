@@ -6548,6 +6548,15 @@ function nsApiRow(slug, fallback) {
   return films && films.length ? films : fallback;
 }
 
+// Explore World Cinema lane: one collection per original language, following
+// ClaudeTVTemplate/Projects/explore-world-cinema-themes.html ("Mother tongues"): the
+// language's own name for itself as the pre-title, its English name as the title, the
+// film count, and the most popular film's still and colour. Built from MUBI's UK catalogue
+// (api.mubi.com/v4, 10 Dec 2026): world cinema only (first production country outside the
+// US, UK, Ireland, Canada and Australia), 4+ films each, then English at the end. Browse
+// can't be opened pre-filtered by language from a URL, so each tile opens Browse.
+const NS_WORLD_CINEMA_COLLS = [{"title": "Français", "subtitle": "French", "items": "40", "img": "https://assets.mubicdn.net/images/film/339480/image-w856.jpg?1745499781", "fX": 0.258, "fY": 0.406, "color": "#81755C"}, {"title": "Español de América Latina", "subtitle": "Spanish (Latin America)", "items": "30", "img": "https://assets.mubicdn.net/images/film/123/image-w856.jpg?1781621283", "fX": 0.41, "fY": 0.35, "color": "#496D78"}, {"title": "Deutsch", "subtitle": "German", "items": "20", "img": "https://assets.mubicdn.net/images/film/307322/image-w856.jpg?1745498574", "fX": 0.404, "fY": 0.295, "color": "#54433A"}, {"title": "Italiano", "subtitle": "Italian", "items": "13", "img": "https://assets.mubicdn.net/images/film/437598/image-w856.jpg?1751620976", "fX": 0.48, "fY": 0.49, "color": "#535556"}, {"title": "한국어", "subtitle": "Korean", "items": "11", "img": "https://assets.mubicdn.net/images/film/114/image-w856.jpg?1745500581", "fX": 0.533, "fY": 0.428, "color": "#837273"}, {"title": "Polski", "subtitle": "Polish", "items": "11", "img": "https://assets.mubicdn.net/images/film/167986/image-w856.jpg?1745494237", "fX": 0.531, "fY": 0.389, "color": "#0D0D0D"}, {"title": "Português", "subtitle": "Portuguese", "items": "10", "img": "https://assets.mubicdn.net/images/film/411498/image-w856.jpg?1771581654", "fX": 0.42, "fY": 0.34, "color": "#5B4A3A"}, {"title": "日本語", "subtitle": "Japanese", "items": "9", "img": "https://assets.mubicdn.net/images/film/343977/image-w856.jpg?1745501776", "fX": 0.59, "fY": 0.277, "color": "#463B2C"}, {"title": "فارسی", "subtitle": "Farsi", "items": "9", "img": "https://assets.mubicdn.net/images/film/441162/image-w856.jpg?1747995632", "fX": 0.522, "fY": 0.421, "color": "#756E60"}, {"title": "العربية", "subtitle": "Arabic", "items": "9", "img": "https://assets.mubicdn.net/images/film/99686/image-w856.jpg?1745491331", "fX": 0.485, "fY": 0.173, "color": "#7B7569"}, {"title": "普通话", "subtitle": "Mandarin", "items": "9", "img": "https://assets.mubicdn.net/images/film/22596/image-w856.jpg?1745489748", "fX": 0.458, "fY": 0.983, "color": "#433C35"}, {"title": "ภาษาไทย", "subtitle": "Thai", "items": "7", "img": "https://assets.mubicdn.net/images/film/26246/image-w856.jpg?1745490961", "fX": 0.542, "fY": 0.166, "color": "#254820"}, {"title": "Türkçe", "subtitle": "Turkish", "items": "6", "img": "https://assets.mubicdn.net/images/film/1357/image-w856.jpg?1745502820", "fX": 0.453, "fY": 0.332, "color": "#897254"}, {"title": "Castellano", "subtitle": "Spanish (European)", "items": "6", "img": "https://assets.mubicdn.net/images/film/473938/image-w856.jpg?1786029791", "fX": 0.29, "fY": 0.14, "color": "#756E61"}, {"title": "Norsk", "subtitle": "Norwegian", "items": "5", "img": "https://assets.mubicdn.net/images/film/400360/image-w856.jpg?1757575671", "fX": 0.77, "fY": 0.4, "color": "#1A1C16"}, {"title": "Wikang Filipino", "subtitle": "Filipino", "items": "5", "img": "https://assets.mubicdn.net/images/film/21634/image-w856.jpg?1745490573", "fX": 0.822, "fY": 0.551, "color": "#686868"}, {"title": "Dansk", "subtitle": "Danish", "items": "4", "img": "https://assets.mubicdn.net/images/film/401325/image-w856.jpg?1745502562", "fX": 0.496, "fY": 0.537, "color": "#373737"}, {"title": "Magyar", "subtitle": "Hungarian", "items": "4", "img": "https://assets.mubicdn.net/images/film/162643/image-w856.jpg?1745493423", "fX": 0.535, "fY": 0.475, "color": "#6B787B"}, {"title": "English", "subtitle": "English", "items": "234", "img": "https://assets.mubicdn.net/images/film/340287/image-w856.jpg?1745499810", "fX": 0.639, "fY": 0.686, "color": "#75766A"}].map(c => ({ ...c, href: 'https://mubi.com/en/browse' }));
+
 function renderGrid() {
   const container = document.getElementById('filmGrid');
   const totalNumberedRows = nsState.numberOfRows || 25;
@@ -6699,7 +6708,9 @@ function renderGrid() {
     // film-tile rows (not collection-tile banners), each showing a real collection's own
     // films (see numberedRows/NUMBERED_ROW_COLLECTIONS above; row1 — used for Suggested for
     // You — is shifted off first, so these are the next 4 distinct collections in the pool).
-    ...numberedRows,
+    // The last of these is replaced by the Explore World Cinema lane (see NS_WORLD_CINEMA_COLLS).
+    ...numberedRows.slice(0, -1),
+    { title: 'Explore World Cinema', isCollections: true, colls: NS_WORLD_CINEMA_COLLS },
     // Lane of Genres is a settings-driven, opt-in row (Page Settings > Layout > Lane of
     // Genres) — a fixed set (see NS_LANE_OF_GENRES_ITEMS), each linking through to Browse.
     // Always sits at the very end of the page, just above the footer, regardless of Style
@@ -6949,7 +6960,7 @@ function fitCollText() {
 const COLL_TILE_COUNT_ICON = '<svg width="24" height="18" viewBox="0 0 24 19" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.4121 0C21.0432 0 21.5546 0.511527 21.5547 1.14258V14.4248C21.5546 15.0559 21.0432 15.5674 20.4121 15.5674H1.14258C0.511562 15.5673 5.76033e-05 15.0558 0 14.4248V1.14258C0.00013309 0.511609 0.511609 0.00013335 1.14258 0H20.4121ZM8.38281 11.1768L15.3682 7.68359L8.38281 4.19141V11.1768Z" fill="white"/><mask id="ci-mask" fill="white"><rect x="2.44971" y="2.44971" width="21.555" height="15.5675" rx="1.14282"/></mask><rect x="2.44971" y="2.44971" width="21.555" height="15.5675" rx="1.14282" stroke="white" stroke-width="2.395" mask="url(#ci-mask)"/></svg>';
 
 function collTileHTML(col, doubletile) {
-  const collHref = `https://mubi.com/en/gb/collections/${encodeURIComponent(col.slug || col._slug || slugify(col.title))}`;
+  const collHref = col.href || `https://mubi.com/en/gb/collections/${encodeURIComponent(col.slug || col._slug || slugify(col.title))}`;
   if (doubletile) {
     // Full-bleed poster image, a bottom-up gradient tinted with the collection's own
     // colour (matching the film doubletile cards' dark-gradient-for-legibility approach,
@@ -6976,7 +6987,7 @@ function collTileHTML(col, doubletile) {
       <div>${left}</div>
       <div class="coll-tile-count">${COLL_TILE_COUNT_ICON}${col.items}</div>
     </div>
-    <div class="coll-tile-right"><img class="coll-tile-img" src="${col.img}" alt="${col.title}" loading="lazy"></div>
+    <div class="coll-tile-right"><img class="coll-tile-img" src="${col.img}" alt="${col.title}" loading="lazy"${col.fX != null ? ` style="object-position:${Math.round(col.fX * 100)}% ${Math.round(col.fY * 100)}%"` : ''}></div>
   </a>`;
 }
 
