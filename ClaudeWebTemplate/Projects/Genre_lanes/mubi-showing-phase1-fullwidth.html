@@ -4531,7 +4531,7 @@
     .lang-page .row-header { display: none; }
     .lang-page .row-section { margin: 0 0 24px !important; }
     .lang-page-rest .row-grid { row-gap: 24px; }
-    .lang-page-rest .row-grid .film-card { display: block !important; }
+    .lang-page-rest .row-grid .film-card, .lang-page-top .row-grid .film-card { display: block !important; }
     @media (max-width: 809px) { .lang-page { padding-top: 80px; } .lang-page-title { font-size: 28px; } }
 </style>
 </head>
@@ -6612,11 +6612,9 @@ function nsLangSlug() {
   const slug = new URLSearchParams(location.search).get('language');
   return slug && NS_WORLD_CINEMA_FILMS[slug] ? slug : null;
 }
-function nsLanguagePageHTML(slug) {
+function nsLanguagePageHTML(slug, cols) {
   const coll = NS_WORLD_CINEMA_COLLS.find(c => c.slug === slug);
   const films = NS_WORLD_CINEMA_FILMS[slug];
-  const w = window.innerWidth;
-  const cols = w >= 1562 ? 4 : w >= 1186 ? 3 : w >= 810 ? 2 : 1;
   const top = filmRowSectionHTML({ title: '', films: films.slice(0, cols), doubletile: true }, 'lang-top');
   const rest = filmRowSectionHTML({ title: '', films: films.slice(cols) }, 'lang-rest');
   return `<div class="lang-page">
@@ -6632,7 +6630,28 @@ function nsLanguagePageHTML(slug) {
 function renderGrid() {
   const container = document.getElementById('filmGrid');
   if (nsLangSlug()) {
-    container.innerHTML = nsLanguagePageHTML(nsLangSlug());
+    // The double-tile row holds exactly one tile per column: render, read how many columns
+    // the grid really has at this width (tiles-per-row settings included), and re-render if
+    // that differs. Re-checked on resize (see the listener below).
+    const draw = cols => { container.innerHTML = nsLanguagePageHTML(nsLangSlug(), cols); };
+    const measure = () => {
+      const grid = container.querySelector('.lang-page-rest .row-grid');
+      return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+    };
+    let cols = window._nsLangCols || 3;
+    draw(cols);
+    const real = measure();
+    if (real && real !== cols) { cols = real; draw(cols); }
+    window._nsLangCols = cols;
+    if (!window._nsLangResize) {
+      window._nsLangResize = true;
+      let t;
+      addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
+        const g = document.querySelector('.lang-page-rest .row-grid');
+        const n = g ? getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+        if (n && n !== window._nsLangCols) renderGrid();
+      }, 150); });
+    }
     return;
   }
   const totalNumberedRows = nsState.numberOfRows || 25;

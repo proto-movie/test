@@ -1741,6 +1741,9 @@ body.carousel-active .long-press-hint {
 /* Header sits where the Browse page's title does, lined up with the 3-column film grid. */
 .lang-page-head { width: 1717px; margin: 96px auto 0; }
 .lang-page-head .browse-modal-title { font-weight: 500; }
+/* Synopsis under the title, set like a collection page's: comfortable measure, softened white. */
+.lang-page-desc { font-family: 'Riforma', sans-serif; font-size: 26px; line-height: 1.45; color: rgba(255,255,255,0.8); max-width: 1100px; margin-top: 24px; }
+.lang-page-desc:empty { display: none; }
 /* ══ SETTINGS MODAL ══════════════════════════════════════════════════════ */
 .settings-modal {
   position: fixed;
@@ -2541,6 +2544,7 @@ body.carousel-active .long-press-hint {
   <div class="browse-modal-body" id="langModalBody">
     <div class="lang-page-head">
       <h1 class="browse-modal-title" id="langPageTitle"></h1>
+      <p class="lang-page-desc" id="langPageDesc"></p>
     </div>
     <div class="browse-film-area" id="langFilmArea"></div>
   </div>
@@ -4831,6 +4835,23 @@ const LANG_NATIVE = {
   'Japanese': '日本語', 'Arabic': 'العربية', 'Spanish (Latin America)': 'Español de América Latina',
   'Polish': 'Polski', 'Korean': '한국어', 'Mandarin': '普通话', 'Portuguese': 'Português', 'Turkish': 'Türkçe',
 };
+// Language page synopsis, in MUBI's collection voice. Evergreen: the films in each collection
+// change with the catalogue, so the copy describes the language's cinema rather than naming titles.
+const LANG_DESC = {
+  "French": "The language that gave cinema its first auteurs—and its fiercest critics—is still the one many filmmakers dream in. From the restless spirit of the New Wave to bold new voices across France, Belgium, Québec, West Africa and beyond, French-language cinema never stops reinventing itself. Bienvenue.",
+  "German": "Precise, probing and quietly devastating, German-language cinema has a gift for looking history straight in the eye. From the provocations of the New German Cinema to the cool intrigue of the Berlin School, these films from Germany, Austria and Switzerland find the tremors beneath ordered surfaces.",
+  "Spanish (European)": "Sun-bleached and fiercely imaginative, Spanish cinema thrives on contradiction: devotion and transgression, tradition and wild invention. From the countercultural jolt of La Movida to a generation of fearless new storytellers, these films capture a country forever arguing with its past—and dancing anyway.",
+  "Italian": "Few cinemas have shaped how the world sees quite like Italy's. Neorealism took the camera into the streets; the maestros who followed filled the frame with grandeur, decadence and desire. Today's filmmakers carry that inheritance lightly, finding the sacred and the absurd in everyday Italian life.",
+  "Japanese": "Patient, precise and endlessly surprising, Japanese cinema moves between quiet contemplation and dazzling excess. Across hand-drawn animation, samurai epics and intimate stories of ordinary lives, these films reveal a tradition that finds poetry in stillness—and isn't afraid to shatter it.",
+  "Arabic": "Spanning continents, dialects and generations, Arabic-language cinema is as vast and varied as the world it speaks for. From the golden age of Egyptian film to fearless new voices across the Gulf, the Levant and the Maghreb, these stories of resilience, desire and dissent insist on being heard.",
+  "Spanish (Latin America)": "Volcanic, sensual and politically charged, Latin American cinema has never shied away from the big questions. From the urgency of Third Cinema to the hypnotic visions of today's auteurs in Mexico, Argentina, Chile and beyond, these films turn the personal into the political—often with a wicked sense of humor.",
+  "Polish": "Forged in a country that has had to fight for its own story, Polish cinema is bold, allegorical and fearlessly moral. From the Polish Film School to the Cinema of Moral Anxiety and the surreal visions that followed, these films speak truth to power—sometimes in a whisper, sometimes in a roar.",
+  "Korean": "Genre-bending, razor-sharp and impossible to predict, Korean cinema has redrawn the map of world film. Thrillers turn into tragedies, comedies into class warfare and revenge stories into opera. These films from South Korea and its diaspora show why audiences everywhere have learned to expect the unexpected.",
+  "Mandarin": "Shot through with neon, rain and longing, Mandarin-language cinema captures societies in constant, dizzying transformation. From mainland China to Taiwan and beyond, these films chart the collision of tradition and modernity in noir-tinged mysteries, intimate family portraits and documentaries that see what others won't.",
+  "Portuguese": "Saudade, samba and sharp political wit: Portuguese-language cinema spans oceans and moods. From the radical energy of Brazil's Cinema Novo to the dreamy, digressive poetry of Portugal's auteurs, these films are playful and profound—places where memory, myth and everyday life blur beautifully.",
+  "Turkish": "Straddling continents and centuries, Turkish cinema is a cinema of crossings—between East and West, village and city, memory and modernity. From the classics of Yeşilçam's golden age to contemplative contemporary visions and stories from the diaspora, these films find vast emotion in wide-open landscapes.",
+  "English": "The world's most widely spoken film language holds far more than Hollywood. From British social realism and American independents to voices from Ireland, South Africa, Nigeria and beyond, these films stretch English in every direction—proof that a shared tongue can still sound completely new."
+};
 // Kept under the old name: the lane's navigation code counts tiles with FILMS12.length.
 const FILMS12 = LANGUAGES12;
 function render12() {
@@ -6705,6 +6726,7 @@ function openLanguagePage(i) {
   const lang = LANGUAGES12[i];
   if (!lang) return;
   document.getElementById('langPageTitle').textContent = lang.name;
+  document.getElementById('langPageDesc').textContent = LANG_DESC[lang.name] || '';
   langFilmArea.innerHTML = lang.films.map((f, k) => `
     <div class="search-result-card" tabindex="-1" data-idx="${k}">
       <img src="${f.img}" alt="${f.title}" loading="lazy" style="object-position:${Math.round(f.fx * 100)}% ${Math.round(f.fy * 100)}%">
