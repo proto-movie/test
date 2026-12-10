@@ -4497,6 +4497,8 @@
       padding: 16px 20px; background: #fff; color: #141414;
       box-shadow: 0 4px 14px rgba(0,0,0,0.45);
       opacity: 0; pointer-events: none; transition: opacity 0.22s ease 0.1s;
+      /* Shadow below and to the sides only, never up over the tile. */
+      clip-path: inset(0 -30px -30px -30px);
     }
     .coll-tile-desc {
       font-family: Riforma, sans-serif; font-size: 14px; line-height: 140%; color: #323232;
