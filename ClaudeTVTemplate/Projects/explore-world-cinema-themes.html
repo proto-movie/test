@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Explore World Cinema — 10 ways to automate regional collections</title>
+<title>Explore World Cinema — Mother tongues</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face { font-family:'Riforma'; font-display:swap; src:url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Regular.woff2) format('woff2'); }
@@ -64,9 +64,9 @@ html, body { background: #1f1f1f; color: #fff; font-family: 'Riforma', sans-seri
 <div class="page" id="page">
   <div class="intro">
     <div class="intro-eyebrow">Explore World Cinema · Ideas</div>
-    <h1>10 ways to group world cinema automatically</h1>
-    <p>Every row below is generated in this page by a rule over MUBI's real catalogue, using only data the public API already returns (<b>countries, original language, year, genres, festival wins, ratings and popularity</b>). Nothing is hand-picked, so each theme could run on its own as the catalogue changes.</p>
-    <p>Catalogue: all <b id="nFilms"></b> films showing on MUBI in the UK (api.mubi.com/v4, fetched 10 December 2026). "World cinema" here means films whose first production country is outside the US, UK, Ireland, Canada and Australia (<b id="nWorld"></b> films). A collection needs at least <b>4 films</b> to appear. Each tile's still is the most popular film in it that isn't already used in that row. The pre-title above each name is optional.</p>
+    <h1>Mother tongues</h1>
+    <p>The row below is generated in this page by a rule over MUBI's real catalogue, using only data the public API already returns (<b>countries, original language, year, genres, festival wins, ratings and popularity</b>). Nothing is hand-picked, so it could run on its own as the catalogue changes.</p>
+    <p>Catalogue: all <b id="nFilms"></b> films showing on MUBI in the UK (api.mubi.com/v4, fetched 10 December 2026). "World cinema" here means films whose first production country is outside the US, UK, Ireland, Canada and Australia (<b id="nWorld"></b> films). A collection needs at least <b>4 films</b> to appear. Each tile's still is the most popular film in it that isn't already used in the row.</p>
     <p>Arrow keys move between tiles, Enter shows the films in a collection, and Escape goes back.</p>
   </div>
   <div id="themes"></div>
@@ -130,110 +130,16 @@ const byPop = films => films.slice().sort((a, b) => b.p - a.p);
 const plural = g => ({ 'Comedy': 'Comedies', 'Documentary': 'Documentaries', 'Mystery': 'Mysteries', 'Avant-Garde': 'Avant-Garde', 'LGBTQ+': 'LGBTQ+ Films', 'Sci-Fi': 'Sci-Fi', 'Animation': 'Animation', 'Short': 'Shorts', 'Music': 'Music Films', 'Erotica': 'Erotica', 'Cult': 'Cult Films', 'Fantasy': 'Fantasy', 'History': 'History', 'Horror': 'Horror', 'Romance': 'Romances', 'Crime': 'Crime', 'Action': 'Action' }[g] || g + 's');
 const decadeOf = y => Math.floor(y / 10) * 10;
 
-// ── The 10 themes ───────────────────────────────────────────────────────
+// ── The theme ───────────────────────────────────────────────────────
 // Each returns tiles: { eyebrow, title, films, script? }.
 const THEMES = [
   {
-    name: 'Cinema from…',
-    desc: 'The plainest regional version: one tile per part of the world. Broad enough that every region fills a collection, and it sits naturally under an "Explore World Cinema" lane heading.',
-    rule: 'Group world-cinema films by the region of their <code>first production country</code>. Eyebrow: "Cinema from".',
-    tiles: () => Object.entries(by(WORLD, region)).filter(([, f]) => big(f))
-      .sort((a, b) => b[1].length - a[1].length)
-      .map(([k, films]) => ({ eyebrow: 'Cinema from', title: REGIONS[k].name, films })),
-  },
-  {
     name: 'Mother tongues',
-    desc: 'Each language written in its own words and script, with the English name as the pre-title so it stays readable. The mix of scripts makes the lane look like the world.',
-    rule: 'Group by <code>original_language</code> (the same filter as mubi.com Browse), excluding English. Title: the language\'s name for itself; eyebrow: the English name.',
+    desc: 'Each language by its English name, with the language\'s own name for itself, in its own script, as the pre-title. The mix of scripts makes the lane look like the world.',
+    rule: 'Group by <code>original_language</code> (the same filter as mubi.com Browse), excluding English. Title: the English name; eyebrow: the language\'s name for itself.',
     tiles: () => Object.entries(by(WORLD.filter(f => f.l[0] && f.l[0] !== 'English'), f => f.l[0])).filter(([, f]) => big(f))
       .sort((a, b) => b[1].length - a[1].length)
-      .map(([l, films]) => ({ eyebrow: l, title: NATIVE[l] || l, films, script: true })),
-  },
-  {
-    name: 'Postcards from',
-    desc: 'Country by country, framed as travel. More specific than regions, so only countries with enough films make it, but the tiles feel like destinations.',
-    rule: 'Group world-cinema films by <code>first production country</code>; keep countries with 4+ films. Eyebrow: "Postcards from".',
-    tiles: () => Object.entries(by(WORLD, f => f.c[0])).filter(([, f]) => big(f))
-      .sort((a, b) => b[1].length - a[1].length)
-      .map(([c, films]) => ({ eyebrow: 'Postcards from', title: c, films })),
-  },
-  {
-    name: 'Signature genres',
-    desc: 'What each region does more of than anywhere else on MUBI — the "Nordic Noir" idea, found by the data rather than by an editor. The pre-title says why it was picked.',
-    rule: 'For each region, find the genre (not Drama) whose share of that region\'s films is highest compared with its share of the whole catalogue (<code>lift</code>), with 4+ films. Title: "{region adjective} {genre}"; eyebrow: "{lift}× the MUBI average".',
-    tiles: () => {
-      const share = (films, g) => films.filter(f => f.g.includes(g)).length / films.length;
-      const genres = [...new Set(CATALOGUE.flatMap(f => f.g))].filter(g => g !== 'Drama');
-      return Object.entries(by(WORLD, region)).map(([k, films]) => {
-        let best = null;
-        genres.forEach(g => {
-          const hit = films.filter(f => f.g.includes(g));
-          if (!big(hit)) return;
-          const lift = share(films, g) / share(CATALOGUE, g);
-          if (!best || lift > best.lift) best = { g, lift, hit };
-        });
-        return best && best.lift > 1.2 ? { eyebrow: `${best.lift.toFixed(1)}× the MUBI average`, title: `${REGIONS[k].adj} ${plural(best.g)}`, films: best.hit, lift: best.lift } : null;
-      }).filter(Boolean).sort((a, b) => b.lift - a.lift);
-    },
-  },
-  {
-    name: 'Time machine',
-    desc: 'A region at a moment in time — the closest an automated rule gets to a "new wave" collection. MUBI\'s catalogue leans recent, so it uses eras rather than single decades to fill each tile. Ordered oldest first, so the lane reads like a timeline.',
-    rule: 'Group world-cinema films made before 2010 by <code>region × era</code> (before 1970, 1970–89, 1990–2009); keep groups with 4+ films. Eyebrow: the era; title: the region.',
-    tiles: () => {
-      const era = y => y < 1970 ? '1|Before 1970' : y < 1990 ? '2|1970–1989' : '3|1990–2009';
-      return Object.entries(by(WORLD.filter(f => f.y && f.y < 2010), f => era(f.y) + '|' + region(f))).filter(([, f]) => big(f))
-        .sort((a, b) => a[0].localeCompare(b[0]) || b[1].length - a[1].length)
-        .map(([k, films]) => { const [, e, r] = k.split('|'); return { eyebrow: e, title: REGIONS[r].name, films }; });
-    },
-  },
-  {
-    name: 'New voices',
-    desc: 'The last five years only, so the lane is always about what\'s happening now in each part of the world. It refreshes itself every year.',
-    rule: 'World-cinema films from the last 5 years (<code>year ≥ ' + (THIS_YEAR - 4) + '</code>), grouped by region. Eyebrow: "New voices from".',
-    tiles: () => Object.entries(by(WORLD.filter(f => f.y >= THIS_YEAR - 4), region)).filter(([, f]) => big(f))
-      .sort((a, b) => b[1].length - a[1].length)
-      .map(([k, films]) => ({ eyebrow: 'New voices from', title: REGIONS[k].name, films })),
-  },
-  {
-    name: 'Hidden gems',
-    desc: 'Highly rated films that fewer people have found, by region. A discovery lane rather than a popularity lane.',
-    rule: 'World-cinema films rated <code>8.0+ out of 10</code> with fewer ratings than the catalogue median (<code>number_of_ratings &lt; 3,403</code>), grouped by region. Eyebrow: "Hidden gems from".',
-    tiles: () => Object.entries(by(WORLD.filter(f => f.r >= 8 && f.n < 3403), region)).filter(([, f]) => big(f))
-      .sort((a, b) => b[1].length - a[1].length)
-      .map(([k, films]) => ({ eyebrow: 'Hidden gems from', title: REGIONS[k].name, films })),
-  },
-  {
-    name: 'Across borders',
-    desc: 'Co-productions that join two parts of the world. It celebrates how world cinema actually gets made, and pairs like "Asia × Europe" are names nobody else uses.',
-    rule: 'World-cinema films whose <code>historic_countries</code> span more than one continent, grouped by the pair of continents. Eyebrow: "Made between"; title: "{continent} × {continent}".',
-    tiles: () => {
-      const pairs = {};
-      WORLD.forEach(f => {
-        const cs = [...new Set(f.c.map(c => REGIONS[REGION_OF[c]]?.continent).filter(Boolean))].sort();
-        for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) (pairs[cs[i] + ' × ' + cs[j]] = pairs[cs[i] + ' × ' + cs[j]] || []).push(f);
-      });
-      return Object.entries(pairs).filter(([, f]) => big(f)).sort((a, b) => b[1].length - a[1].length)
-        .map(([p, films]) => ({ eyebrow: 'Made between', title: p, films }));
-    },
-  },
-  {
-    name: 'Festival winners',
-    desc: 'World cinema that won at the big festivals, one tile per festival. Uses the award MUBI already highlights on each film, so it stays current as new winners arrive.',
-    rule: 'World-cinema films whose <code>highlighted_industry_event_entry.status</code> is "won", grouped by festival. Eyebrow: "Winners at".',
-    tiles: () => Object.entries(by(WORLD.filter(f => f.w), f => f.w)).filter(([, f]) => big(f))
-      .sort((a, b) => b[1].length - a[1].length)
-      .map(([w, films]) => ({ eyebrow: 'Winners at', title: w.replace(' International Film Festival', '').replace(' Film Festival', ''), films })),
-  },
-  {
-    name: 'Language families',
-    desc: 'Languages grouped by family, so small languages get a home instead of disappearing below the 4-film minimum. The pre-title lists the languages inside.',
-    rule: 'Group by <code>original_language</code>, mapped to language families. Eyebrow: the languages in the collection, most films first.',
-    tiles: () => FAMILIES.map(fam => {
-      const films = WORLD.filter(f => f.l.some(l => fam.langs.includes(l)));
-      const present = fam.langs.map(l => [l, films.filter(f => f.l.includes(l)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).map(([l]) => l.replace(/ \(.*\)/, ''));
-      return big(films) ? { eyebrow: [...new Set(present)].slice(0, 4).join(' · ') + (present.length > 4 ? ' …' : ''), title: fam.name, films } : null;
-    }).filter(Boolean).sort((a, b) => b.films.length - a.films.length),
+      .map(([l, films]) => ({ eyebrow: NATIVE[l] || l, title: l, films })),
   },
 ];
 
