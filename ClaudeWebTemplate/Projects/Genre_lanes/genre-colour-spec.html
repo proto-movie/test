@@ -80,7 +80,7 @@ h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 
 <div class="wrap">
   <div class="eyebrow">Browse by · Genre colours</div>
   <h1>Genre colour spec</h1>
-  <p class="lede"><b>30 genres</b> from MUBI's genre list (api.mubi.com/v4/genres, 11 December 2026), plus <b>Series</b>, which the prototype uses. TV Series, TV Movie, TV Mini-series and Music Video are left out. Each colour is checked as text on a white background. WCAG AA needs <b>4.5:1</b> for normal text and <b>3:1</b> for large text (24px+, or 19px+ bold).</p>
+  <p class="lede"><b>29 genres</b> from MUBI's genre list (api.mubi.com/v4/genres, 11 December 2026), plus <b>Series</b>, which the prototype uses. TV Series, TV Movie, TV Mini-series, Music Video and Commercial are left out. Each colour is checked as text on a white background. WCAG AA needs <b>4.5:1</b> for normal text and <b>3:1</b> for large text (24px+, or 19px+ bold).</p>
   <div class="legend">
     <span class="badge badge--aa">AA · 4.5:1+</span>
     <span class="badge badge--large">AA large text only · 3–4.5:1</span>
@@ -101,7 +101,7 @@ h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 
   <div class="grid" id="grid"></div>
 
   <ul class="notes">
-    <li>Series is not in MUBI's genre list; it stands in for TV Series, which is left out along with TV Movie, TV Mini-series and Music Video.</li>
+    <li>Series is not in MUBI's genre list; it stands in for TV Series, which is left out along with TV Movie, TV Mini-series, Music Video and Commercial.</li>
     <li>On mubi.com, multi-word genre pages use hyphens: <code>/browse/genre/film-noir</code>, <code>/browse/genre/tv-movie</code>.</li>
     <li>Contrast ratios use the WCAG 2.1 relative luminance formula against <code>#FFFFFF</code>.</li>
   </ul>
@@ -112,7 +112,7 @@ h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 
 const GENRES = [
   ['Action', '#C2410C', 'existing'], ['Adventure', '#2E7D32', 'new'], ['Animation', '#00A99D', 'existing'],
   ['Anthology', '#5C6BC0', 'new'], ['Avant-Garde', '#E13300', 'existing'], ['Biography', '#8D6E63', 'new'],
-  ['Comedy', '#E1A100', 'existing'], ['Commercial', '#B71C1C', 'new'], ['Crime', '#2B2D42', 'existing'],
+  ['Comedy', '#E1A100', 'existing'], ['Crime', '#2B2D42', 'existing'],
   ['Cult', '#5C0099', 'existing'], ['Documentary', '#1E3264', 'existing'], ['Drama', '#8C1932', 'existing'],
   ['Erotica', '#9D174D', 'existing'], ['Family', '#0277BD', 'new'], ['Fantasy', '#0F5132', 'existing'],
   ['Film noir', '#37474F', 'new'], ['History', '#6B4F2A', 'existing'], ['Horror', '#141414', 'existing'],
@@ -203,7 +203,7 @@ document.getElementById('copyMd').addEventListener('click', e => {
     return `| ${g.name} | \`${g.hex}\` | ${r.toFixed(2)}:1 | ${level} | ${note} |`;
   });
   const md = ['## Genre colour spec', '',
-    '30 genres from MUBI\'s genre list (api.mubi.com/v4/genres, 11 Dec 2026), plus Series. TV Series, TV Movie, TV Mini-series and Music Video are left out. Contrast is text on white (#FFFFFF).', '',
+    '29 genres from MUBI\'s genre list (api.mubi.com/v4/genres, 11 Dec 2026), plus Series. TV Series, TV Movie, TV Mini-series, Music Video and Commercial are left out. Contrast is text on white (#FFFFFF).', '',
     '| Genre | Colour | Contrast | WCAG | Notes |', '|---|---|---|---|---|', ...rows].join('\n');
   copy(md, e.currentTarget, 'Copied');
 });
