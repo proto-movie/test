@@ -7151,11 +7151,13 @@ function genreTileHTML(genre, idx = 0, doubletile = false) {
 // frozen to the same 3 films every time the page loads. "Series" has no genre tag to pull
 // from (see nsFilmsByGenre's own comment) so it draws from mubi-series.csv's own stills
 // instead (see NS_SERIES_STILLS, same pool genreTileHTML falls back to).
+// Comedy, Animation and LGBTQ+ darkened (11 Dec 2026) to pass 3:1 on white for large text;
+// see genre-colour-spec.html.
 const NS_GENRE_STACK_TILE_COLOR_MAP = {
-  'Documentary': '#1E3264', 'Drama': '#8C1932', 'Comedy': '#E1A100', 'Thriller': '#7B1C1C',
+  'Documentary': '#1E3264', 'Drama': '#8C1932', 'Comedy': '#C28B00', 'Thriller': '#7B1C1C',
   'Series': '#503750', 'Romance': '#E8115B', 'Horror': '#141414', 'Crime': '#2B2D42',
-  'Sci-Fi': '#7358FF', 'Mystery': '#4B2E83', 'Fantasy': '#0F5132', 'Animation': '#00A99D',
-  'Avant-Garde': '#E13300', 'Cult': '#5C0099', 'LGBTQ+': '#FF6A00', 'Short': '#477D95',
+  'Sci-Fi': '#7358FF', 'Mystery': '#4B2E83', 'Fantasy': '#0F5132', 'Animation': '#00A69B',
+  'Avant-Garde': '#E13300', 'Cult': '#5C0099', 'LGBTQ+': '#F76700', 'Short': '#477D95',
   'Action': '#C2410C', 'History': '#6B4F2A', 'Erotica': '#9D174D', 'Music': '#1E40AF',
 };
 // Fisher-Yates shuffle on a fresh copy of the genre's full match pool, then cap — a
