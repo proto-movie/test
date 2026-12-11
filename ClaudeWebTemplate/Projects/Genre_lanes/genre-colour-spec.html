@@ -89,7 +89,7 @@ h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 
   </div>
 
   <h2>Colours that need fixing</h2>
-  <p class="sub">These are darker shades of the same hue. The recommended shade passes 4.5:1, so it works at any text size. The 3:1 shade stays closest to the original but only passes for large text, like the genre words in the lane.</p>
+  <p class="sub">The recommended shade is the smallest change to the same hue that passes 3:1, so it stays as vibrant as possible and passes for large text, like the genre words in the lane. The 4.5:1 shade is shown for reference, for anywhere the colour is used as small text.</p>
   <div class="fixes" id="fixes"></div>
 
   <h2>All genres</h2>
@@ -122,12 +122,12 @@ const GENRES = [
   ['Silent', '#616161', 'new'], ['Sport', '#827717', 'new'], ['Thriller', '#7B1C1C', 'existing'],
   ['War', '#4E5B31', 'new'], ['Western', '#A0522D', 'new'],
 ];
-// Same hue, darkened until it passes. "large" = 3:1, "rec" = 4.5:1 (recommended).
+// Same hue, darkened until it passes. "rec" = 3:1 for large text (recommended, keeps it
+// vibrant); "small" = 4.5:1, for reference.
 const FIXES = {
-  'Comedy':      { large: '#C28B00', rec: '#9A6E00', why: 'Yellow is the lightest hue, so it needs the biggest change.' },
-  'LGBTQ+':      { large: '#F76700', rec: '#C75300', why: 'Bright orange sits just under 3:1.' },
-  'Animation':   { large: '#00A69B', rec: '#00857C', why: 'Teal sits just under 3:1.' },
-  'Avant-Garde': { large: null,      rec: '#DE3200', why: 'Already passes for large text; a hair under 4.5:1 for body text.' },
+  'Comedy':      { rec: '#C28B00', small: '#9A6E00', why: 'Yellow is the lightest hue, so it needs the biggest change.' },
+  'LGBTQ+':      { rec: '#F76700', small: '#C75300', why: 'Bright orange sits just under 3:1.' },
+  'Animation':   { rec: '#00A69B', small: '#00857C', why: 'Teal sits just under 3:1.' },
 };
 
 const lum = hex => {
@@ -159,8 +159,8 @@ document.getElementById('fixes').innerHTML = Object.entries(FIXES).map(([name, f
   return `<div class="fix">
     <div class="fix-name">${name}<small>${f.why}</small></div>
     ${opt(name, 'Current', cur)}
-    ${opt(name, '3:1 · large text', f.large)}
-    ${opt(name, 'Recommended · 4.5:1', f.rec, true)}
+    ${opt(name, 'Recommended · 3:1 large text', f.rec, true)}
+    ${opt(name, '4.5:1 · small text (reference)', f.small)}
   </div>`;
 }).join('');
 
