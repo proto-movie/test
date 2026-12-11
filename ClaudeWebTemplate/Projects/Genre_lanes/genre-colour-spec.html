@@ -80,7 +80,7 @@ h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 
 <div class="wrap">
   <div class="eyebrow">Browse by · Genre colours</div>
   <h1>Genre colour spec</h1>
-  <p class="lede">All <b>34 genres</b> in MUBI's genre list (api.mubi.com/v4/genres, 11 December 2026), plus <b>Series</b>, which the prototype uses. Each colour is checked as text on a white background. WCAG AA needs <b>4.5:1</b> for normal text and <b>3:1</b> for large text (24px+, or 19px+ bold).</p>
+  <p class="lede"><b>30 genres</b> from MUBI's genre list (api.mubi.com/v4/genres, 11 December 2026), plus <b>Series</b>, which the prototype uses. TV Series, TV Movie, TV Mini-series and Music Video are left out. Each colour is checked as text on a white background. WCAG AA needs <b>4.5:1</b> for normal text and <b>3:1</b> for large text (24px+, or 19px+ bold).</p>
   <div class="legend">
     <span class="badge badge--aa">AA · 4.5:1+</span>
     <span class="badge badge--large">AA large text only · 3–4.5:1</span>
@@ -101,7 +101,7 @@ h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 
   <div class="grid" id="grid"></div>
 
   <ul class="notes">
-    <li>Series is not in MUBI's genre list. MUBI's list has TV Series, which has its own colour here.</li>
+    <li>Series is not in MUBI's genre list; it stands in for TV Series, which is left out along with TV Movie, TV Mini-series and Music Video.</li>
     <li>On mubi.com, multi-word genre pages use hyphens: <code>/browse/genre/film-noir</code>, <code>/browse/genre/tv-movie</code>.</li>
     <li>Contrast ratios use the WCAG 2.1 relative luminance formula against <code>#FFFFFF</code>.</li>
   </ul>
@@ -116,11 +116,10 @@ const GENRES = [
   ['Cult', '#5C0099', 'existing'], ['Documentary', '#1E3264', 'existing'], ['Drama', '#8C1932', 'existing'],
   ['Erotica', '#9D174D', 'existing'], ['Family', '#0277BD', 'new'], ['Fantasy', '#0F5132', 'existing'],
   ['Film noir', '#37474F', 'new'], ['History', '#6B4F2A', 'existing'], ['Horror', '#141414', 'existing'],
-  ['LGBTQ+', '#FF6A00', 'existing'], ['Music', '#1E40AF', 'existing'], ['Music Video', '#AD1457', 'new'],
+  ['LGBTQ+', '#FF6A00', 'existing'], ['Music', '#1E40AF', 'existing'], 
   ['Musical', '#8E24AA', 'new'], ['Mystery', '#4B2E83', 'existing'], ['Romance', '#E8115B', 'existing'],
   ['Sci-Fi', '#7358FF', 'existing'], ['Series', '#503750', 'existing'], ['Short', '#477D95', 'existing'],
   ['Silent', '#616161', 'new'], ['Sport', '#827717', 'new'], ['Thriller', '#7B1C1C', 'existing'],
-  ['TV Mini-series', '#7E57C2', 'new'], ['TV Movie', '#00695C', 'new'], ['TV Series', '#4527A0', 'new'],
   ['War', '#4E5B31', 'new'], ['Western', '#A0522D', 'new'],
 ];
 // Same hue, darkened until it passes. "large" = 3:1, "rec" = 4.5:1 (recommended).
@@ -204,7 +203,7 @@ document.getElementById('copyMd').addEventListener('click', e => {
     return `| ${g.name} | \`${g.hex}\` | ${r.toFixed(2)}:1 | ${level} | ${note} |`;
   });
   const md = ['## Genre colour spec', '',
-    'All 34 genres from MUBI\'s genre list (api.mubi.com/v4/genres, 11 Dec 2026), plus Series. Contrast is text on white (#FFFFFF).', '',
+    '30 genres from MUBI\'s genre list (api.mubi.com/v4/genres, 11 Dec 2026), plus Series. TV Series, TV Movie, TV Mini-series and Music Video are left out. Contrast is text on white (#FFFFFF).', '',
     '| Genre | Colour | Contrast | WCAG | Notes |', '|---|---|---|---|---|', ...rows].join('\n');
   copy(md, e.currentTarget, 'Copied');
 });
