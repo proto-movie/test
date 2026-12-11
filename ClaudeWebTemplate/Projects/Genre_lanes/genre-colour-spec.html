@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genre Colour Spec</title>
+<script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+<style>
+@font-face { font-family: 'Riforma'; font-display: swap; src: url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Regular.woff2) format('woff2'); }
+@font-face { font-family: 'Riforma'; font-weight: 500; font-display: swap; src: url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Medium.woff2) format('woff2'); }
+@font-face { font-family: 'Riforma'; font-weight: 700; font-display: swap; src: url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Bold.woff2) format('woff2'); }
+:root {
+  --bg: #ffffff; --text: #141414; --text-2: #5c5c5c; --line: #e6e6e6; --chip: #f4f4f4;
+  --pass: #1b6e3a; --pass-bg: #e6f4ea; --warn: #8a5a00; --warn-bg: #fdf1d8; --fail: #a4161a; --fail-bg: #fde7e7;
+  --blue: #001489;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Riforma', sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 56px 32px 96px; }
+@media (max-width: 640px) { .wrap { padding: 32px 16px 64px; } }
+
+.eyebrow { font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text-2); }
+h1 { font-size: clamp(36px, 6vw, 64px); font-weight: 500; letter-spacing: -0.04em; line-height: 1; margin: 10px 0 18px; }
+.lede { font-size: 17px; line-height: 1.5; color: var(--text-2); max-width: 760px; }
+.lede b { color: var(--text); font-weight: 500; }
+h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 0 8px; }
+.sub { font-size: 15px; color: var(--text-2); margin-bottom: 24px; line-height: 1.5; max-width: 760px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+.badge--aa { color: var(--pass); background: var(--pass-bg); }
+.badge--large { color: var(--warn); background: var(--warn-bg); }
+.badge--fail { color: var(--fail); background: var(--fail-bg); }
+.badge--new { color: var(--blue); background: #e8ebf8; }
+
+/* Fixes: current vs proposed */
+.fixes { display: grid; gap: 16px; }
+.fix { border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; grid-template-columns: 160px repeat(3, 1fr); gap: 20px; align-items: start; }
+.fix-name { font-size: 15px; font-weight: 500; padding-top: 4px; }
+.fix-name small { display: block; font-size: 13px; color: var(--text-2); font-weight: 400; margin-top: 6px; line-height: 1.4; }
+.opt { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.opt-label { font-size: 12px; font-weight: 500; text-transform: uppercase; color: var(--text-2); }
+.opt-label.is-rec { color: var(--blue); }
+.opt-word { font-size: clamp(30px, 3.4vw, 44px); font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+.opt-body { font-size: 14px; line-height: 1.4; }
+.opt-swatch { height: 36px; border-radius: 6px; }
+.opt-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 900px) {
+  .fix { grid-template-columns: 1fr 1fr; }
+  .fix-name { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) { .fix { grid-template-columns: 1fr; } }
+
+/* All genres grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.card-swatch { height: 96px; padding: 14px; display: flex; align-items: flex-end; color: #fff; font-size: 22px; font-weight: 500; letter-spacing: -0.02em; text-transform: uppercase; }
+.card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.card-word { font-size: 30px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+.card-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.card-was { font-size: 12px; color: var(--text-2); }
+.card-was s { font-family: ui-monospace, Menlo, monospace; }
+
+.hex { font-family: ui-monospace, Menlo, monospace; font-size: 13px; background: var(--chip); border: 0; border-radius: 4px; padding: 4px 8px; cursor: pointer; color: var(--text); }
+.hex:hover { background: #e9e9e9; }
+.hex.is-copied { background: var(--pass-bg); color: var(--pass); }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+.btn { font-family: inherit; font-size: 14px; font-weight: 500; border: 0; border-radius: 6px; padding: 10px 14px; background: var(--blue); color: #fff; cursor: pointer; }
+.btn--ghost { background: var(--chip); color: var(--text); }
+.btn.is-copied { background: var(--pass); }
+.toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text-2); cursor: pointer; }
+
+.notes { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.6; color: var(--text-2); max-width: 760px; }
+.notes li { margin-left: 18px; }
+.notes code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Browse by · Genre colours</div>
+  <h1>Genre colour spec</h1>
+  <p class="lede">All <b>34 genres</b> in MUBI's genre list (api.mubi.com/v4/genres, 11 December 2026), plus <b>Series</b>, which the prototype uses. Each colour is checked as text on a white background. WCAG AA needs <b>4.5:1</b> for normal text and <b>3:1</b> for large text (24px+, or 19px+ bold).</p>
+  <div class="legend">
+    <span class="badge badge--aa">AA · 4.5:1+</span>
+    <span class="badge badge--large">AA large text only · 3–4.5:1</span>
+    <span class="badge badge--fail">Fails · under 3:1</span>
+    <span class="badge badge--new">New colour</span>
+  </div>
+
+  <h2>Colours that need fixing</h2>
+  <p class="sub">These are darker shades of the same hue. The recommended shade passes 4.5:1, so it works at any text size. The 3:1 shade stays closest to the original but only passes for large text, like the genre words in the lane.</p>
+  <div class="fixes" id="fixes"></div>
+
+  <h2>All genres</h2>
+  <p class="sub">Click a hex code to copy it.</p>
+  <div class="toolbar">
+    <label class="toggle"><input type="checkbox" id="useFixed" checked> Show recommended shades for the fixed colours</label>
+    <button class="btn" id="copyMd">Copy as Markdown for Linear</button>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <ul class="notes">
+    <li>Series is not in MUBI's genre list. MUBI's list has TV Series, which has its own colour here.</li>
+    <li>On mubi.com, multi-word genre pages use hyphens: <code>/browse/genre/film-noir</code>, <code>/browse/genre/tv-movie</code>.</li>
+    <li>Contrast ratios use the WCAG 2.1 relative luminance formula against <code>#FFFFFF</code>.</li>
+  </ul>
+</div>
+
+<script>
+// Status: existing = already in the prototype; new = generated for genres the page didn't have.
+const GENRES = [
+  ['Action', '#C2410C', 'existing'], ['Adventure', '#2E7D32', 'new'], ['Animation', '#00A99D', 'existing'],
+  ['Anthology', '#5C6BC0', 'new'], ['Avant-Garde', '#E13300', 'existing'], ['Biography', '#8D6E63', 'new'],
+  ['Comedy', '#E1A100', 'existing'], ['Commercial', '#B71C1C', 'new'], ['Crime', '#2B2D42', 'existing'],
+  ['Cult', '#5C0099', 'existing'], ['Documentary', '#1E3264', 'existing'], ['Drama', '#8C1932', 'existing'],
+  ['Erotica', '#9D174D', 'existing'], ['Family', '#0277BD', 'new'], ['Fantasy', '#0F5132', 'existing'],
+  ['Film noir', '#37474F', 'new'], ['History', '#6B4F2A', 'existing'], ['Horror', '#141414', 'existing'],
+  ['LGBTQ+', '#FF6A00', 'existing'], ['Music', '#1E40AF', 'existing'], ['Music Video', '#AD1457', 'new'],
+  ['Musical', '#8E24AA', 'new'], ['Mystery', '#4B2E83', 'existing'], ['Romance', '#E8115B', 'existing'],
+  ['Sci-Fi', '#7358FF', 'existing'], ['Series', '#503750', 'existing'], ['Short', '#477D95', 'existing'],
+  ['Silent', '#616161', 'new'], ['Sport', '#827717', 'new'], ['Thriller', '#7B1C1C', 'existing'],
+  ['TV Mini-series', '#7E57C2', 'new'], ['TV Movie', '#00695C', 'new'], ['TV Series', '#4527A0', 'new'],
+  ['War', '#4E5B31', 'new'], ['Western', '#A0522D', 'new'],
+];
+// Same hue, darkened until it passes. "large" = 3:1, "rec" = 4.5:1 (recommended).
+const FIXES = {
+  'Comedy':      { large: '#C28B00', rec: '#9A6E00', why: 'Yellow is the lightest hue, so it needs the biggest change.' },
+  'LGBTQ+':      { large: '#F76700', rec: '#C75300', why: 'Bright orange sits just under 3:1.' },
+  'Animation':   { large: '#00A69B', rec: '#00857C', why: 'Teal sits just under 3:1.' },
+  'Avant-Garde': { large: null,      rec: '#DE3200', why: 'Already passes for large text; a hair under 4.5:1 for body text.' },
+};
+
+const lum = hex => {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const ratio = hex => 1.05 / (lum(hex) + 0.05);
+const badge = hex => {
+  const r = ratio(hex), t = r.toFixed(2) + ':1';
+  return r >= 4.5 ? `<span class="badge badge--aa">${t} · AA</span>`
+    : r >= 3 ? `<span class="badge badge--large">${t} · AA large</span>`
+    : `<span class="badge badge--fail">${t} · Fails</span>`;
+};
+const hexBtn = hex => `<button class="hex" data-hex="${hex}" title="Copy">${hex}</button>`;
+
+function opt(name, label, hex, rec) {
+  if (!hex) return `<div class="opt"><div class="opt-label">${label}</div><div class="opt-body" style="color:var(--text-2)">Already passes 3:1</div></div>`;
+  return `<div class="opt">
+    <div class="opt-label${rec ? ' is-rec' : ''}">${label}</div>
+    <div class="opt-swatch" style="background:${hex}"></div>
+    <div class="opt-word" style="color:${hex}">${name}</div>
+    <div class="opt-body" style="color:${hex}">Browse ${name} films</div>
+    <div class="opt-meta">${hexBtn(hex)}${badge(hex)}</div>
+  </div>`;
+}
+document.getElementById('fixes').innerHTML = Object.entries(FIXES).map(([name, f]) => {
+  const cur = GENRES.find(g => g[0] === name)[1];
+  return `<div class="fix">
+    <div class="fix-name">${name}<small>${f.why}</small></div>
+    ${opt(name, 'Current', cur)}
+    ${opt(name, '3:1 · large text', f.large)}
+    ${opt(name, 'Recommended · 4.5:1', f.rec, true)}
+  </div>`;
+}).join('');
+
+const current = () => {
+  const useFixed = document.getElementById('useFixed').checked;
+  return GENRES.map(([name, hex, status]) => {
+    const fix = useFixed && FIXES[name] ? FIXES[name].rec : null;
+    return { name, hex: fix || hex, was: fix ? hex : null, status };
+  });
+};
+function renderGrid() {
+  document.getElementById('grid').innerHTML = current().map(g => `<div class="card">
+    <div class="card-swatch" style="background:${g.hex}">${g.name}</div>
+    <div class="card-body">
+      <div class="card-word" style="color:${g.hex}">${g.name}</div>
+      <div class="card-row">${hexBtn(g.hex)}${badge(g.hex)}${g.status === 'new' ? '<span class="badge badge--new">New</span>' : ''}</div>
+      ${g.was ? `<div class="card-was">Was <s>${g.was}</s> (${ratio(g.was).toFixed(2)}:1)</div>` : ''}
+    </div>
+  </div>`).join('');
+}
+renderGrid();
+document.getElementById('useFixed').addEventListener('change', renderGrid);
+
+async function copy(text, el, done) {
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (_) {} ta.remove();
+  }
+  const old = el.textContent; el.classList.add('is-copied'); el.textContent = done;
+  setTimeout(() => { el.classList.remove('is-copied'); el.textContent = old; }, 1200);
+}
+document.addEventListener('click', e => {
+  const h = e.target.closest('.hex');
+  if (h) copy(h.dataset.hex, h, 'Copied');
+});
+document.getElementById('copyMd').addEventListener('click', e => {
+  const rows = current().map(g => {
+    const r = ratio(g.hex), level = r >= 4.5 ? 'AA' : r >= 3 ? 'AA large only' : 'Fails';
+    const note = [g.status === 'new' ? 'New' : 'Existing', g.was ? `was \`${g.was}\`` : ''].filter(Boolean).join(', ');
+    return `| ${g.name} | \`${g.hex}\` | ${r.toFixed(2)}:1 | ${level} | ${note} |`;
+  });
+  const md = ['## Genre colour spec', '',
+    'All 34 genres from MUBI\'s genre list (api.mubi.com/v4/genres, 11 Dec 2026), plus Series. Contrast is text on white (#FFFFFF).', '',
+    '| Genre | Colour | Contrast | WCAG | Notes |', '|---|---|---|---|---|', ...rows].join('\n');
+  copy(md, e.currentTarget, 'Copied');
+});
+</script>
+</body>
+</html>
