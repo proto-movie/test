@@ -88,14 +88,13 @@ h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 
     <span class="badge badge--new">New colour</span>
   </div>
 
-  <h2>Colours that need fixing</h2>
-  <p class="sub">The recommended shade is the smallest change to the same hue that passes 3:1, so it stays as vibrant as possible and passes for large text, like the genre words in the lane. The 4.5:1 shade is shown for reference, for anywhere the colour is used as small text.</p>
+  <h2>Colours that changed</h2>
+  <p class="sub">These three were below 3:1 on white. Each is now the smallest change to the same hue that passes 3:1, so it stays as vibrant as possible and passes for large text, like the genre words in the lane. The prototype uses these now. The 4.5:1 shade is shown for reference, for anywhere the colour is used as small text.</p>
   <div class="fixes" id="fixes"></div>
 
   <h2>All genres</h2>
   <p class="sub">Click a hex code to copy it.</p>
   <div class="toolbar">
-    <label class="toggle"><input type="checkbox" id="useFixed" checked> Show recommended shades for the fixed colours</label>
     <button class="btn" id="copyMd">Copy as Markdown for Linear</button>
   </div>
   <div class="grid" id="grid"></div>
@@ -110,13 +109,13 @@ h2 { font-size: 14px; font-weight: 500; text-transform: uppercase; margin: 64px 
 <script>
 // Status: existing = already in the prototype; new = generated for genres the page didn't have.
 const GENRES = [
-  ['Action', '#C2410C', 'existing'], ['Adventure', '#2E7D32', 'new'], ['Animation', '#00A99D', 'existing'],
+  ['Action', '#C2410C', 'existing'], ['Adventure', '#2E7D32', 'new'], ['Animation', '#00A69B', 'existing'],
   ['Anthology', '#5C6BC0', 'new'], ['Avant-Garde', '#E13300', 'existing'], ['Biography', '#8D6E63', 'new'],
-  ['Comedy', '#E1A100', 'existing'], ['Crime', '#2B2D42', 'existing'],
+  ['Comedy', '#C28B00', 'existing'], ['Crime', '#2B2D42', 'existing'],
   ['Cult', '#5C0099', 'existing'], ['Documentary', '#1E3264', 'existing'], ['Drama', '#8C1932', 'existing'],
   ['Erotica', '#9D174D', 'existing'], ['Family', '#0277BD', 'new'], ['Fantasy', '#0F5132', 'existing'],
   ['Film noir', '#37474F', 'new'], ['History', '#6B4F2A', 'existing'], ['Horror', '#141414', 'existing'],
-  ['LGBTQ+', '#FF6A00', 'existing'], ['Music', '#1E40AF', 'existing'], 
+  ['LGBTQ+', '#F76700', 'existing'], ['Music', '#1E40AF', 'existing'], 
   ['Musical', '#8E24AA', 'new'], ['Mystery', '#4B2E83', 'existing'], ['Romance', '#E8115B', 'existing'],
   ['Sci-Fi', '#7358FF', 'existing'], ['Series', '#503750', 'existing'], ['Short', '#477D95', 'existing'],
   ['Silent', '#616161', 'new'], ['Sport', '#827717', 'new'], ['Thriller', '#7B1C1C', 'existing'],
@@ -125,9 +124,9 @@ const GENRES = [
 // Same hue, darkened until it passes. "rec" = 3:1 for large text (recommended, keeps it
 // vibrant); "small" = 4.5:1, for reference.
 const FIXES = {
-  'Comedy':      { rec: '#C28B00', small: '#9A6E00', why: 'Yellow is the lightest hue, so it needs the biggest change.' },
-  'LGBTQ+':      { rec: '#F76700', small: '#C75300', why: 'Bright orange sits just under 3:1.' },
-  'Animation':   { rec: '#00A69B', small: '#00857C', why: 'Teal sits just under 3:1.' },
+  'Comedy':      { was: '#E1A100', rec: '#C28B00', small: '#9A6E00', why: 'Yellow is the lightest hue, so it needs the biggest change.' },
+  'LGBTQ+':      { was: '#FF6A00', rec: '#F76700', small: '#C75300', why: 'Bright orange sits just under 3:1.' },
+  'Animation':   { was: '#00A99D', rec: '#00A69B', small: '#00857C', why: 'Teal sits just under 3:1.' },
 };
 
 const lum = hex => {
@@ -155,20 +154,17 @@ function opt(name, label, hex, rec) {
   </div>`;
 }
 document.getElementById('fixes').innerHTML = Object.entries(FIXES).map(([name, f]) => {
-  const cur = GENRES.find(g => g[0] === name)[1];
   return `<div class="fix">
     <div class="fix-name">${name}<small>${f.why}</small></div>
-    ${opt(name, 'Current', cur)}
-    ${opt(name, 'Recommended · 3:1 large text', f.rec, true)}
+    ${opt(name, 'Before', f.was)}
+    ${opt(name, 'Now · 3:1 large text', f.rec, true)}
     ${opt(name, '4.5:1 · small text (reference)', f.small)}
   </div>`;
 }).join('');
 
 const current = () => {
-  const useFixed = document.getElementById('useFixed').checked;
   return GENRES.map(([name, hex, status]) => {
-    const fix = useFixed && FIXES[name] ? FIXES[name].rec : null;
-    return { name, hex: fix || hex, was: fix ? hex : null, status };
+    return { name, hex, was: FIXES[name] ? FIXES[name].was : null, status };
   });
 };
 function renderGrid() {
@@ -182,7 +178,6 @@ function renderGrid() {
   </div>`).join('');
 }
 renderGrid();
-document.getElementById('useFixed').addEventListener('change', renderGrid);
 
 async function copy(text, el, done) {
   try { await navigator.clipboard.writeText(text); } catch (e) {
