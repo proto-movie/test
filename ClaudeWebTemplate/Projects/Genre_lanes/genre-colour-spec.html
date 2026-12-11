@@ -197,14 +197,15 @@ document.addEventListener('click', e => {
   if (h) copy(h.dataset.hex, h, 'Copied');
 });
 document.getElementById('copyMd').addEventListener('click', e => {
+  // Linear shows no colour chip for a hex code, so each row carries a small swatch image.
+  const swatch = hex => `![${hex}](https://placehold.co/48x24/${hex.slice(1)}/${hex.slice(1)}/png?text=%20)`;
   const rows = current().map(g => {
     const r = ratio(g.hex), level = r >= 4.5 ? 'AA' : r >= 3 ? 'AA large only' : 'Fails';
-    const note = [g.status === 'new' ? 'New' : 'Existing', g.was ? `was \`${g.was}\`` : ''].filter(Boolean).join(', ');
-    return `| ${g.name} | \`${g.hex}\` | ${r.toFixed(2)}:1 | ${level} | ${note} |`;
+    return `| ${swatch(g.hex)} | ${g.name} | \`${g.hex}\` | ${r.toFixed(2)}:1 | ${level} |`;
   });
   const md = ['## Genre colour spec', '',
-    '29 genres from MUBI\'s genre list (api.mubi.com/v4/genres, 11 Dec 2026), plus Series. TV Series, TV Movie, TV Mini-series, Music Video and Commercial are left out. Contrast is text on white (#FFFFFF).', '',
-    '| Genre | Colour | Contrast | WCAG | Notes |', '|---|---|---|---|---|', ...rows].join('\n');
+    'Contrast is text on white (#FFFFFF).', '',
+    '| | Genre | Colour | Contrast | WCAG |', '|---|---|---|---|---|', ...rows].join('\n');
   copy(md, e.currentTarget, 'Copied');
 });
 </script>
