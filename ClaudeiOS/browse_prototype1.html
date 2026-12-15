@@ -17,91 +17,36 @@
   @font-face { font-family:'Riforma'; font-display:swap; src:url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Regular.woff2) format('woff2'); }
   @font-face { font-family:'Riforma'; font-weight:500; font-display:swap; src:url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Medium.woff2) format('woff2'); }
   @font-face { font-family:'Riforma'; font-weight:bold; font-display:swap; src:url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Bold.woff2) format('woff2'); }
-  :root{ --paper:#18140F; --dim:rgba(24,20,15,.6); --hair:rgba(24,20,15,.1); --safe-t:env(safe-area-inset-top); }
+  :root{ --paper:#18140F; --dim:rgba(24,20,15,.6); --hair:rgba(24,20,15,.12); --safe-t:env(safe-area-inset-top); }
   html.platform-android{ --safe-t:40px; }
   *{ box-sizing:border-box; }
-  html,body{ overscroll-behavior:none; }
+  html,body{ margin:0; background:#fff; color:var(--paper); overscroll-behavior:none; font-family:'Riforma', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; }
   body{ touch-action:manipulation; }
-  html,body{ margin:0; background:#fff; color:var(--paper); font-family:'Riforma', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; }
-  a{ color:inherit; text-decoration:none; }
-  main{ max-width:520px; margin:0 auto; padding:calc(22px + var(--safe-t)) 20px calc(30px + env(safe-area-inset-bottom)); }
-  .logo{ display:flex; align-items:center; gap:9px; font-weight:bold; font-size:20px; letter-spacing:.04em; }
+  main{ max-width:520px; margin:0 auto; padding:calc(24px + var(--safe-t)) 20px calc(30px + env(safe-area-inset-bottom)); }
+  .logo{ display:flex; align-items:center; gap:9px; font-weight:bold; font-size:20px; letter-spacing:.04em; margin-bottom:28px; }
   .logo svg{ width:21px; height:21px; }
-  h1{ font-weight:500; font-size:30px; letter-spacing:-.01em; margin:26px 0 6px; }
-  .intro{ margin:0 0 22px; font-size:15px; line-height:1.45; color:var(--dim); }
-  .card{ display:block; border-radius:16px; overflow:hidden; border:1px solid var(--hair); margin-bottom:16px; transition:transform .15s; }
-  .card:active{ transform:scale(.985); }
-  .preview{ height:172px; position:relative; overflow:hidden; }
-  .body{ padding:16px 18px 18px; }
-  .body h2{ margin:0 0 6px; font-size:21px; font-weight:500; }
-  .body p{ margin:0 0 10px; font-size:14.5px; line-height:1.45; color:var(--dim); }
-  .body ul{ margin:0 0 14px; padding:0; list-style:none; font-size:14px; line-height:1.4; }
-  .body li{ padding:7px 0; border-top:1px solid var(--hair); display:flex; gap:10px; }
-  .body li b{ font-weight:500; flex:0 0 78px; }
-  .body li span{ color:var(--dim); }
-  .open{ display:flex; align-items:center; justify-content:space-between; height:46px; padding:0 18px; border-radius:23px; background:var(--paper); color:#fff; font-size:15px; font-weight:500; }
-  .open svg{ width:8px; height:13px; }
-
-  /* Browse preview: a strip of posters */
-  .posters{ background:#F2F2F2; display:flex; gap:8px; padding:20px 0 0 18px; }
-  .posters img{ width:92px; aspect-ratio:2/3; object-fit:cover; border-radius:7px; flex-shrink:0; box-shadow:0 6px 14px rgba(0,0,0,.15); background:#ddd; }
-  .posters img:nth-child(even){ margin-top:22px; }
-
-  /* Super App preview: the five tabs and the four games */
-  .super{ background:#12141c; color:#EDEDF2; padding:18px; display:flex; flex-direction:column; justify-content:space-between; }
-  .tiles{ display:flex; gap:8px; }
-  .tiles i{ flex:1; height:64px; border-radius:10px; }
-  .tabs{ display:flex; justify-content:space-between; font-size:12px; color:rgba(237,237,242,.55); border-top:1px solid #262a37; padding-top:12px; }
-  .tabs span:first-child{ color:#EDEDF2; }
-  .note{ font-size:12.5px; line-height:1.5; color:var(--dim); margin:6px 2px 0; }
+  .proto{ padding:22px 0; border-top:1px solid var(--hair); }
+  .proto h2{ margin:0 0 6px; font-size:24px; font-weight:500; letter-spacing:-.01em; }
+  .proto p{ margin:0 0 16px; font-size:15px; line-height:1.45; color:var(--dim); }
+  .launch{ display:flex; align-items:center; justify-content:center; height:48px; border-radius:24px; background:var(--paper); color:#fff; font-size:15px; font-weight:500; text-decoration:none; }
+  .launch:active{ opacity:.8; }
 </style>
 </head>
 <body>
 <main>
   <div class="logo"><svg viewBox="0 0 19 19" fill="none"><path fill="currentColor" d="M2.56641 13.5332C3.98381 13.5332 5.13358 14.6823 5.13379 16.0996C5.13379 16.7803 4.86314 17.4337 4.38184 17.915C3.90049 18.3964 3.24713 18.667 2.56641 18.667C1.149 18.6669 0 17.5171 0 16.0996C0.000210805 14.6823 1.14913 13.5333 2.56641 13.5332ZM9.33301 13.5332C10.7504 13.5332 11.9002 14.6823 11.9004 16.0996C11.9004 16.7803 11.6298 17.4337 11.1484 17.915C10.6671 18.3964 10.0137 18.667 9.33301 18.667C7.91563 18.6668 6.7666 17.517 6.7666 16.0996C6.76681 14.6824 7.91576 13.5334 9.33301 13.5332ZM2.56641 6.7666C3.98383 6.7666 5.13361 7.91563 5.13379 9.33301C5.13379 10.7505 3.98394 11.9004 2.56641 11.9004C1.149 11.9002 0 10.7505 0 9.33301C0.000175767 7.91571 1.1491 6.76674 2.56641 6.7666ZM9.33301 6.7666C10.7504 6.7666 11.9002 7.91563 11.9004 9.33301C11.9004 10.0137 11.6298 10.6671 11.1484 11.1484C10.6671 11.6298 10.0137 11.9004 9.33301 11.9004C7.91563 11.9002 6.7666 10.7504 6.7666 9.33301C6.76678 7.91573 7.91573 6.76678 9.33301 6.7666ZM16.0996 6.7666C17.517 6.7666 18.6668 7.91563 18.667 9.33301C18.667 10.0137 18.3964 10.6671 17.915 11.1484C17.4337 11.6298 16.7803 11.9004 16.0996 11.9004C14.6823 11.9002 13.5332 10.7504 13.5332 9.33301C13.5334 7.91576 14.6824 6.76681 16.0996 6.7666ZM2.56641 0C3.98385 0 5.13365 1.149 5.13379 2.56641C5.13379 3.98394 3.98394 5.13379 2.56641 5.13379C1.149 5.13365 0 3.98385 0 2.56641C0.000140728 1.14908 1.14908 0.000140728 2.56641 0ZM9.33301 0C10.7505 0 11.9002 1.149 11.9004 2.56641C11.9004 3.24713 11.6298 3.90049 11.1484 4.38184C10.6671 4.86316 10.0137 5.13379 9.33301 5.13379C7.91563 5.13361 6.7666 3.98383 6.7666 2.56641C6.76674 1.1491 7.91571 0.000175768 9.33301 0Z"/></svg>MUBI</div>
-  <h1>Prototypes</h1>
-  <p class="intro">Two directions for the MUBI app. Pick one to open it here; each has a link back to this page.</p>
 
-  <a class="card" href="browse.html" data-keep-query>
-    <div class="preview posters">
-      <img src="https://images.mubicdn.net/images/artworks/664404/cache-664404-1707317538/images-original.jpg?size=300x" alt="">
-      <img src="https://images.mubicdn.net/images/artworks/510084/cache-510084-1675426027/images-original.jpg?size=300x" alt="">
-      <img src="https://images.mubicdn.net/images/artworks/782008/cache-782008-1749805888/images-original.jpg?size=300x" alt="">
-      <img src="https://images.mubicdn.net/images/artworks/154400/cache-154400-1621558067/images-original.png?size=300x" alt="">
-      <img src="https://images.mubicdn.net/images/artworks/885870/cache-885870-1765220790/images-original.png?size=300x" alt="">
-    </div>
-    <div class="body">
-      <h2>Browse</h2>
-      <p>The Browse prototype that used to open here: one place to explore the whole catalogue.</p>
-      <ul>
-        <li><b>Explore</b><span>Films &amp; Series, Collections and Directors, as a grid or a list</span></li>
-        <li><b>Narrow</b><span>Filter by genre, sort, and an A–Z index</span></li>
-        <li><b>Find</b><span>Search across films, people and genres</span></li>
-      </ul>
-      <span class="open">Open Browse<svg viewBox="0 0 8 13" fill="none"><path d="M1 1l5.5 5.5L1 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-    </div>
-  </a>
+  <section class="proto">
+    <h2>Browse</h2>
+    <p>Explore the whole catalogue: films, series, collections and directors.</p>
+    <a class="launch" href="browse.html" data-keep-query>Launch</a>
+  </section>
 
-  <a class="card" href="superapp.html" data-keep-query>
-    <div class="preview super">
-      <div class="tiles"><i style="background:#C9E14A"></i><i style="background:#FF7A45"></i><i style="background:#8FB8FF"></i><i style="background:#F2C94C"></i></div>
-      <div class="tabs"><span>Home</span><span>Read</span><span>Podcasts</span><span>Games</span><span>Menu</span></div>
-    </div>
-    <div class="body">
-      <h2>Super App</h2>
-      <p>A concept of MUBI as one app for watching, reading, listening and playing.</p>
-      <ul>
-        <li><b>Home</b><span>The MUBI home page, rebuilt</span></li>
-        <li><b>Read</b><span>Notebook articles, interviews and festival reports</span></li>
-        <li><b>Podcasts</b><span>The MUBI Podcast, Encuentros, Soundtrack Mix and Voci Italiane</span></li>
-        <li><b>Games</b><span>Five daily film puzzles: Crossword, Auteur, Double Bill, Still Life and Timeline</span></li>
-        <li><b>Menu</b><span>Your MUBI, settings and the way back here</span></li>
-      </ul>
-      <span class="open">Open Super App<svg viewBox="0 0 8 13" fill="none"><path d="M1 1l5.5 5.5L1 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-    </div>
-  </a>
-
-  <p class="note">Both open in this window. In Browse, the way back is under More; in Super App, under Menu.</p>
+  <section class="proto">
+    <h2>Super App</h2>
+    <p>MUBI as one app for watching, reading, listening and playing.</p>
+    <a class="launch" href="superapp.html" data-keep-query>Launch</a>
+  </section>
 </main>
 <script>
   // Carry ?platform=android (and anything else the app adds) through to the prototype.
