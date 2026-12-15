@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the catalogue baked into browse_prototype1.html from MUBI's public v4 API (UK).
+"""Refresh the catalogue baked into browse.html from MUBI's public v4 API (UK).
 
 Rebuilds FILMS, COLLECTIONS, DIRECTOR_COUNTS and DIRECTOR_IMAGES. Collection categories
 (the Spotlight / Director Focus / ... pills) were picked by hand, so existing collections
@@ -11,7 +11,7 @@ import json, re, sys, time, urllib.request, gzip
 from collections import Counter
 from pathlib import Path
 
-PAGE = Path(__file__).resolve().parent.parent / 'browse_prototype1.html'
+PAGE = Path(__file__).resolve().parent.parent / 'browse.html'
 API = 'https://api.mubi.com/v4'
 HEADERS = {'Client': 'web', 'Client-Country': 'GB', 'Accept-Language': 'en', 'Accept': 'application/json',
            'Accept-Encoding': 'gzip'}

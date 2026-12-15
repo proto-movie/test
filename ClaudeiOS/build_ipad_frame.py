@@ -1,9 +1,9 @@
-# Builds ClaudeiOS/browse_prototype1_ipad.html: browse_prototype1.html shown inside an iPad frame for desktop browsers.
-# Sibling of build_web_frame.py (the iPhone version); rerun after editing browse_prototype1.html.
+# Builds ClaudeiOS/browse_prototype1_ipad.html: browse.html shown inside an iPad frame for desktop browsers.
+# Sibling of build_web_frame.py (the iPhone version); rerun after editing browse.html.
 import os
 import frame_controls
 here = os.path.dirname(os.path.abspath(__file__))
-src = os.path.join(here, 'browse_prototype1.html')
+src = os.path.join(here, 'browse.html')
 dst = os.path.join(here, 'browse_prototype1_ipad.html')
 s=open(src,newline='').read()
 def rep(a,b,n=1):
@@ -55,7 +55,7 @@ rep('<meta name="viewport" content="width=device-width, initial-scale=1, maximum
     '<meta name="viewport" content="width=device-width, initial-scale=1">')
 frame_css = """
   /* ─── WEB MOCK: the prototype inside an iPad Air 11" frame ───
-     Generated from browse_prototype1.html. The iPad is drawn at real point size (820x1180, portrait)
+     Generated from browse.html. The iPad is drawn at real point size (820x1180, portrait)
      plus an 18px bezel = 856x1216, then scaled as one unit to fit the browser window.
      Safe areas are simulated (24px top status bar, 20px bottom home indicator). */
   .stage{ display:flex; align-items:center; justify-content:center; background:#23262E; }
@@ -253,6 +253,6 @@ rep("""            <button class="fs3-apply" id="fs3Apply">Apply</button>
   })();
 </script>
 """ + frame_controls.JS)
-s = "<!-- Generated from browse_prototype1.html: the same prototype in an iPad frame for viewing in a desktop browser. -->\n" + s
+s = "<!-- Generated from browse.html: the same prototype in an iPad frame for viewing in a desktop browser. -->\n" + s
 open(dst,'w',newline='').write(s)
 print('written', len(s))
