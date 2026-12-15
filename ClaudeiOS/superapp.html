@@ -526,6 +526,8 @@
   .mix-frame{ display:block; width:100%; height:400px; border:0; border-radius:12px; background:var(--surface); }
   .cover-img{ display:block; width:100%; object-fit:cover; padding:0; }
   .read-foot{ display:flex; justify-content:center; padding:22px 20px 6px; font-size:13px; color:var(--dim); }
+  .spin-sm{ width:16px !important; height:16px !important; display:inline-block; }
+  .pctl .pp .spin-sm{ width:24px !important; height:24px !important; border-color:rgba(255,255,255,.35); border-top-color:#fff; }
   .spin{ width:22px; height:22px; border-radius:50%; border:2px solid var(--seam-2); border-top-color:var(--text); animation:spin .8s linear infinite; }
   @keyframes spin{ to{ transform:rotate(360deg); } }
   .person{ padding:0 20px; text-align:center; }
@@ -1130,7 +1132,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
 
   /* player: a real <audio> element, with lock-screen controls through the Media Session API */
   const audio = new Audio(); audio.preload = 'none';
-  const player = { ep:null, playing:false, speed:1 };
+  const player = { ep:null, playing:false, loading:false, speed:1 };
+  const SPIN = '<span class="spin spin-sm"></span>';
   const mmss = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s/3600), m = Math.floor(s/60)%60, x = s%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
   const plen = () => isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (player.ep ? player.ep.sec : 0);
   function playEp(id){
@@ -1145,7 +1148,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     $('#miniArt').src = e.img; $('#miniT').textContent = e.t; $('#miniM').textContent = SHOWS[e.show].name;
     $('#pArt').src = e.img; $('#pT').textContent = e.t; $('#pShow').textContent = SHOWS[e.show].name + ' · ' + fmtDate(e.dt); $('#pDesc').textContent = e.s;
     if('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title:e.t, artist:SHOWS[e.show].name, album:'MUBI', artwork:[{ src:e.img, sizes:'512x512' }] });
-    audio.play().catch(() => { player.playing = false; paintPlayer(); });
+    audio.play().catch(() => { player.playing = false; player.loading = false; paintPlayer(); syncEpButtons(); });
     paintPlayer();
   }
   function saveProg(){ if(!player.ep) return; const p = store.get('prog', {}); p[player.ep.id] = audio.currentTime; store.set('prog', p); }
@@ -1153,12 +1156,16 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     const len = plen(), pos = audio.currentTime || 0, pc = len ? pos/len*100 : 0;
     $('#miniBar').style.width = pc+'%'; $('#pFill').style.width = pc+'%';
     $('#pCur').textContent = mmss(pos); $('#pLeft').textContent = '-'+mmss(len - pos);
-    $('#miniPP').innerHTML = player.playing ? ICON.pause : ICON.play;
-    $('#pPP').innerHTML = player.playing ? ICON.pause : ICON.play;
+    const ic = player.loading ? SPIN : player.playing ? ICON.pause : ICON.play;
+    $('#miniPP').innerHTML = ic; $('#pPP').innerHTML = ic;
+    $('#miniM').textContent = player.ep ? (player.loading ? 'Loading…' : SHOWS[player.ep.show].name) : '';
   }
   function syncEpButtons(){
-    $$('.ep').forEach(el => { const me = player.ep && el.dataset.epid === player.ep.id; el.classList.toggle('playing', !!me); const b = el.querySelector('.pbtn'); if(b) b.innerHTML = me && player.playing ? ICON.pause : ICON.play; });
+    $$('.ep').forEach(el => { const me = player.ep && el.dataset.epid === player.ep.id; el.classList.toggle('playing', !!me); const b = el.querySelector('.pbtn'); if(b) b.innerHTML = me && player.loading ? SPIN : me && player.playing ? ICON.pause : ICON.play; });
   }
+  // Episodes stream through the hosts' redirects, so show a spinner until sound actually starts.
+  ['loadstart','waiting','stalled'].forEach(ev => audio.addEventListener(ev, () => { if(player.ep && !audio.paused || ev === 'loadstart'){ player.loading = true; paintPlayer(); syncEpButtons(); } }));
+  ['playing','canplay','pause','error'].forEach(ev => audio.addEventListener(ev, () => { if(ev !== 'canplay' || !audio.paused){ player.loading = false; paintPlayer(); syncEpButtons(); } }));
   audio.addEventListener('play', () => { player.playing = true; paintPlayer(); syncEpButtons(); });
   audio.addEventListener('pause', () => { player.playing = false; paintPlayer(); syncEpButtons(); saveProg(); });
   audio.addEventListener('ended', () => { player.playing = false; const p = store.get('prog', {}); delete p[player.ep.id]; store.set('prog', p); paintPlayer(); syncEpButtons(); });
