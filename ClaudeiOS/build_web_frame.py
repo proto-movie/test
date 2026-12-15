@@ -1,7 +1,7 @@
-# Builds ClaudeiOS/browse_prototype1_web.html: browse_prototype1.html shown inside an iPhone frame for desktop browsers.
+# Builds ClaudeiOS/browse_prototype1_web.html: browse.html shown inside an iPhone frame for desktop browsers.
 import os
 here = os.path.dirname(os.path.abspath(__file__))
-src = os.path.join(here, 'browse_prototype1.html')
+src = os.path.join(here, 'browse.html')
 dst = os.path.join(here, 'browse_prototype1_web.html')
 s=open(src,newline='').read()
 def rep(a,b,n=1):
@@ -15,7 +15,7 @@ rep('<meta name="viewport" content="width=device-width, initial-scale=1, maximum
     '<meta name="viewport" content="width=device-width, initial-scale=1">')
 frame_css = """
   /* ─── WEB MOCK: the prototype inside an iPhone 17 frame ───
-     Generated from browse_prototype1.html. The phone is drawn at real iPhone 17 point size
+     Generated from browse.html. The phone is drawn at real iPhone 17 point size
      (402x874) plus a 12px bezel = 426x898, then scaled as one unit to fit the browser window.
      Safe areas are simulated (59px top for the Dynamic Island, 34px bottom for the home bar). */
   .stage{ display:flex; align-items:center; justify-content:center; background:#23262E; }
@@ -117,6 +117,6 @@ rep("""            <button class="fs3-apply" id="fs3Apply">Apply</button>
 """ + frame_controls.HTML + """
 </div>
 """ + frame_controls.JS)
-s = "<!-- Generated from browse_prototype1.html: the same prototype in an iPhone frame for viewing in a desktop browser. -->\n" + s
+s = "<!-- Generated from browse.html: the same prototype in an iPhone frame for viewing in a desktop browser. -->\n" + s
 open(dst,'w',newline='').write(s)
 print('written', len(s))
