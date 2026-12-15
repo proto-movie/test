@@ -258,8 +258,6 @@
   .ns-bar-r{ display:flex; align-items:center; gap:16px; }
   .ns-bar-r svg{ width:21px; height:21px; display:block; }
   .ns-av{ width:26px; height:26px; border-radius:50%; background:#5b6178; color:#fff; font-size:11px; font-weight:500; display:flex; align-items:center; justify-content:center; }
-  .ns-subnav{ position:absolute; z-index:5; top:calc(52px + var(--safe-t)); left:16px; display:flex; gap:16px; font-size:11px; font-weight:bold; letter-spacing:.06em; text-transform:uppercase; color:rgba(255,255,255,.7); }
-  .ns-subnav .on{ color:#fff; }
   .ns-hero{ position:relative; height:min(84vh, 720px); min-height:520px; background:#111; color:#fff; overflow:hidden; text-align:left; display:block; width:100%; }
   .ns-hero > img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:63% 46%; }
   .ns-hero::after{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 45%, rgba(0,0,0,.85) 100%); }
@@ -624,7 +622,6 @@
         <button data-go="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </header>
-    <div class="ns-subnav"><span class="on">Now Showing</span><a href="browse.html">Browse</a><button data-list="__watchlist">Watchlist</button></div>
     <div id="nsHero"></div>
     <div id="nsRows"></div>
     <footer class="ns-foot">
