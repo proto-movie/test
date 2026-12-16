@@ -192,9 +192,9 @@
   .gcard{ position:relative; display:flex; flex-direction:column; justify-content:space-between; min-height:178px; border-radius:14px; padding:14px; text-align:left; overflow:hidden; color:#12141c; }
   .gcard .gname{ font-size:21px; font-weight:500; letter-spacing:-.01em; }
   .gcard .gdesc{ font-size:12.5px; line-height:1.3; margin-top:4px; opacity:.75; }
-  .gcard .gfoot{ display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
-  .gcard .gplay{ height:30px; padding:0 14px; border-radius:15px; background:#12141c; color:#fff; font-size:13px; font-weight:500; display:inline-flex; align-items:center; }
-  .gcard .gstat{ font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; opacity:.7; }
+  .gcard .gfoot{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; min-width:0; }
+  .gcard .gplay{ flex-shrink:0; white-space:nowrap; height:30px; padding:0 13px; border-radius:15px; background:#12141c; color:#fff; font-size:13px; font-weight:500; display:inline-flex; align-items:center; }
+  .gcard .gstat{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--mono); font-size:10px; letter-spacing:.04em; text-transform:uppercase; opacity:.7; }
   .gcard .glyph{ width:44px; height:44px; }
   .gcard.auteur{ background:var(--lime); } .gcard.double{ background:var(--orange); } .gcard.still{ background:var(--sky); } .gcard.timeline{ background:var(--gold); }
   .gcard.still{ width:auto; } .gcard{ min-width:0; }
@@ -1242,11 +1242,11 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     still:    { name:'Still Life', desc:'Name the film from a single frame, as it slowly zooms out.', glyph:'<svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="#12141c" stroke-width="3"><rect x="3" y="9" width="38" height="26" rx="3"/><rect x="15" y="16" width="12" height="12" rx="1.5" fill="#12141c"/></svg>' },
     timeline: { name:'Timeline', desc:'Put five films in the order they were released.', glyph:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><rect x="3" y="20.5" width="38" height="3" rx="1.5"/><circle cx="7" cy="22" r="4.5"/><circle cx="22" cy="22" r="4.5"/><circle cx="37" cy="22" r="4.5"/></svg>' }
   };
-  function gameStatus(g){ return 'No. '+(pnum(g)+1)+'/'+GN; }
+  function gameStatus(g){ return (pnum(g)+1)+'/'+GN; }
   function gcardHTML(g, wide){
     const s = gstate(g), done = s && s.over;
     return `<button class="gcard ${g} ${wide?'wide':''} ${done?'done':''}" data-game="${g}"><div>${GAMES[g].glyph}<div class="gname" style="margin-top:10px">${GAMES[g].name}</div><div class="gdesc">${GAMES[g].desc}</div></div>
-      <div class="gfoot"><span class="gplay">${done ? (s.won?'Solved':'See result') : s ? 'Continue' : 'Play'}</span><span class="gstat">${gameStatus(g)}</span></div></button>`;
+      <div class="gfoot"><span class="gplay">${done ? (s.won?'Solved':'Result') : s ? 'Continue' : 'Play'}</span><span class="gstat">${gameStatus(g)}</span></div></button>`;
   }
   function renderGamesHub(){
     $('#gamesDate').textContent = TODAY.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'});
@@ -1570,8 +1570,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     const rows = ['kkkkkkkkk','ksssssssk','ksdddddsk','ksdsssdsk','ksdsdsdsk','ksdsssdsk','ksdddddsk','ksssssssk','kkkkkkkkk','.kwwwwwk.','kwwwwwwwk','kwkwwwkwk','.kwwgwwk.','.kwk.kwk.','.kk...kk.'];
     const pal = { k:'#0b0b10', s:'#c4c8cc', l:'#eef0f2', d:'#3a3f48', w:'#ecebe4', g:'#a9aab0' };
     let r = ''; rows.forEach((row, y) => row.split('').forEach((c, x) => { if(pal[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`; }));
-    r += '<rect x="10" y="0" width="1" height="16" fill="#8a6a45"/><rect x="10" y="-4" width="1" height="1" fill="#eef0f2"/><rect x="9" y="-3" width="3" height="2" fill="#dfe3e8"/><rect x="10" y="-1" width="1" height="1" fill="#a9aab0"/><rect x="11" y="0" width="1" height="2" fill="#c0182b"/>';
-    return `<svg viewBox="-3 -5 17 22" shape-rendering="crispEdges">${r}</svg>`;
+    r += '<rect x="10" y="-1" width="1" height="18" fill="#8a6a45"/><polygon points="8.5,-1 12.5,-1 10.5,-7" fill="#dfe3e8"/><polygon points="8.5,17 12.5,17 10.5,23" fill="#c4c8cc"/><rect x="11" y="0" width="1" height="2" fill="#c0182b"/>';
+    return `<svg viewBox="-4 -8 19 32" shape-rendering="crispEdges">${r}</svg>`;
   })();
 
   function gMiasma(){
@@ -1579,7 +1579,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       <div class="lm-stick" id="lmStick" hidden><i></i></div>
       <button class="lm-btn" id="lmSlash" aria-label="Slash">SLASH</button>
       <button class="lm-mute" id="lmMute" aria-label="Sound on or off"></button></div>
-      <p class="lm-help">Drag anywhere on the left to move, tap SLASH to thrust your spear. Keyboard: arrows or WASD, and space.</p>`, 'Little Death');
+      <p class="lm-help">Drag anywhere on the left to move, tap SLASH to thrust your double-ended spear. Keyboard: arrows or WASD, and space.</p>`, 'Little Death');
     const box = $('#lm'), cv = $('#lmC'), ctx = cv.getContext('2d');
     /* ---- size: a fixed 160px-wide pixel canvas, as tall as the screen allows ---- */
     const W = 160; let H = 240, scale = 2;
@@ -1765,9 +1765,9 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       shots = shots.filter(s => { const hit = Math.hypot(s.x - P.x, s.y - (P.y - 6)) < 18; if(hit){ pop(s.x, s.y - 4, 'BLOCKED', '#fff', .6); } return !hit; });
       foes.forEach(f => {
         if(f.gone || f.fleeing) return;
-        const dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy); if(d > 24) return;
+        const dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy); if(d > 28) return;
         let da = Math.abs(Math.atan2(dy, dx) - fa); if(da > Math.PI) da = 2*Math.PI - da;
-        if(d > 7 && da > (d > 15 ? .6 : 1)) return;
+        if(d > 7 && da > (d > 15 ? .6 : 1) && !(d < 17 && da > Math.PI - .7)) return;
         f.hp--; f.flash = .12; f.kx = dx/(d||1)*90; f.ky = dy/(d||1)*90; f.scared = 3;
         if(f.hp > 0){ SFX.hit(); splat(f.x, f.y, 6); f.bleed = 5; if(f.T.lead) pop(f.x, f.y - 16, f.t === 'billy' ? ['NOT TODAY','NICE TRY','HA!'][f.hp % 3] : ['NOTES!','RESHOOT','HEY!'][f.hp % 3], '#fff', .7); return; }
         if(f.T.lead){ f.fleeing = true; f.hp = 0; SFX.dawn(); score += f.T.pts; pop(W/2, H/2 - 20, f.t === 'billy' ? 'THE LAST GIRL SURVIVES' : 'KRIS FLEES THE SET', '#f4c95d', 2.2); pop(f.x, f.y - 16, '+'+f.T.pts, '#fff'); return; }
@@ -1852,19 +1852,20 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       if(gore){ ctx.fillStyle = '#b3152a'; [[3,10],[5,11],[2,12],[6,10],[4,13],[3,11],[5,13],[1,11],[6,12],[4,10],[2,10],[5,12],[3,13],[7,11],[4,12],[6,13]].slice(0, gore*2).forEach(([a, b]) => ctx.fillRect(left ? x + s.w - 1 - a : x + a, y + b, 1, 1)); }
       const fl = Math.hypot(P.fx, P.fy) || 1, ux = P.fx/fl, uy = P.fy/fl;
       const line = (x0, y0, x1, y1, col) => { const n = Math.max(Math.abs(x1-x0), Math.abs(y1-y0)) | 0; ctx.fillStyle = col; for(let i=0;i<=n;i++) ctx.fillRect(Math.round(x0 + (x1-x0)*i/(n||1)), Math.round(y0 + (y1-y0)*i/(n||1)), 1, 1); };
+      const blade = (x0, y0, dx, dy) => { const px = -dy, py = dx; ctx.fillStyle = '#dfe3e8'; ctx.beginPath(); ctx.moveTo(x0 + px*2.6, y0 + py*2.6); ctx.lineTo(x0 + dx*8, y0 + dy*8); ctx.lineTo(x0 - px*2.6, y0 - py*2.6); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#eef0f2'; ctx.fillRect(Math.round(x0 + dx*5), Math.round(y0 + dy*5), 1, 1); };
       if(P.slashT > 0){
         const k = 1 - P.slashT / .16, ext = Math.sin(k * Math.PI) * 9, bx = P.x, by = P.y - 7;
-        const tx = bx + ux*(12 + ext), ty = by + uy*(12 + ext);
-        line(bx - ux*7, by - uy*7, tx, ty, '#8a6a45');
-        ctx.fillStyle = '#dfe3e8'; ctx.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 3, 3); ctx.fillStyle = '#eef0f2'; ctx.fillRect(Math.round(tx + ux*2), Math.round(ty + uy*2), 1, 1);
-        ctx.fillStyle = '#c0182b'; for(let i=0;i<=Math.min(4, gore);i++) ctx.fillRect(Math.round(tx - ux*(1 + i)), Math.round(ty - uy*(1 + i)), 1, 1); if(gore) ctx.fillRect(Math.round(tx), Math.round(ty), 1, 1);
-        if(ext > 5){ ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(Math.round(tx + ux*4 - uy*2), Math.round(ty + uy*4 + ux*2), 1, 1); ctx.fillRect(Math.round(tx + ux*4 + uy*2), Math.round(ty + uy*4 - ux*2), 1, 1); }
+        const fx = bx + ux*(10 + ext), fy = by + uy*(10 + ext), rx = bx - ux*(9 - ext*.3), ry = by - uy*(9 - ext*.3);
+        line(rx, ry, fx, fy, '#8a6a45');
+        blade(fx, fy, ux, uy); blade(rx, ry, -ux, -uy);
+        if(gore){ ctx.fillStyle = '#c0182b'; for(let i=0;i<Math.min(4, gore);i++) ctx.fillRect(Math.round(fx + ux*(1 + i)), Math.round(fy + uy*(1 + i)), 1, 1); }
+        if(ext > 5){ ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(Math.round(fx + ux*9 - uy*2), Math.round(fy + uy*9 + ux*2), 1, 1); ctx.fillRect(Math.round(fx + ux*9 + uy*2), Math.round(fy + uy*9 - ux*2), 1, 1); }
       } else {
-        const hx = left ? x - 1 : x + s.w;
-        ctx.fillStyle = '#8a6a45'; ctx.fillRect(hx, y - 5, 1, s.h + 3);
-        ctx.fillStyle = '#dfe3e8'; ctx.fillRect(hx - 1, y - 8, 3, 3); ctx.fillStyle = '#eef0f2'; ctx.fillRect(hx, y - 10, 1, 2);
-        if(gore){ ctx.fillStyle = '#b3152a'; ctx.fillRect(hx - 1, y - 7, 3, Math.min(2, gore)); for(let i=0;i<Math.min(5, gore);i++) ctx.fillRect(hx, y - 5 + i*2, 1, 1); if(Math.random() < .03) parts.push({ x:hx, y:y - 5, vx:0, vy:10, life:.5, c:'#c0182b', gy:P.y - 1, drip:true }); }
-        ctx.fillStyle = '#c0182b'; ctx.fillRect(hx + (left ? -1 : 1), y - 5, 1, 2);
+        const hx = left ? x - 1 : x + s.w, top = y - 3, bot = y + s.h + 1;
+        ctx.fillStyle = '#8a6a45'; ctx.fillRect(hx, top, 1, bot - top);
+        const W5 = [5, 3, 3, 1, 1, 1];
+        W5.forEach((w, i) => { ctx.fillStyle = i < 3 ? '#dfe3e8' : '#eef0f2'; ctx.fillRect(hx - (w >> 1), top - 1 - i, w, 1); ctx.fillStyle = '#c4c8cc'; ctx.fillRect(hx - (w >> 1), bot + i, w, 1); });
+        if(gore){ ctx.fillStyle = '#b3152a'; for(let i=0;i<Math.min(5, gore);i++) ctx.fillRect(hx - (W5[i] >> 1) + (i % 2 ? W5[i] - 1 : 0), top - 1 - i, 1, 1); for(let i=0;i<Math.min(4, gore);i++) ctx.fillRect(hx, top + i*2, 1, 1); if(Math.random() < .03) parts.push({ x:hx, y:top, vx:0, vy:10, life:.5, c:'#c0182b', gy:P.y - 1, drip:true }); }
       }
       if(P.frozen > 0){ ctx.fillStyle = '#9ad7ff'; ctx.fillRect(x - 1, y - 3, 1, 1); ctx.fillRect(x + s.w, y - 3, 1, 1); }
     }
@@ -1894,14 +1895,14 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       ctx.fillStyle = '#0b1a12'; for(let x=0;x<W;x+=1){ const h = 18 + Math.abs(Math.sin(x*.21))*14 + Math.abs(Math.sin(x*.07))*10; ctx.fillRect(x, H*.62 - h, 1, h + H); }
       ctx.fillStyle = '#132a45'; ctx.fillRect(0, H*.62, W, H*.38); ctx.fillStyle = '#1d3b5e'; for(let i=0;i<20;i++) ctx.fillRect(Math.floor(R()*W), Math.floor(H*.62 + R()*H*.38), 4, 1);
       const s = DEATH[Math.floor(time*2) % 2]; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(s.r, W/2 - s.w, H*.62 - s.h*2, s.w*2, s.h*2); ctx.restore();
-      ctx.fillStyle = '#8a6a45'; ctx.fillRect(W/2 + 10, H*.62 - 38, 2, 38); ctx.fillStyle = '#dfe3e8'; ctx.fillRect(W/2 + 9, H*.62 - 44, 4, 5); ctx.fillRect(W/2 + 10, H*.62 - 47, 2, 3); ctx.fillStyle = '#c0182b'; ctx.fillRect(W/2 + 12, H*.62 - 38, 1, 3);
+      ctx.fillStyle = '#8a6a45'; ctx.fillRect(W/2 + 10, H*.62 - 36, 2, 40); ctx.fillStyle = '#dfe3e8'; ctx.beginPath(); ctx.moveTo(W/2 + 7, H*.62 - 36); ctx.lineTo(W/2 + 15, H*.62 - 36); ctx.lineTo(W/2 + 11, H*.62 - 50); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c4c8cc'; ctx.beginPath(); ctx.moveTo(W/2 + 7, H*.62 + 4); ctx.lineTo(W/2 + 15, H*.62 + 4); ctx.lineTo(W/2 + 11, H*.62 + 16); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c0182b'; ctx.fillRect(W/2 + 12, H*.62 - 35, 1, 3);
       shadowText('CAMP MIASMA', W/2, 22, '#e9e4cf', 1, 'c');
       shadowText('LITTLE', W/2, 34, '#c0182b', 3, 'c'); shadowText('DEATH', W/2, 54, '#c0182b', 3, 'c');
       shadowText('AN ARCADE SLASHER', W/2, 76, '#9a95a8', 1, 'c');
-      if(Math.floor(time*2) % 2) shadowText('TAP SLASH TO START', W/2, H*.62 + 14, '#fff', 1, 'c');
-      shadowText('HIGH SCORE ' + lmHigh(), W/2, H*.62 + 28, '#f4c95d', 1, 'c');
-      shadowText('EVERY NIGHT IS A NEW SEQUEL', W/2, H*.62 + 46, '#9a95a8', 1, 'c');
-      shadowText('THE LAST GIRL ALWAYS SURVIVES', W/2, H*.62 + 55, '#9a95a8', 1, 'c');
+      if(Math.floor(time*2) % 2) shadowText('TAP SLASH TO START', W/2, H*.62 + 21, '#fff', 1, 'c');
+      shadowText('HIGH SCORE ' + lmHigh(), W/2, H*.62 + 32, '#f4c95d', 1, 'c');
+      shadowText('EVERY NIGHT IS A NEW SEQUEL', W/2, H*.62 + 48, '#9a95a8', 1, 'c');
+      shadowText('THE LAST GIRL ALWAYS SURVIVES', W/2, H*.62 + 57, '#9a95a8', 1, 'c');
     }
     function draw(){
       ctx.imageSmoothingEnabled = false;
