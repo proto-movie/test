@@ -2627,21 +2627,24 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       const b = BIOMES[biome];
       const nk = biome === 3 ? Math.min(1, (miles - 330) / 12) : biome === 4 ? Math.max(0, 1 - (miles - 440) / 25) : 0;
       const dusk = biome === 2 ? Math.min(1, Math.max(0, (miles - 290) / 40)) * .7 : 0, beamA = .05 + .3 * Math.max(nk, dusk);
-      if(state === 'drive' || state === 'coast'){
-        const vy = vanY() - 29, tl = (LANES[lane] - vanX) * .03;
-        ctx.save(); ctx.translate(vanX, vy); ctx.rotate(tl); ctx.globalCompositeOperation = 'lighter';
-        [-5.2, 5.2].forEach(ox => { const g2 = ctx.createLinearGradient(0, 0, 0, -78); g2.addColorStop(0, `rgba(255,240,190,${beamA})`); g2.addColorStop(1, 'rgba(255,240,190,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(ox - 1, 0); ctx.lineTo(ox + 1, 0); ctx.lineTo(ox + 14*Math.sign(ox), -78); ctx.lineTo(ox - 6*Math.sign(ox), -78); ctx.closePath(); ctx.fill(); });
-        const pool = ctx.createRadialGradient(0, -30, 0, 0, -30, 26); pool.addColorStop(0, `rgba(255,236,180,${beamA*.7})`); pool.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = pool; ctx.fillRect(-26, -56, 52, 52);
-        ctx.restore();
-      }
+      const vx0 = snap(vanX), vy0 = snap(vanY()) - 29.3, tl = (LANES[lane] - vanX) * .03 + (skid > 0 ? Math.sin(time*30)*.12 : 0);
+      const beam = (c2, side) => { const ox = 5.2 * side; c2.beginPath(); c2.moveTo(ox - side, 0); c2.lineTo(ox + side, 0); c2.lineTo(ox + 14*side, -78); c2.lineTo(ox - 6*side, -78); c2.closePath(); };
+      const inVan = (c2, fn) => { c2.save(); c2.translate(vx0, snap(vanY())); c2.rotate(tl); c2.translate(0, -29.3); fn(); c2.restore(); };
+      const driving = state === 'drive' || state === 'coast';
       if(nk > 0){
         const L = document.createElement('canvas'); L.width = W; L.height = H; const lx = L.getContext('2d');
         lx.fillStyle = `rgba(4,8,24,${.78*nk})`; lx.fillRect(0, 0, W, H); lx.globalCompositeOperation = 'destination-out';
-        const vy = vanY() - 28, g = lx.createLinearGradient(0, vy, 0, vy - 90); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g;
-        lx.beginPath(); lx.moveTo(vanX - 5, vy); lx.lineTo(vanX - 22, vy - 90); lx.lineTo(vanX + 22, vy - 90); lx.lineTo(vanX + 5, vy); lx.closePath(); lx.fill();
+        if(driving) inVan(lx, () => { const g = lx.createLinearGradient(0, 0, 0, -78); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; [-1, 1].forEach(sd => { beam(lx, sd); lx.fill(); }); });
         const r = lx.createRadialGradient(vanX, vanY() - 10, 0, vanX, vanY() - 10, 22); r.addColorStop(0, 'rgba(0,0,0,.8)'); r.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = r; lx.fillRect(vanX - 22, vanY() - 32, 44, 44);
         obs.forEach(o => { if(o.k === 'logtruck' || o.k === 'car'){ const t = lx.createRadialGradient(o.x, o.y + o.len/2, 0, o.x, o.y + o.len/2, 9); t.addColorStop(0, 'rgba(0,0,0,.7)'); t.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = t; lx.fillRect(o.x - 9, o.y + o.len/2 - 9, 18, 18); } });
         ctx.imageSmoothingEnabled = true; ctx.drawImage(L, 0, 0, W, H); ctx.imageSmoothingEnabled = false;
+      }
+      if(driving){
+        ctx.globalCompositeOperation = 'lighter';
+        inVan(ctx, () => { [-1, 1].forEach(sd => { const g2 = ctx.createLinearGradient(0, 0, 0, -78); g2.addColorStop(0, `rgba(255,240,190,${beamA})`); g2.addColorStop(1, 'rgba(255,240,190,0)'); ctx.fillStyle = g2; beam(ctx, sd); ctx.fill(); }); const pool = ctx.createRadialGradient(0, -30, 0, 0, -30, 26); pool.addColorStop(0, `rgba(255,236,180,${beamA*.7})`); pool.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = pool; ctx.fillRect(-26, -56, 52, 52); });
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      if(nk > 0){
         ctx.globalCompositeOperation = 'lighter'; const tg = ctx.createRadialGradient(vanX - 6, vanY() - 2, 0, vanX - 6, vanY() - 2, 8); tg.addColorStop(0, `rgba(255,40,50,${.5*nk})`); tg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = tg; ctx.fillRect(vanX - 14, vanY() - 10, 16, 16); ctx.globalCompositeOperation = 'source-over';
       }
       if(b.tint && b.tint !== 'night'){ ctx.fillStyle = b.tint; ctx.fillRect(0, 0, W, H); }
