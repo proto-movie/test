@@ -1644,7 +1644,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     let ac = null, muted = store.get('lmMute', false);
     const paintMute = () => { $('#lmMute').innerHTML = muted ? '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 6l4 4M15 6l-4 4" stroke="currentColor" stroke-width="1.5"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6 6 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'; };
     paintMute();
-    function audio(){ if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state === 'suspended') ac.resume(); }
+    function audio(){ if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state === 'suspended') ac.resume(); if(ac) music(); }
     function tone(f, d, type, vol, f2, when){
       if(muted || !ac) return; const t = ac.currentTime + (when||0), o = ac.createOscillator(), g = ac.createGain();
       o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -1656,10 +1656,25 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hp || 1800; g.gain.value = vol || .12;
       s.connect(f).connect(g).connect(ac.destination); s.start();
     }
+    let lastYelp = 0;
+    function scream(hi, short){
+      if(muted || !ac) return;
+      const t = ac.currentTime, dur = short ? .22 + Math.random()*.12 : .5 + Math.random()*.55;
+      const base = hi ? 620 + Math.random()*380 : 260 + Math.random()*170;
+      const o = ac.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(base * .75, t); o.frequency.linearRampToValueAtTime(base * (1.25 + Math.random()*.25), t + .07);
+      o.frequency.linearRampToValueAtTime(base * 1.1, t + dur * .6); o.frequency.exponentialRampToValueAtTime(base * .55, t + dur);
+      const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 6 + Math.random()*4; lg.gain.value = base * .05; lfo.connect(lg).connect(o.frequency);
+      const out = ac.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(short ? .09 : .13, t + .03); out.gain.setValueAtTime(short ? .09 : .13, t + dur * .55); out.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      [[hi ? 950 : 750, 5], [hi ? 1500 : 1150, 7], [2600, 9]].forEach(([f, q], k) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = [1, .7, .25][k]; o.connect(b).connect(g).connect(out); });
+      out.connect(ac.destination); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05);
+      noise(Math.min(.2, dur * .4), .025, 2200);
+    }
+    const voiceHi = f => f.hi != null ? f.hi : (f.hi = f.t === 'jock' || f.t === 'exec' || f.t === 'director' || f.t === 'boom' ? Math.random() < .2 : Math.random() < .6);
     const SFX = {
       slash: () => noise(.09, .1, 2600),
       hit: () => { noise(.06, .14, 700); tone(180, .08, 'square', .06, 90); },
-      kill: () => { tone(880 + Math.random()*300, .28, 'square', .05, 260); noise(.12, .08, 900); },
+      kill: () => { noise(.14, .1, 600); tone(160, .12, 'square', .04, 70); },
       hurt: () => { tone(140, .25, 'sawtooth', .09, 60); },
       cut: () => { noise(.03, .2, 3000); tone(1200, .05, 'square', .05, 0, .05); },
       throwc: () => tone(600, .08, 'triangle', .05, 900),
@@ -1667,6 +1682,48 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       dawn: () => [330, 392, 494, 659].forEach((f, i) => tone(f, .25, 'square', .04, 0, i*.1)),
       over: () => [262, 247, 233, 220, 110].forEach((f, i) => tone(f, .4, 'sawtooth', .05, 0, i*.22))
     };
+    /* ---- music: an original 80s slasher synth loop, sequenced live with Web Audio ---- */
+    const MUS = { next:0, step:0, gain:null, timer:null };
+    const SPS = 60 / 112 / 4;
+    const PROG = [[57,60,64],[53,57,60],[55,59,62],[52,55,59], [57,60,64],[53,57,60],[50,53,57],[52,56,59]];
+    const LEAD = [76,0,0,74,76,0,79,0, 77,0,76,0,74,0,72,0, 74,0,0,72,74,0,77,0, 76,0,0,0,71,0,0,0];
+    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+    function mnote(m, d, type, vol, t, cut){
+      const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+      o.type = type; o.frequency.value = mtof(m); f.type = 'lowpass'; f.frequency.value = cut || 4000;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(f).connect(g).connect(MUS.gain); o.start(t); o.stop(t + d + .05);
+    }
+    function mdrum(kind, t){
+      if(kind === 'k'){ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .12); g.gain.setValueAtTime(.32, t); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(MUS.gain); o.start(t); o.stop(t + .2); return; }
+      const len = kind === 's' ? .16 : .04, n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0);
+      for(let i=0;i<n;i++) a[i] = (Math.random()*2 - 1) * (1 - i/n);
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = b;
+      f.type = kind === 's' ? 'bandpass' : 'highpass'; f.frequency.value = kind === 's' ? 1800 : 7000; g.gain.value = kind === 's' ? .16 : .05;
+      src.connect(f).connect(g).connect(MUS.gain); src.start(t);
+    }
+    function mstep(i, t){
+      const bar = Math.floor(i / 16) % PROG.length, s = i % 16, ch = PROG[bar], tense = state === 'play' && nd && (nd.r.billy || nd.r.kris);
+      if(s % 2 === 0) mnote(ch[0] - 24 + (s % 4 === 2 ? 12 : 0), SPS * 1.7, 'sawtooth', .07, t, 520 + (tense ? 400 : 0));
+      mnote(ch[[0,1,2,1][s % 4]] + 12 + (s >= 8 ? 12 : 0), SPS * .85, 'square', .026, t, 2600);
+      if(s === 0) ch.forEach(m => mnote(m, SPS * 15, 'triangle', .03, t, 1400));
+      if(state !== 'menu'){ if(s % 8 === 0) mdrum('k', t); if(s % 8 === 4) mdrum('s', t); if(s % 2 === 0 || tense) mdrum('h', t); }
+      const li = i % 128;
+      if(li >= 64 && li < 96 && LEAD[li - 64]) mnote(LEAD[li - 64], SPS * 3, 'sawtooth', .035, t, 3200);
+    }
+    function music(){
+      if(!ac || MUS.timer) return;
+      MUS.gain = ac.createGain(); MUS.gain.gain.value = muted ? 0 : .55; MUS.gain.connect(ac.destination);
+      MUS.next = ac.currentTime + .05; MUS.step = 0;
+      MUS.timer = setInterval(() => {
+        if(!document.body.contains(cv)){ clearInterval(MUS.timer); MUS.timer = null; try{ MUS.gain.disconnect(); }catch(_){} return; }
+        const live = $('#push').classList.contains('open') && !document.hidden;
+        MUS.gain.gain.value = muted || !live ? 0 : state === 'over' ? .25 : .55;
+        if(!live){ MUS.next = ac.currentTime + .05; return; }
+        while(MUS.next < ac.currentTime + .15){ mstep(MUS.step, MUS.next); MUS.next += SPS; MUS.step++; }
+      }, 25);
+      gameTimers.push(MUS.timer);
+    }
     /* ---- nights: each one the next, more egregious sequel ---- */
     const NIGHTS = [
       { t:'CAMP MIASMA', s:'SUMMER, 1992', r:{ couns:5, stoner:1 } },
@@ -1724,12 +1781,12 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       ctx.fillStyle = Math.sin(time*2 + c.x) > -.7 ? '#f4c95d' : '#c99a3a'; ctx.fillRect(c.x + 13, c.y + 5, 6, 4); ctx.fillStyle = '#4b2f1d'; ctx.fillRect(c.x + 16, c.y + 5, 1, 4);
     }
     /* ---- state ---- */
-    let state = 'menu', time = 0, night = 0, nd = null, stateT = 0, score = 0, combo = 0, lastKill = -9, shake = 0, flashT = 0, gushes = [];
+    let state = 'menu', time = 0, night = 0, nd = null, stateT = 0, score = 0, combo = 0, lastKill = -9, shake = 0, flashT = 0, gushes = [], fountains = [], heads = [];
     let P, foes, shots, parts, pops;
     const keys = {}, stick = { on:false, x:0, y:0, id:null, ox:0, oy:0 };
-    function reset(){ buildCamp(); gushes = []; score = 0; night = 0; P = { x:W/2, y:fire.y + 22, fx:1, fy:0, hp:3, inv:0, cd:0, slashT:0, frozen:0, step:0 }; startNight(); }
+    function reset(){ buildCamp(); gushes = []; fountains = []; heads = []; score = 0; night = 0; P = { x:W/2, y:fire.y + 22, fx:1, fy:0, hp:3, inv:0, cd:0, slashT:0, frozen:0, step:0 }; startNight(); }
     function startNight(){
-      nd = nightDef(night); foes = []; shots = []; parts = []; pops = []; combo = 0;
+      nd = nightDef(night); foes = []; shots = []; parts = []; pops = []; combo = 0; fountains = []; heads = [];
       Object.entries(nd.r).forEach(([t, n]) => { for(let i=0;i<n;i++) foes.push(spawn(t)); });
       P.x = W/2; P.y = Math.min(H - 10 - botPad, fire.y + 22); state = 'intro'; stateT = 0; SFX.night();
     }
@@ -1775,10 +1832,16 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         let da = Math.abs(Math.atan2(dy, dx) - fa); if(da > Math.PI) da = 2*Math.PI - da;
         if(d > 7 && da > (d > 15 ? .6 : 1) && !(d < 17 && da > Math.PI - .7)) return;
         f.hp--; f.flash = .12; f.kx = dx/(d||1)*90; f.ky = dy/(d||1)*90; f.scared = 3;
-        if(f.hp > 0){ SFX.hit(); splat(f.x, f.y, 6); f.bleed = 5; if(f.T.lead) pop(f.x, f.y - 16, f.t === 'billy' ? ['NOT TODAY','NICE TRY','HA!'][f.hp % 3] : ['NOTES!','RESHOOT','HEY!'][f.hp % 3], '#fff', .7); return; }
+        if(f.hp > 0){ SFX.hit(); splat(f.x, f.y, 6); f.bleed = 5; scream(f.t === 'billy' || voiceHi(f), true); if(f.T.lead) pop(f.x, f.y - 16, f.t === 'billy' ? ['NOT TODAY','NICE TRY','HA!'][f.hp % 3] : ['NOTES!','RESHOOT','HEY!'][f.hp % 3], '#fff', .7); return; }
         if(f.T.lead){ f.fleeing = true; f.hp = 0; SFX.dawn(); score += f.T.pts; pop(W/2, H/2 - 20, f.t === 'billy' ? 'THE LAST GIRL SURVIVES' : 'KRIS FLEES THE SET', '#f4c95d', 2.2); pop(f.x, f.y - 16, '+'+f.T.pts, '#fff'); return; }
         combo = time - lastKill < 2.2 ? combo + 1 : 1; lastKill = time;
-        const pts = f.T.pts * combo; score += pts; f.gone = true; SFX.kill(); splat(f.x, f.y, 22, true); shake = .16; P.gore = Math.min(8, (P.gore || 0) + 1);
+        const pts = f.T.pts * combo; score += pts; f.gone = true; SFX.kill(); scream(voiceHi(f), false); splat(f.x, f.y, 22, true);
+        if(Math.random() < .4 || combo >= 3){
+          const img = (f.vx || 0) < 0 ? f.spr.walk[0].l : f.spr.walk[0].r, sw = f.spr.walk[0].w, sh = f.spr.walk[0].h;
+          fountains.push({ x:f.x, y:f.y, t:0, dur:2.5 + Math.random()*1.5, img, sw, sh, dir:Math.random() < .5 ? -1 : 1 });
+          const a = -Math.PI/2 + (Math.random()-.5)*1.6; heads.push({ img, sw, x:f.x, y:f.y - 9, z:0, vx:Math.cos(a)*45, vy:Math.sin(a)*18, vz:70 + Math.random()*40, spin:0, landed:false, gy:f.y + (Math.random()-.5)*10 });
+          pop(f.x, f.y - 22, ['OFF WITH IT','GEYSER!','FOUNTAIN!','SPLURT'][Math.floor(Math.random()*4)], '#ff4d5e', 1);
+        } shake = .16; P.gore = Math.min(8, (P.gore || 0) + 1);
         pop(f.x, f.y - 16, f.T.name + ' +' + pts, combo > 1 ? '#f4c95d' : '#fff');
         if(combo > 1) pop(P.x, P.y - 22, combo + 'x COMBO', '#f4c95d', .9);
       });
@@ -1789,6 +1852,21 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       parts.forEach(p => { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 160*dt; p.life -= dt; if(p.drip && (p.life <= 0 || (p.vy > 0 && p.y >= p.gy))){ if(ground) stain(p.x, Math.min(p.y, p.gy)); p.life = 0; } }); parts = parts.filter(p => p.life > 0);
       flashT = Math.max(0, flashT - dt);
       gushes.forEach(g => { g.t -= dt; for(let i=0;i<3;i++) parts.push({ x:g.x + (Math.random()-.5)*2, y:g.y - 4, vx:(Math.random()-.5)*40, vy:-50 - Math.random()*45, life:.6, c:BLOODS[Math.floor(Math.random()*4)], gy:g.y + (Math.random()-.5)*6, drip:true }); }); gushes = gushes.filter(g => g.t > 0);
+      fountains.forEach(F => {
+        F.t += dt; if(F.t > F.dur) return;
+        const k = 1 - F.t / F.dur, beat = .45 + .55 * Math.max(0, Math.sin(F.t * 9)), fallen = F.t > 1.1;
+        const nx = fallen ? F.x + F.dir*5 : F.x, ny = fallen ? F.y - 2 : F.y - 8;
+        const n = Math.round(6 * beat * (.4 + .6*k));
+        for(let i=0;i<n;i++) parts.push({ x:nx + (Math.random()-.5)*1.5, y:ny, vx:(Math.random()-.5)*26 + (fallen ? F.dir*22 : Math.sin(F.t*3)*10), vy:-(70 + Math.random()*70) * (.5 + .5*k) * (fallen ? .7 : 1), life:1.1, c:BLOODS[Math.floor(Math.random()*4)], gy:F.y + (Math.random()-.5)*16, drip:true });
+        if(Math.random() < dt*20) stain(F.x + (Math.random()-.5)*8, F.y - 1 + (Math.random()-.5)*3, 2);
+      });
+      heads.forEach(h => {
+        if(h.landed) return;
+        h.x += h.vx*dt; h.y += h.vy*dt; h.vz -= 220*dt; h.z += h.vz*dt; h.spin += dt*14;
+        if(Math.random() < .5) parts.push({ x:h.x, y:h.y - h.z, vx:(Math.random()-.5)*10, vy:0, life:.4, c:'#c0182b', gy:h.y, drip:true });
+        if(h.z <= 0){ h.z = 0; if(Math.abs(h.vz) > 40){ h.vz = -h.vz*.35; h.vx *= .5; h.vy *= .5; stain(h.x, h.y - 1, 2); } else { h.landed = true; const g = ground.getContext('2d'); g.drawImage(h.img, 0, 0, h.sw, 4, Math.round(h.x - h.sw/2), Math.round(h.y - 4), h.sw, 4); stain(h.x - 1, h.y, 3); } }
+      });
+      heads = heads.filter(h => !h.landed);
       pops.forEach(p => { p.t += dt; p.y -= 10*dt; }); pops = pops.filter(p => p.t < p.life);
       if(state === 'intro' && stateT > 2.2){ state = 'play'; stateT = 0; }
       if(state === 'clear' && stateT > 2.6){ night++; startNight(); }
@@ -1809,7 +1887,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         f.wt -= dt; if(f.wt <= 0){ f.dir = Math.random()*6.28; f.wt = 1 + Math.random()*2; }
         const ai = f.T.ai;
         if(ai === 'flee'){
-          if(d < 52 || f.scared){ if(!f.scared && d < 52 && Math.random() < .02) pop(f.x, f.y - 16, '!', '#fff', .5); vx = -dx/d; vy = -dy/d; sp *= 1.35; if(f.blocked){ f.dir = Math.random()*6.28; f.wt = .4; } vx += Math.cos(f.dir)*.6; vy += Math.sin(f.dir)*.6; f.scared = Math.max(f.scared, .3); }
+          if(d < 52 || f.scared){ if(!f.scared && d < 52 && !f.yelped){ f.yelped = true; pop(f.x, f.y - 16, '!', '#fff', .5); if(time - lastYelp > .7 && Math.random() < .6){ lastYelp = time; scream(voiceHi(f), true); } } vx = -dx/d; vy = -dy/d; sp *= 1.35; if(f.blocked){ f.dir = Math.random()*6.28; f.wt = .4; } vx += Math.cos(f.dir)*.6; vy += Math.sin(f.dir)*.6; f.scared = Math.max(f.scared, .3); }
           else { vx = Math.cos(f.dir); vy = Math.sin(f.dir); sp *= .45; }
         } else if(ai === 'chase'){
           if(d < 64){ vx = dx/d; vy = dy/d; } else { vx = Math.cos(f.dir); vy = Math.sin(f.dir); sp *= .5; }
@@ -1918,7 +1996,13 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       ctx.save();
       if(shake > 0) ctx.translate(Math.round((Math.random()-.5)*3), Math.round((Math.random()-.5)*3));
       ctx.drawImage(ground, 0, 0);
-      const list = trees.map(t => ({ y:t.y, d:() => drawTree(t) })).concat(cabins.map(c => ({ y:c.y + c.h, d:() => drawCabin(c) })), [{ y:fire.y, d:drawFire }], foes.map(f => ({ y:f.y, d:() => drawPerson(f) })), [{ y:P.y, d:drawDeath }]);
+      const drawFountain = F => {
+        const x = Math.round(F.x - F.sw/2), y = Math.round(F.y - F.sh);
+        if(F.t <= 1.1){ ctx.drawImage(F.img, 0, 4, F.sw, F.sh - 4, x, y + 4, F.sw, F.sh - 4); ctx.fillStyle = '#c0182b'; ctx.fillRect(x + 2, y + 3, 3, 1); }
+        else { ctx.save(); ctx.translate(Math.round(F.x), Math.round(F.y - 2)); ctx.rotate(F.dir * Math.PI/2); ctx.drawImage(F.img, 0, 4, F.sw, F.sh - 4, -Math.round(F.sw/2), -(F.sh - 4) + 2, F.sw, F.sh - 4); ctx.restore(); }
+      };
+      const drawHead = h => { ctx.save(); ctx.translate(Math.round(h.x), Math.round(h.y - h.z - 2)); ctx.rotate(Math.round(h.spin / 1.57) * 1.57); ctx.drawImage(h.img, 0, 0, h.sw, 4, -Math.round(h.sw/2), -2, h.sw, 4); ctx.restore(); };
+      const list = fountains.map(F => ({ y:F.y, d:() => drawFountain(F) })).concat(heads.map(h => ({ y:h.y, d:() => drawHead(h) })), trees.map(t => ({ y:t.y, d:() => drawTree(t) }))).concat(cabins.map(c => ({ y:c.y + c.h, d:() => drawCabin(c) })), [{ y:fire.y, d:drawFire }], foes.map(f => ({ y:f.y, d:() => drawPerson(f) })), [{ y:P.y, d:drawDeath }]);
       list.sort((a, b) => a.y - b.y).forEach(o => o.d());
       shots.forEach(s => { ctx.fillStyle = s.c; ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 1, 3, 2); ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(s.x) - 2, Math.round(s.y) - 1, 1, 1); ctx.fillRect(Math.round(s.x) + 2, Math.round(s.y), 1, 1); });
       parts.forEach(p => { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); });
@@ -1996,7 +2080,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       tap.id = null; stick.on = false; stick.x = stick.y = 0; st.hidden = true; knob.style.transform = '';
     };
     scr.addEventListener('pointerup', end); scr.addEventListener('pointercancel', end);
-    $('#lmMute').onclick = () => { muted = !muted; store.set('lmMute', muted); paintMute(); if(!muted) audio(); };
+    $('#lmMute').onclick = () => { muted = !muted; store.set('lmMute', muted); paintMute(); if(MUS.gain) MUS.gain.gain.value = muted ? 0 : .55; if(!muted) audio(); };
     const onResize = () => { if(!document.body.contains(cv)) { removeEventListener('resize', onResize); return; } const oldH = H, oldT = hudY; fit(); if(H !== oldH || hudY !== oldT){ buildCamp(); if(state !== 'menu'){ P.y = Math.min(P.y, H - 6); foes.forEach(f => { f.y = Math.min(f.y, H - 6); }); } } };
     addEventListener('resize', onResize);
   }
