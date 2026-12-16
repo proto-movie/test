@@ -2306,8 +2306,6 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .35, 'triangle', .06, 0, i*.13))
     };
     const MUS = { next:0, step:0, gain:null, timer:null }, SPS = 60 / 96 / 4;
-    const PROG = [[53,57,60,64],[50,53,57,60],[46,50,53,57],[48,52,55,59]];
-    const MEL = [72,0,74,0,76,0,0,79, 77,0,76,0,74,0,72,0, 69,0,72,0,74,0,0,76, 74,0,72,0,71,0,0,0];
     const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
     function mnote(m, d, type, vol, t, cut, det){ const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = type; o.frequency.value = mtof(m); if(det) o.detune.value = det; f.type = 'lowpass'; f.frequency.value = cut || 3000; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.08, d*.3)); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(MUS.gain); o.start(t); o.stop(t + d + .05); }
     function mdrum(kind, t){
@@ -2335,33 +2333,34 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         osc.connect(f); osc.start(t); osc.stop(t + d + .05); });
       f.connect(out).connect(MUS.gain); if(o.fx) out.connect(fxBus());
     }
+    let lastMode = '';
     function ballad(t){
-      const k = balStep++, bar = Math.floor(k / 16) % BAL_CH.length, s = k % 16, ch = BAL_CH[bar], intro = k < 32;
-      if(s === 0) ch.forEach(m => syn(m, SPS*17, .016, t, { dets:[-9, 0, 9], att:.5, cut0:500, cut1:1700, q:2 }));
-      if(s % 4 === 0) syn(ch[0] - 12, SPS*3.2, .07, t, { type:'triangle', cut:900 });
-      if(s % 4 === 2) syn(ch[0] - 24, SPS*1.6, .05, t, { type:'sawtooth', cut:420 });
-      syn(ch[[0,1,2,1,2,1,0,2][s % 8]] + (s % 16 < 8 ? 12 : 24), SPS*.9, intro ? .012 : .017, t, { type:'square', cut:2200, fx:true });
-      if(!intro){ if(s % 8 === 0) mdrum('k', t); if(s % 8 === 4){ mdrum('s', t); mdrum('s', t + .012); } if(s % 2 === 1) mdrum('h', t); }
-      const mi = Math.floor(k / 2) % BAL_MEL.length; if(!intro && s % 2 === 0 && BAL_MEL[mi]) syn(BAL_MEL[mi], SPS*9, .042, t, { dets:[-4, 4], att:.04, cut:2600, vib:14, fx:true });
-      if(s === 8 && bar % 2) syn(ch[2] + 24, SPS*7, .012, t, { type:'sine', att:.2, fx:true });
+      const mode = state === 'menu' ? 'menu' : state === 'over' ? 'over' : state === 'coast' ? 'coast' : biome === 3 ? 'night' : 'drive';
+      if(mode !== lastMode){ if(mode === 'drive' && lastMode === 'menu') balStep = Math.ceil(balStep / 16) * 16; lastMode = mode; }
+      const k = balStep++, bar = Math.floor(k / 16) % BAL_CH.length, s = k % 16, ch = BAL_CH[bar], night = mode === 'night', calm = mode === 'menu' || mode === 'over';
+      if(s === 0) ch.forEach(m => syn(m, SPS*17, calm ? .02 : .016, t, { dets:[-9, 0, 9], att:.5, cut0:night ? 380 : 500, cut1:night ? 1000 : mode === 'coast' ? 2200 : 1700, q:2 }));
+      if(mode !== 'over'){ if(s % 4 === 0) syn(ch[0] - 12, SPS*3.2, calm ? .045 : .07, t, { type:'triangle', cut:900 }); if(!calm && s % 4 === 2) syn(ch[0] - 24, SPS*1.6, .05, t, { type:'sawtooth', cut:night ? 320 : 420 }); }
+      const arpOn = calm || night ? s % 2 === 0 : true;
+      if(arpOn) syn(ch[[0,1,2,1,2,1,0,2][s % 8]] + (s % 16 < 8 ? 12 : 24), SPS*(calm ? 1.6 : .9), calm ? .012 : night ? .012 : .017, t, { type:'square', cut:night ? 1300 : 2200, fx:true });
+      if(!calm){
+        if(s % 8 === 0) mdrum('k', t);
+        if(!night && s % 8 === 4){ mdrum('s', t); mdrum('s', t + .012); }
+        if(night ? s % 4 === 2 : (speed > 125 || s % 2 === 1)) mdrum('h', t);
+      }
+      const section = Math.floor(k / 128) % 2, leadOn = mode === 'coast' || night || mode === 'menu' || (mode === 'drive' && section === 1);
+      const mi = Math.floor(k / 2) % BAL_MEL.length;
+      if(leadOn && s % 2 === 0 && BAL_MEL[mi]) syn(BAL_MEL[mi], SPS*9, mode === 'menu' ? .028 : night ? .032 : .042, t, { dets:[-4, 4], att:.04, cut:night ? 1700 : 2600, vib:14, fx:true });
+      if(mode === 'coast' ? s % 4 === 0 : (s === 8 && bar % 2)) syn(ch[(s / 4) % 3] + 24, SPS*6, .011, t, { type:'sine', att:.15, fx:true });
+      if(tapeT > 0 && s % 2 === 1) syn(ch[(k >> 1) % 3] + 36, SPS*1.5, .012, t, { type:'triangle', fx:true });
     }
-    function mstep(i, t){
-      if(state === 'coast'){ ballad(t); return; } balStep = 0;
-      const bar = Math.floor(i / 16) % 4, s = i % 16, ch = PROG[bar], drive = state === 'drive';
-      if(s === 0) ch.forEach(m => { mnote(m, SPS * 16, 'sawtooth', .012, t, 1100, -7); mnote(m, SPS * 16, 'sawtooth', .012, t, 1100, 7); });
-      if(s % 2 === 0) mnote(ch[0] - 12, SPS * 1.6, 'triangle', .07, t, 700);
-      mnote(ch[[0,1,2,3,2,1][s % 6]] + 12, SPS * .9, 'square', .016, t, 2200);
-      if(drive){ if(s % 8 === 0) mdrum('k', t); if(s % 8 === 4) mdrum('s', t); if(s % 2 === 1) mdrum('h', t); }
-      const li = i % 64; if(drive && i % 128 >= 64 && MEL[li % 32] && li < 32) mnote(MEL[li % 32], SPS * 3.5, 'triangle', .04, t, 2600);
-      if(tapeT > 0 && s % 4 === 2) mnote(ch[3] + 24, SPS * 2, 'sine', .03, t, 4000);
-    }
+    function mstep(i, t){ ballad(t); }
     function music(){
       if(!ac || MUS.timer) return;
       MUS.gain = ac.createGain(); MUS.gain.gain.value = muted ? 0 : .6; MUS.gain.connect(ac.destination); MUS.next = ac.currentTime + .05;
       MUS.timer = setInterval(() => {
         if(!document.body.contains(cv)){ clearInterval(MUS.timer); MUS.timer = null; try{ MUS.gain.disconnect(); }catch(_){} return; }
         const live = $('#push').classList.contains('open') && !document.hidden;
-        MUS.gain.gain.value = muted || !live ? 0 : state === 'over' ? .25 : state === 'coast' ? .85 : .6;
+        MUS.gain.gain.value = muted || !live ? 0 : state === 'over' ? .5 : .8;
         if(!live){ MUS.next = ac.currentTime + .05; return; }
         while(MUS.next < ac.currentTime + .15){ mstep(MUS.step, MUS.next); MUS.next += SPS; MUS.step++; }
       }, 25);
@@ -2687,7 +2686,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
           ctx.fillStyle = '#d9cfa8'; ctx.fillRect(0, H*.78, W, H); for(let i=0;i<5;i++){ ctx.fillStyle = '#1a1e14'; ctx.fillRect(30 + i*22, H*.78 - 8, 3, 8); ctx.beginPath(); ctx.arc(31.5 + i*22, H*.78 - 9, 2, 0, 6.29); ctx.fill(); }
           stext('YOU MADE IT', W/2, hudY + 30, '#ffffff', 2.5, 'c'); stext('TO THE COAST', W/2, hudY + 46, '#ffe9a0', 1.5, 'c');
           stext('500 MILES. FIVE FRIENDS. ONE TAIL LIGHT.', W/2, hudY + 62, '#ffffff', .75, 'c');
-          if(Math.floor(time*1.5) % 2) stext('NOW PLAYING: THE LAST SONG OF SUMMER (SYNTH)', W/2, H*.84 + 22, '#5a4330', .6, 'c');
+          if(Math.floor(time*1.5) % 2) stext('NOW PLAYING: THE LAST SONG OF SUMMER', W/2, H*.84 + 22, '#5a4330', .6, 'c');
           stext('SCORE ' + Math.floor(score), W/2, H*.84, '#24150c', 1, 'c');
           if(endT > 3 && Math.floor(time*2) % 2) stext('TAP TO DRIVE AGAIN', W/2, H*.84 + 10, '#24150c', 1, 'c');
           ctx.globalAlpha = 1; }
