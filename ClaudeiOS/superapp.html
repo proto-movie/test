@@ -2319,13 +2319,31 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     const BAL_CH = [[57,60,64],[53,57,60],[48,52,55],[55,59,62],[50,53,57],[57,60,64],[53,57,60],[55,59,62]];
     const BAL_MEL = [76,0,0,0,74,0,72,0, 72,0,0,0,69,0,0,0, 67,0,0,0,69,0,72,0, 74,0,0,0,0,0,0,0, 77,0,0,0,76,0,74,0, 72,0,0,0,76,0,0,0, 74,0,72,0,69,0,0,0, 71,0,0,0,0,0,0,0];
     let balStep = 0;
-    function piano(m, d, vol, t){ [['triangle', 1, vol], ['sine', 2, vol*.35]].forEach(([type, mul, v]) => { const o = ac.createOscillator(), g2 = ac.createGain(), f = ac.createBiquadFilter(); o.type = type; o.frequency.value = mtof(m) * mul; f.type = 'lowpass'; f.frequency.value = 2600; g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(v, t + .008); g2.gain.exponentialRampToValueAtTime(v*.35, t + .25); g2.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(f).connect(g2).connect(MUS.gain); o.start(t); o.stop(t + d + .05); }); }
+    /* the coast song, as a dreamy 80s synth piece: pads, bass, an echoing arpeggio, drum machine and a singing lead */
+    function fxBus(){
+      if(MUS.fx) return MUS.fx;
+      const d = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), lp = ac.createBiquadFilter();
+      d.delayTime.value = SPS * 3; fb.gain.value = .38; wet.gain.value = .4; lp.type = 'lowpass'; lp.frequency.value = 2600;
+      d.connect(lp).connect(fb).connect(d); lp.connect(wet).connect(MUS.gain); MUS.fx = d; return d;
+    }
+    function syn(m, d, vol, t, o){
+      o = o || {}; const out = ac.createGain(), f = ac.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.setValueAtTime(o.cut0 || o.cut || 2400, t); if(o.cut1) f.frequency.linearRampToValueAtTime(o.cut1, t + d*.7); f.Q.value = o.q || 1;
+      const att = o.att || .01; out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vol, t + att); out.gain.setValueAtTime(vol, t + Math.max(att, d*.55)); out.gain.exponentialRampToValueAtTime(.0001, t + d);
+      (o.dets || [0]).forEach(det => { const osc = ac.createOscillator(); osc.type = o.type || 'sawtooth'; osc.frequency.value = mtof(m); osc.detune.value = det;
+        if(o.vib){ const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(o.vib, t + .35); l.connect(lg).connect(osc.detune); l.start(t); l.stop(t + d + .05); }
+        osc.connect(f); osc.start(t); osc.stop(t + d + .05); });
+      f.connect(out).connect(MUS.gain); if(o.fx) out.connect(fxBus());
+    }
     function ballad(t){
-      const k = balStep++, bar = Math.floor(k / 16) % BAL_CH.length, s = k % 16, ch = BAL_CH[bar];
-      if(s === 0){ ch.forEach(m => { mnote(m, SPS*17, 'sawtooth', .008, t, 900, -5); mnote(m, SPS*17, 'sawtooth', .008, t, 900, 6); }); piano(ch[0] - 12, SPS*14, .05, t); }
-      if(s % 2 === 0) piano(ch[[0,1,2,1,2,1,0,1][(s/2) % 8]] + 12, SPS*6, .022, t);
-      const mi = Math.floor(k / 2) % BAL_MEL.length; if(s % 2 === 0 && BAL_MEL[mi]) piano(BAL_MEL[mi], SPS*10, .05, t);
-      if(s === 8 && bar % 2) piano(ch[2] + 24, SPS*8, .012, t);
+      const k = balStep++, bar = Math.floor(k / 16) % BAL_CH.length, s = k % 16, ch = BAL_CH[bar], intro = k < 32;
+      if(s === 0) ch.forEach(m => syn(m, SPS*17, .016, t, { dets:[-9, 0, 9], att:.5, cut0:500, cut1:1700, q:2 }));
+      if(s % 4 === 0) syn(ch[0] - 12, SPS*3.2, .07, t, { type:'triangle', cut:900 });
+      if(s % 4 === 2) syn(ch[0] - 24, SPS*1.6, .05, t, { type:'sawtooth', cut:420 });
+      syn(ch[[0,1,2,1,2,1,0,2][s % 8]] + (s % 16 < 8 ? 12 : 24), SPS*.9, intro ? .012 : .017, t, { type:'square', cut:2200, fx:true });
+      if(!intro){ if(s % 8 === 0) mdrum('k', t); if(s % 8 === 4){ mdrum('s', t); mdrum('s', t + .012); } if(s % 2 === 1) mdrum('h', t); }
+      const mi = Math.floor(k / 2) % BAL_MEL.length; if(!intro && s % 2 === 0 && BAL_MEL[mi]) syn(BAL_MEL[mi], SPS*9, .042, t, { dets:[-4, 4], att:.04, cut:2600, vib:14, fx:true });
+      if(s === 8 && bar % 2) syn(ch[2] + 24, SPS*7, .012, t, { type:'sine', att:.2, fx:true });
     }
     function mstep(i, t){
       if(state === 'coast'){ ballad(t); return; } balStep = 0;
@@ -2669,7 +2687,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
           ctx.fillStyle = '#d9cfa8'; ctx.fillRect(0, H*.78, W, H); for(let i=0;i<5;i++){ ctx.fillStyle = '#1a1e14'; ctx.fillRect(30 + i*22, H*.78 - 8, 3, 8); ctx.beginPath(); ctx.arc(31.5 + i*22, H*.78 - 9, 2, 0, 6.29); ctx.fill(); }
           stext('YOU MADE IT', W/2, hudY + 30, '#ffffff', 2.5, 'c'); stext('TO THE COAST', W/2, hudY + 46, '#ffe9a0', 1.5, 'c');
           stext('500 MILES. FIVE FRIENDS. ONE TAIL LIGHT.', W/2, hudY + 62, '#ffffff', .75, 'c');
-          if(Math.floor(time*1.5) % 2) stext('NOW PLAYING: THE LAST SONG OF SUMMER', W/2, H*.84 + 22, '#5a4330', .6, 'c');
+          if(Math.floor(time*1.5) % 2) stext('NOW PLAYING: THE LAST SONG OF SUMMER (SYNTH)', W/2, H*.84 + 22, '#5a4330', .6, 'c');
           stext('SCORE ' + Math.floor(score), W/2, H*.84, '#24150c', 1, 'c');
           if(endT > 3 && Math.floor(time*2) % 2) stext('TAP TO DRIVE AGAIN', W/2, H*.84 + 10, '#24150c', 1, 'c');
           ctx.globalAlpha = 1; }
