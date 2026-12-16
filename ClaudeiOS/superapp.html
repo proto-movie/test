@@ -1577,7 +1577,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     const rows = ['kkkkkkkkk','ksssssssk','ksdddddsk','ksdsssdsk','ksdsdsdsk','ksdsssdsk','ksdddddsk','ksssssssk','kkkkkkkkk','.kwwwwwk.','kwwwwwwwk','kwkwwwkwk','.kwwgwwk.','.kwk.kwk.','.kk...kk.'];
     const pal = { k:'#0b0b10', s:'#c4c8cc', l:'#eef0f2', d:'#3a3f48', w:'#ecebe4', g:'#a9aab0' };
     let r = ''; rows.forEach((row, y) => row.split('').forEach((c, x) => { if(pal[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`; }));
-    r += '<rect x="10" y="-1" width="1" height="18" fill="#8a6a45"/><polygon points="8.5,-1 12.5,-1 10.5,-7" fill="#dfe3e8"/><polygon points="8.5,17 12.5,17 10.5,23" fill="#c4c8cc"/><rect x="11" y="0" width="1" height="2" fill="#c0182b"/>';
+    r += '<rect x="10" y="-1" width="1" height="18" fill="#8a6a45"/><polygon points="9.6,-1 11.4,-1 10.5,-8" fill="#dfe3e8"/><polygon points="9.6,17 11.4,17 10.5,24" fill="#c4c8cc"/><rect x="11" y="0" width="1" height="2" fill="#c0182b"/>';
     return `<svg viewBox="-4 -8 19 32" shape-rendering="crispEdges">${r}</svg>`;
   })();
 
@@ -1936,7 +1936,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       if(gore){ ctx.fillStyle = '#b3152a'; [[3,10],[5,11],[2,12],[6,10],[4,13],[3,11],[5,13],[1,11],[6,12],[4,10],[2,10],[5,12],[3,13],[7,11],[4,12],[6,13]].slice(0, gore*2).forEach(([a, b]) => ctx.fillRect(left ? x + s.w - 1 - a : x + a, y + b, 1, 1)); }
       const fl = Math.hypot(P.fx, P.fy) || 1, ux = P.fx/fl, uy = P.fy/fl;
       const line = (x0, y0, x1, y1, col) => { const n = Math.max(Math.abs(x1-x0), Math.abs(y1-y0)) | 0; ctx.fillStyle = col; for(let i=0;i<=n;i++) ctx.fillRect(Math.round(x0 + (x1-x0)*i/(n||1)), Math.round(y0 + (y1-y0)*i/(n||1)), 1, 1); };
-      const blade = (x0, y0, dx, dy) => { const px = -dy, py = dx; ctx.fillStyle = '#dfe3e8'; ctx.beginPath(); ctx.moveTo(x0 + px*2.6, y0 + py*2.6); ctx.lineTo(x0 + dx*8, y0 + dy*8); ctx.lineTo(x0 - px*2.6, y0 - py*2.6); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#eef0f2'; ctx.fillRect(Math.round(x0 + dx*5), Math.round(y0 + dy*5), 1, 1); };
+      const blade = (x0, y0, dx, dy) => { const px = -dy, py = dx; ctx.fillStyle = '#dfe3e8'; ctx.beginPath(); ctx.moveTo(x0 + px*1.5, y0 + py*1.5); ctx.lineTo(x0 + dx*10, y0 + dy*10); ctx.lineTo(x0 - px*1.5, y0 - py*1.5); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#eef0f2'; ctx.fillRect(Math.round(x0 + dx*5), Math.round(y0 + dy*5), 1, 1); };
       if(P.slashT > 0){
         const k = 1 - P.slashT / .16, ext = Math.sin(k * Math.PI) * 9, bx = P.x, by = P.y - 7;
         const fx = bx + ux*(10 + ext), fy = by + uy*(10 + ext), rx = bx - ux*(9 - ext*.3), ry = by - uy*(9 - ext*.3);
@@ -1947,8 +1947,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       } else {
         const hx = left ? x - 1 : x + s.w, top = y - 3, bot = y + s.h + 1;
         ctx.fillStyle = '#8a6a45'; ctx.fillRect(hx, top, 1, bot - top);
-        const W5 = [5, 3, 3, 1, 1, 1];
-        W5.forEach((w, i) => { ctx.fillStyle = i < 3 ? '#dfe3e8' : '#eef0f2'; ctx.fillRect(hx - (w >> 1), top - 1 - i, w, 1); ctx.fillStyle = '#c4c8cc'; ctx.fillRect(hx - (w >> 1), bot + i, w, 1); });
+        const W5 = [3, 3, 1, 1, 1, 1, 1];
+        W5.forEach((w, i) => { ctx.fillStyle = i < 2 ? '#dfe3e8' : '#eef0f2'; ctx.fillRect(hx - (w >> 1), top - 1 - i, w, 1); ctx.fillStyle = '#c4c8cc'; ctx.fillRect(hx - (w >> 1), bot + i, w, 1); });
         if(gore){ ctx.fillStyle = '#b3152a'; for(let i=0;i<Math.min(5, gore);i++) ctx.fillRect(hx - (W5[i] >> 1) + (i % 2 ? W5[i] - 1 : 0), top - 1 - i, 1, 1); for(let i=0;i<Math.min(4, gore);i++) ctx.fillRect(hx, top + i*2, 1, 1); if(Math.random() < .03) parts.push({ x:hx, y:top, vx:0, vy:10, life:.5, c:'#c0182b', gy:P.y - 1, drip:true }); }
       }
       if(P.frozen > 0){ ctx.fillStyle = '#9ad7ff'; ctx.fillRect(x - 1, y - 3, 1, 1); ctx.fillRect(x + s.w, y - 3, 1, 1); }
@@ -1980,7 +1980,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       ctx.fillStyle = '#0b1a12'; for(let x=0;x<W;x+=1){ const h = 18 + Math.abs(Math.sin(x*.21))*14 + Math.abs(Math.sin(x*.07))*10; ctx.fillRect(x, H*.62 - h, 1, h + H); }
       ctx.fillStyle = '#132a45'; ctx.fillRect(0, H*.62, W, H*.38); ctx.fillStyle = '#1d3b5e'; for(let i=0;i<20;i++) ctx.fillRect(Math.floor(R()*W), Math.floor(H*.62 + R()*H*.38), 4, 1);
       const s = DEATH[Math.floor(time*2) % 2]; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(s.r, W/2 - s.w, H*.62 - s.h*2, s.w*2, s.h*2); ctx.restore();
-      ctx.fillStyle = '#8a6a45'; ctx.fillRect(W/2 + 10, H*.62 - 36, 2, 40); ctx.fillStyle = '#dfe3e8'; ctx.beginPath(); ctx.moveTo(W/2 + 7, H*.62 - 36); ctx.lineTo(W/2 + 15, H*.62 - 36); ctx.lineTo(W/2 + 11, H*.62 - 50); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c4c8cc'; ctx.beginPath(); ctx.moveTo(W/2 + 7, H*.62 + 4); ctx.lineTo(W/2 + 15, H*.62 + 4); ctx.lineTo(W/2 + 11, H*.62 + 16); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c0182b'; ctx.fillRect(W/2 + 12, H*.62 - 35, 1, 3);
+      ctx.fillStyle = '#8a6a45'; ctx.fillRect(W/2 + 10, H*.62 - 36, 2, 40); ctx.fillStyle = '#dfe3e8'; ctx.beginPath(); ctx.moveTo(W/2 + 9, H*.62 - 36); ctx.lineTo(W/2 + 13, H*.62 - 36); ctx.lineTo(W/2 + 11, H*.62 - 52); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c4c8cc'; ctx.beginPath(); ctx.moveTo(W/2 + 9, H*.62 + 4); ctx.lineTo(W/2 + 13, H*.62 + 4); ctx.lineTo(W/2 + 11, H*.62 + 18); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c0182b'; ctx.fillRect(W/2 + 12, H*.62 - 35, 1, 3);
       shadowText('CAMP MIASMA', W/2, 22, '#e9e4cf', 1, 'c');
       shadowText('LITTLE', W/2, 34, '#c0182b', 3, 'c'); shadowText('DEATH', W/2, 54, '#c0182b', 3, 'c');
       shadowText('AN ARCADE SLASHER', W/2, 76, '#9a95a8', 1, 'c');
