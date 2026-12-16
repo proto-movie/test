@@ -1718,10 +1718,10 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       ctx.fillStyle = Math.sin(time*2 + c.x) > -.7 ? '#f4c95d' : '#c99a3a'; ctx.fillRect(c.x + 13, c.y + 5, 6, 4); ctx.fillStyle = '#4b2f1d'; ctx.fillRect(c.x + 16, c.y + 5, 1, 4);
     }
     /* ---- state ---- */
-    let state = 'menu', time = 0, night = 0, nd = null, stateT = 0, score = 0, combo = 0, lastKill = -9, shake = 0;
+    let state = 'menu', time = 0, night = 0, nd = null, stateT = 0, score = 0, combo = 0, lastKill = -9, shake = 0, flashT = 0, gushes = [];
     let P, foes, shots, parts, pops;
     const keys = {}, stick = { on:false, x:0, y:0, id:null, ox:0, oy:0 };
-    function reset(){ buildCamp(); score = 0; night = 0; P = { x:W/2, y:fire.y + 22, fx:1, fy:0, hp:3, inv:0, cd:0, slashT:0, frozen:0, step:0 }; startNight(); }
+    function reset(){ buildCamp(); gushes = []; score = 0; night = 0; P = { x:W/2, y:fire.y + 22, fx:1, fy:0, hp:3, inv:0, cd:0, slashT:0, frozen:0, step:0 }; startNight(); }
     function startNight(){
       nd = nightDef(night); foes = []; shots = []; parts = []; pops = []; combo = 0;
       Object.entries(nd.r).forEach(([t, n]) => { for(let i=0;i<n;i++) foes.push(spawn(t)); });
@@ -1738,10 +1738,17 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       if(dy && free(e.x, e.y + dy)) e.y += dy; else if(dy) e.blocked = true;
     }
     function pop(x, y, s, c, life){ pops.push({ x, y, s, c, life:life || 1.1, t:0 }); }
-    function splat(x, y, n){
-      for(let i=0;i<n;i++){ const a = Math.random()*6.28, v = 20 + Math.random()*60; parts.push({ x, y:y - 6, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 30, life:.5 + Math.random()*.5, c:Math.random() < .7 ? '#c0182b' : '#7a0d17' }); }
-      const g = ground.getContext('2d');
-      for(let i=0;i<n;i++){ g.fillStyle = Math.random() < .5 ? '#6e0f18' : '#8f1420'; g.fillRect(Math.round(x + (Math.random()-.5)*10), Math.round(y - 1 + (Math.random()-.5)*5), 1 + Math.floor(Math.random()*2), 1); }
+    const BLOODS = ['#c0182b','#a3121f','#7a0d17','#d81e34'];
+    function stain(x, y, w){ const g = ground.getContext('2d'); g.fillStyle = Math.random() < .5 ? '#6e0f18' : '#8f1420'; g.fillRect(Math.round(x), Math.round(y), w || 1, 1); }
+    function splat(x, y, n, big){
+      for(let i=0;i<n*2;i++){ const a = Math.random()*6.28, v = 25 + Math.random()*(big ? 110 : 60); parts.push({ x:x + (Math.random()-.5)*3, y:y - 6, vx:Math.cos(a)*v, vy:Math.sin(a)*v*.7 - 40 - Math.random()*50, life:.45 + Math.random()*.6, c:BLOODS[Math.floor(Math.random()*4)], gy:y + (Math.random()-.5)*8, drip:true }); }
+      if(big){
+        const rx = 5 + n/5, ry = rx*.55;
+        for(let i=0;i<n*6;i++){ const a = Math.random()*6.28, r = Math.sqrt(Math.random()); stain(x + Math.cos(a)*rx*r, y - 1 + Math.sin(a)*ry*r, 2); }
+        for(let k=0;k<3;k++){ const a = Math.random()*6.28; for(let d=rx;d<rx + 6 + Math.random()*10;d+=1.5) if(Math.random() < .7) stain(x + Math.cos(a)*d, y - 1 + Math.sin(a)*d*.55); }
+        gushes.push({ x, y, t:.55 });
+        flashT = .14;
+      } else for(let i=0;i<n*2;i++) stain(x + (Math.random()-.5)*8, y - 1 + (Math.random()-.5)*4);
     }
     function hurtPlayer(src){
       if(P.inv > 0 || state !== 'play') return;
@@ -1762,10 +1769,10 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         let da = Math.abs(Math.atan2(dy, dx) - fa); if(da > Math.PI) da = 2*Math.PI - da;
         if(d > 7 && da > (d > 15 ? .6 : 1)) return;
         f.hp--; f.flash = .12; f.kx = dx/(d||1)*90; f.ky = dy/(d||1)*90; f.scared = 3;
-        if(f.hp > 0){ SFX.hit(); splat(f.x, f.y, 3); if(f.T.lead) pop(f.x, f.y - 16, f.t === 'billy' ? ['NOT TODAY','NICE TRY','HA!'][f.hp % 3] : ['NOTES!','RESHOOT','HEY!'][f.hp % 3], '#fff', .7); return; }
+        if(f.hp > 0){ SFX.hit(); splat(f.x, f.y, 6); f.bleed = 5; if(f.T.lead) pop(f.x, f.y - 16, f.t === 'billy' ? ['NOT TODAY','NICE TRY','HA!'][f.hp % 3] : ['NOTES!','RESHOOT','HEY!'][f.hp % 3], '#fff', .7); return; }
         if(f.T.lead){ f.fleeing = true; f.hp = 0; SFX.dawn(); score += f.T.pts; pop(W/2, H/2 - 20, f.t === 'billy' ? 'THE LAST GIRL SURVIVES' : 'KRIS FLEES THE SET', '#f4c95d', 2.2); pop(f.x, f.y - 16, '+'+f.T.pts, '#fff'); return; }
         combo = time - lastKill < 2.2 ? combo + 1 : 1; lastKill = time;
-        const pts = f.T.pts * combo; score += pts; f.gone = true; SFX.kill(); splat(f.x, f.y, 16); shake = .12;
+        const pts = f.T.pts * combo; score += pts; f.gone = true; SFX.kill(); splat(f.x, f.y, 22, true); shake = .16; P.gore = Math.min(8, (P.gore || 0) + 1);
         pop(f.x, f.y - 16, f.T.name + ' +' + pts, combo > 1 ? '#f4c95d' : '#fff');
         if(combo > 1) pop(P.x, P.y - 22, combo + 'x COMBO', '#f4c95d', .9);
       });
@@ -1773,7 +1780,9 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     /* ---- update ---- */
     function update(dt){
       time += dt; stateT += dt; shake = Math.max(0, shake - dt);
-      parts.forEach(p => { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 160*dt; p.life -= dt; }); parts = parts.filter(p => p.life > 0);
+      parts.forEach(p => { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 160*dt; p.life -= dt; if(p.drip && (p.life <= 0 || (p.vy > 0 && p.y >= p.gy))){ if(ground) stain(p.x, Math.min(p.y, p.gy)); p.life = 0; } }); parts = parts.filter(p => p.life > 0);
+      flashT = Math.max(0, flashT - dt);
+      gushes.forEach(g => { g.t -= dt; for(let i=0;i<3;i++) parts.push({ x:g.x + (Math.random()-.5)*2, y:g.y - 4, vx:(Math.random()-.5)*40, vy:-50 - Math.random()*45, life:.6, c:BLOODS[Math.floor(Math.random()*4)], gy:g.y + (Math.random()-.5)*6, drip:true }); }); gushes = gushes.filter(g => g.t > 0);
       pops.forEach(p => { p.t += dt; p.y -= 10*dt; }); pops = pops.filter(p => p.t < p.life);
       if(state === 'intro' && stateT > 2.2){ state = 'play'; stateT = 0; }
       if(state === 'clear' && stateT > 2.6){ night++; startNight(); }
@@ -1786,6 +1795,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       foes.forEach(f => {
         if(f.gone) return;
         f.flash = Math.max(0, f.flash - dt); f.scared = Math.max(0, f.scared - dt); f.cd -= dt;
+        if(f.bleed > 0){ f.bleed -= dt; if(Math.random() < dt*16) stain(f.x + (Math.random()-.5)*3, f.y - 1); }
         if(f.kx || f.ky){ move(f, f.kx*dt, f.ky*dt); f.kx *= .8; f.ky *= .8; if(Math.abs(f.kx) + Math.abs(f.ky) < 2) f.kx = f.ky = 0; }
         const dx = P.x - f.x, dy = P.y - f.y, d = Math.hypot(dx, dy) || 1;
         let vx = 0, vy = 0, sp = f.sp;
@@ -1838,6 +1848,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 1, Math.round(P.y) - 1, s.w - 2, 2);
       if(P.inv > 0 && Math.floor(time*20) % 2) return;
       ctx.drawImage(left ? s.l : s.r, x, y);
+      const gore = P.gore || 0;
+      if(gore){ ctx.fillStyle = '#b3152a'; [[3,10],[5,11],[2,12],[6,10],[4,13],[3,11],[5,13],[1,11],[6,12],[4,10],[2,10],[5,12],[3,13],[7,11],[4,12],[6,13]].slice(0, gore*2).forEach(([a, b]) => ctx.fillRect(left ? x + s.w - 1 - a : x + a, y + b, 1, 1)); }
       const fl = Math.hypot(P.fx, P.fy) || 1, ux = P.fx/fl, uy = P.fy/fl;
       const line = (x0, y0, x1, y1, col) => { const n = Math.max(Math.abs(x1-x0), Math.abs(y1-y0)) | 0; ctx.fillStyle = col; for(let i=0;i<=n;i++) ctx.fillRect(Math.round(x0 + (x1-x0)*i/(n||1)), Math.round(y0 + (y1-y0)*i/(n||1)), 1, 1); };
       if(P.slashT > 0){
@@ -1845,12 +1857,13 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         const tx = bx + ux*(12 + ext), ty = by + uy*(12 + ext);
         line(bx - ux*7, by - uy*7, tx, ty, '#8a6a45');
         ctx.fillStyle = '#dfe3e8'; ctx.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 3, 3); ctx.fillStyle = '#eef0f2'; ctx.fillRect(Math.round(tx + ux*2), Math.round(ty + uy*2), 1, 1);
-        ctx.fillStyle = '#c0182b'; ctx.fillRect(Math.round(tx - ux*3), Math.round(ty - uy*3), 1, 1);
+        ctx.fillStyle = '#c0182b'; for(let i=0;i<=Math.min(4, gore);i++) ctx.fillRect(Math.round(tx - ux*(1 + i)), Math.round(ty - uy*(1 + i)), 1, 1); if(gore) ctx.fillRect(Math.round(tx), Math.round(ty), 1, 1);
         if(ext > 5){ ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(Math.round(tx + ux*4 - uy*2), Math.round(ty + uy*4 + ux*2), 1, 1); ctx.fillRect(Math.round(tx + ux*4 + uy*2), Math.round(ty + uy*4 - ux*2), 1, 1); }
       } else {
         const hx = left ? x - 1 : x + s.w;
         ctx.fillStyle = '#8a6a45'; ctx.fillRect(hx, y - 5, 1, s.h + 3);
         ctx.fillStyle = '#dfe3e8'; ctx.fillRect(hx - 1, y - 8, 3, 3); ctx.fillStyle = '#eef0f2'; ctx.fillRect(hx, y - 10, 1, 2);
+        if(gore){ ctx.fillStyle = '#b3152a'; ctx.fillRect(hx - 1, y - 7, 3, Math.min(2, gore)); for(let i=0;i<Math.min(5, gore);i++) ctx.fillRect(hx, y - 5 + i*2, 1, 1); if(Math.random() < .03) parts.push({ x:hx, y:y - 5, vx:0, vy:10, life:.5, c:'#c0182b', gy:P.y - 1, drip:true }); }
         ctx.fillStyle = '#c0182b'; ctx.fillRect(hx + (left ? -1 : 1), y - 5, 1, 2);
       }
       if(P.frozen > 0){ ctx.fillStyle = '#9ad7ff'; ctx.fillRect(x - 1, y - 3, 1, 1); ctx.fillRect(x + s.w, y - 3, 1, 1); }
@@ -1901,6 +1914,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       shots.forEach(s => { ctx.fillStyle = s.c; ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 1, 3, 2); ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(s.x) - 2, Math.round(s.y) - 1, 1, 1); ctx.fillRect(Math.round(s.x) + 2, Math.round(s.y), 1, 1); });
       parts.forEach(p => { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); });
       drawLight();
+      if(flashT > 0){ ctx.fillStyle = `rgba(192,24,43,${flashT*1.6})`; ctx.fillRect(-4, -4, W + 8, H + 8); }
       ctx.restore();
       pops.forEach(p => { if(p.t < p.life - .15 || Math.floor(time*20) % 2) shadowText(p.s, p.x, Math.round(p.y), p.c, 1, 'c'); });
       ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(0, 0, W, 9);
