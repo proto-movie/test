@@ -296,6 +296,7 @@
   #vWatch{ background:#000; padding-bottom:0; scroll-snap-type:y mandatory; overscroll-behavior:contain; }
   .wv{ position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; background:#000; color:#fff; }
   .wv video, .wv .poster{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .wv.s7 video, .wv.s7 .poster{ object-fit:contain; object-position:50% 28%; }
   .wv .shade{ position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%); }
   .wv .info{ position:absolute; left:16px; right:76px; bottom:calc(var(--tabbar-h) + var(--safe-b) + 30px); }
   .wv .info .k{ font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; color:rgba(255,255,255,.75); }
@@ -3254,10 +3255,35 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   };
   let wMuted = store.get('watchMuted', false), wAutoMuted = false, wCur = -1, wObs = null;
   let wLikes = new Set(store.get('watchLikes', []));
-  const wItems = () => WATCH.map(w => ({ ...w, f:critFilm(w.id) })).filter(w => w.f);
+  // 7 Perfect Seconds (MUBI Presents): short square countdown pieces, mixed in among the trailers
+  const SEVENS = [
+    { id:'7s:2001', t:'2001: A Space Odyssey', y:1968, slug:'2001-a-space-odyssey' },
+    { id:'7s:casablanca', t:'Casablanca', y:1942, slug:'casablanca' },
+    { id:'7s:steamboat', t:'Steamboat Bill, Jr.', y:1928, slug:'steamboat-bill-jr' }
+  ].map(x => ({ ...x, seven:true, u:'7s/web/' + x.slug + '.mp4', st:'7s/web/' + x.slug + '.jpg' }));
+  const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // Trailers in a fresh random order each visit, with each 7s dropped into its own random gap (never first, never two together)
+  const wItems = () => {
+    const tr = shuffle(WATCH.map(w => ({ ...w, f:critFilm(w.id) })).filter(w => w.f));
+    const gaps = shuffle(tr.map((_, i) => i + 1).slice(0, -1)).slice(0, SEVENS.length).sort((a, b) => b - a);
+    shuffle(SEVENS).forEach((x, k) => tr.splice(gaps[k], 0, x));
+    return tr;
+  };
+  const wKey = x => /^\d+$/.test(x) ? +x : x;
   function renderWatch(){
     const list = wItems();
-    $('#vWatch').innerHTML = `<div class="w-top"><b>Trailers</b><button id="wMute" aria-label="Sound">${wMuted ? WICON.muted : WICON.sound}</button></div>` + list.map((w, i) => `
+    $('#vWatch').innerHTML = `<div class="w-top"><b>Trailers</b><button id="wMute" aria-label="Sound">${wMuted ? WICON.muted : WICON.sound}</button></div>` + list.map((w, i) => w.seven ? `
+      <section class="wv s7" data-i="${i}" data-id="${esc(w.id)}">
+        <img class="poster" src="${esc(w.st)}" alt="">
+        <video playsinline muted loop preload="none" data-src="${esc(w.u)}" poster="${esc(w.st)}"></video>
+        <div class="shade"></div><div class="paused">${WICON.play}</div>
+        <div class="info"><div class="k">7 PERFECT SECONDS</div><h2>${esc(w.t)}</h2><div class="m">${w.y}</div></div>
+        <div class="rail2">
+          <button class="lk ${wLikes.has(w.id) ? 'on' : ''}" data-lk="${esc(w.id)}"><span class="ic">${WICON.heart}</span>Like</button>
+          <button data-share="${esc(w.id)}"><span class="ic">${WICON.share}</span>Share</button>
+        </div>
+        <div class="bar"><i></i></div>
+      </section>` : `
       <section class="wv" data-i="${i}" data-id="${w.id}">
         <img class="poster" src="${esc(w.f.st)}" alt="">
         <video playsinline muted loop preload="none" data-src="${esc(w.u)}" poster="${esc(w.f.st)}"></video>
@@ -3275,8 +3301,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     $('#wMute').onclick = e => { e.stopPropagation(); setMuted(!wMuted); };
     v.onclick = e => {
       const wl = e.target.closest('[data-wl]'); if(wl){ e.stopPropagation(); const id = +wl.dataset.wl; const on = toggleWatch(id); wl.classList.toggle('on', on); wl.querySelector('.ic').innerHTML = on ? WICON.check : WICON.plus; renderMenu(); return; }
-      const lk = e.target.closest('[data-lk]'); if(lk){ e.stopPropagation(); const id = +lk.dataset.lk; wLikes.has(id) ? wLikes.delete(id) : wLikes.add(id); store.set('watchLikes', [...wLikes]); lk.classList.toggle('on', wLikes.has(id)); return; }
-      const sh = e.target.closest('[data-share]'); if(sh){ e.stopPropagation(); const f = critFilm(+sh.dataset.share); if(navigator.share) navigator.share({ title:f.t, text:f.t + ' on MUBI' }).catch(() => {}); else toast('Sharing is mocked in this concept'); return; }
+      const lk = e.target.closest('[data-lk]'); if(lk){ e.stopPropagation(); const id = wKey(lk.dataset.lk); wLikes.has(id) ? wLikes.delete(id) : wLikes.add(id); store.set('watchLikes', [...wLikes]); lk.classList.toggle('on', wLikes.has(id)); return; }
+      const sh = e.target.closest('[data-share]'); if(sh){ e.stopPropagation(); const sid = wKey(sh.dataset.share), f = typeof sid === 'number' ? critFilm(sid) : SEVENS.find(x => x.id === sid); if(navigator.share) navigator.share({ title:f.t, text:f.t + ' on MUBI' }).catch(() => {}); else toast('Sharing is mocked in this concept'); return; }
       if(e.target.closest('button')) return;
       const sec = e.target.closest('.wv'); if(!sec) return;
       if(wAutoMuted){ setMuted(false, true); return; }   // first tap after a forced-muted start turns sound on
