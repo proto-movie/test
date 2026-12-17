@@ -3280,7 +3280,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     $('#vWatch').innerHTML = `<div class="w-top"><span></span><button id="wMute" aria-label="Sound">${wMuted ? WICON.muted : WICON.sound}</button></div>` + list.map((w, i) => w.seven ? `
       <section class="wv s7" data-i="${i}" data-id="${esc(w.id)}">
         <img class="poster" src="${esc(w.st)}" alt="">
-        <video playsinline muted loop preload="none" data-src="${esc(w.u)}" poster="${esc(w.st)}"></video>
+        <video playsinline muted preload="none" data-src="${esc(w.u)}" poster="${esc(w.st)}"></video>
         <div class="shade"></div><div class="paused">${WICON.play}</div>
         <div class="info"><h2 class="s7t">${esc(w.t)}</h2></div>
         <div class="rail2">
@@ -3291,7 +3291,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       </section>` : `
       <section class="wv" data-i="${i}" data-id="${w.id}">
         <img class="poster" src="${esc(w.f.st)}" alt="">
-        <video playsinline muted loop preload="none" data-src="${esc(w.u)}" poster="${esc(w.f.st)}"></video>
+        <video playsinline muted preload="none" data-src="${esc(w.u)}" poster="${esc(w.f.st)}"></video>
         <div class="shade"></div><div class="paused">${WICON.play}</div>
         <div class="info"><div class="k">TRAILER</div>${w.tt ? `<h2 class="tt"><img src="${esc(sz(w.tt, 600))}" alt="${esc(w.f.t)}"></h2>` : `<h2>${esc(w.f.t)}</h2>`}<div class="m">${esc(critMeta(w.f))}</div>
           <div class="wbtns"><button class="pri" data-mock="Playback is mocked in this concept">${ICON.play}Watch</button><button class="sec2" data-film="${w.id}">About</button></div></div>
@@ -3319,6 +3319,11 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       wObs.observe(sec);
       const vid = sec.querySelector('video'), bar = sec.querySelector('.bar i');
       vid.addEventListener('timeupdate', () => { if(vid.duration) bar.style.width = (vid.currentTime / vid.duration * 100) + '%'; });
+      vid.addEventListener('ended', () => {   // when a video finishes, slide up to the next (back to the first after the last)
+        if(+sec.dataset.i !== wCur) return;
+        const next = $(`#vWatch .wv[data-i="${wCur + 1}"]`) || $('#vWatch .wv[data-i="0"]');
+        $('#vWatch').scrollTo({ top:next.offsetTop, behavior:'smooth' });
+      });
       vid.addEventListener('playing', () => { if(sec.classList.contains('s7')) sec.querySelector('.poster').style.opacity = 0; });   // trailers keep the blurred still as their backdrop
     });
   }
