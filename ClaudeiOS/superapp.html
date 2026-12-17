@@ -297,8 +297,9 @@
   .wv{ position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; background:#000; color:#fff; }
   .wv video, .wv .poster{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   /* Trailers: shorter than the screen so more of the widescreen frame shows, over a blurred still of the film */
-  .wv:not(.s7) video{ top:11%; height:66%; }
-  .wv:not(.s7) .poster{ filter:blur(26px) brightness(.5); transform:scale(1.2); }
+  .wv:not(.s7) video{ inset:auto; left:0; top:calc(var(--safe-t) + 56px); width:100%; height:calc(100% - var(--safe-t) - 56px - var(--tabbar-h) - var(--safe-b) - 250px); object-fit:contain; background:transparent; }
+  .wv .info h2.s7t{ margin:0; font-size:15px; }
+  .wv:not(.s7) .poster{ filter:blur(26px) brightness(.3) saturate(1.4); transform:scale(1.2); }
   /* Square 7s sit in the space between the top bar and the title/buttons, shrinking on short screens so they never run under the tab bar */
   .wv.s7 video, .wv.s7 .poster{ inset:auto; left:16px; top:calc(var(--safe-t) + 56px); width:calc(100% - 32px); height:calc(100% - var(--safe-t) - 56px - var(--tabbar-h) - var(--safe-b) - 176px); object-fit:contain; object-position:center; }
   .wv .shade{ position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%); }
@@ -3276,12 +3277,12 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   const wKey = x => /^\d+$/.test(x) ? +x : x;
   function renderWatch(){
     const list = wItems();
-    $('#vWatch').innerHTML = `<div class="w-top"><b>Trailers</b><button id="wMute" aria-label="Sound">${wMuted ? WICON.muted : WICON.sound}</button></div>` + list.map((w, i) => w.seven ? `
+    $('#vWatch').innerHTML = `<div class="w-top"><span></span><button id="wMute" aria-label="Sound">${wMuted ? WICON.muted : WICON.sound}</button></div>` + list.map((w, i) => w.seven ? `
       <section class="wv s7" data-i="${i}" data-id="${esc(w.id)}">
         <img class="poster" src="${esc(w.st)}" alt="">
         <video playsinline muted loop preload="none" data-src="${esc(w.u)}" poster="${esc(w.st)}"></video>
         <div class="shade"></div><div class="paused">${WICON.play}</div>
-        <div class="info"><div class="k">7 PERFECT SECONDS</div><h2>${esc(w.t)}</h2><div class="m">${w.y}</div></div>
+        <div class="info"><h2 class="s7t">${esc(w.t)}</h2></div>
         <div class="rail2">
           <button class="lk ${wLikes.has(w.id) ? 'on' : ''}" data-lk="${esc(w.id)}"><span class="ic">${WICON.heart}</span>Like</button>
           <button data-share="${esc(w.id)}"><span class="ic">${WICON.share}</span>Share</button>
@@ -3293,7 +3294,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         <video playsinline muted loop preload="none" data-src="${esc(w.u)}" poster="${esc(w.f.st)}"></video>
         <div class="shade"></div><div class="paused">${WICON.play}</div>
         <div class="info"><div class="k">TRAILER</div>${w.tt ? `<h2 class="tt"><img src="${esc(sz(w.tt, 600))}" alt="${esc(w.f.t)}"></h2>` : `<h2>${esc(w.f.t)}</h2>`}<div class="m">${esc(critMeta(w.f))}</div>
-          <div class="wbtns"><button class="pri" data-mock="Playback is mocked in this concept">${ICON.play}Watch film</button><button class="sec2" data-film="${w.id}">About</button></div></div>
+          <div class="wbtns"><button class="pri" data-mock="Playback is mocked in this concept">${ICON.play}Watch</button><button class="sec2" data-film="${w.id}">About</button></div></div>
         <div class="rail2">
           <button class="wl ${watch.has(w.id) ? 'on' : ''}" data-wl="${w.id}"><span class="ic">${watch.has(w.id) ? WICON.check : WICON.plus}</span>Watchlist</button>
           <button class="lk ${wLikes.has(w.id) ? 'on' : ''}" data-lk="${w.id}"><span class="ic">${WICON.heart}</span>Like</button>
