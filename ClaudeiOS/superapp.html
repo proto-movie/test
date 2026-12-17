@@ -418,6 +418,24 @@
   .pctl .pp svg{ width:26px; height:26px; }
   .pfoot{ display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:20px; }
   .speed{ font-family:var(--mono); font-size:13px; padding:6px 12px; border:1px solid var(--seam-2); border-radius:14px; }
+  .narr{ display:flex; gap:10px; align-items:stretch; margin:16px 0 4px; }
+  .narr-play{ flex:1; display:flex; align-items:center; gap:12px; padding:10px 14px 10px 10px; border-radius:14px; background:var(--row); text-align:left; min-width:0; }
+  .narr-play .pi{ width:38px; height:38px; border-radius:50%; background:var(--lime); color:#12141c; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .narr-play .pi svg{ width:14px; height:14px; }
+  .narr-play .pi .spin{ border-color:rgba(18,20,28,.25); border-top-color:#12141c; }
+  .narr-play b{ display:block; font-weight:500; font-size:15px; }
+  .narr-play small{ display:block; font-size:12.5px; color:var(--dim); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .narr-voice{ flex-shrink:0; display:flex; align-items:center; gap:6px; padding:0 14px; border-radius:14px; background:var(--row); font-size:13.5px; }
+  .narr-voice svg{ width:11px; height:11px; }
+  .vsheet{ padding:12px 20px 4px; }
+  .vsheet .grab2{ display:block; width:38px; height:5px; border-radius:3px; background:var(--seam-2); margin:0 auto 16px; }
+  .vrow{ display:flex; align-items:center; gap:12px; width:100%; padding:12px 0; border-top:1px solid var(--seam); text-align:left; }
+  .vrow:first-child{ border-top:0; }
+  .vrow .av{ width:42px; height:42px; border-radius:50%; background:var(--row); display:flex; align-items:center; justify-content:center; font-weight:500; font-size:16px; flex-shrink:0; }
+  .vrow.on .av{ background:var(--lime); color:#12141c; }
+  .vrow .tx{ flex:1; min-width:0; } .vrow .tx b{ display:block; font-weight:500; font-size:15px; } .vrow .tx small{ font-size:12.5px; color:var(--dim); }
+  .vrow .tick{ width:18px; height:18px; color:var(--text); opacity:0; } .vrow.on .tick{ opacity:1; }
+  .vlist{ margin-top:12px; }
   .pfoot a{ font-size:13px; color:var(--dim); text-decoration:underline; text-underline-offset:3px; }
 
   /* Film sheet */
@@ -765,7 +783,7 @@
       <button class="skip" id="pFwd" aria-label="Forward 30 seconds"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9.5A10 10 0 1 0 26 16"/><path d="M24 4v5.5h-5.5"/><text x="16" y="20" fill="currentColor" stroke="none" font-size="8.5" font-family="Helvetica" text-anchor="middle">30</text></svg></button>
     </div>
     <p class="pdesc" id="pDesc"></p>
-    <div class="pfoot"><button class="speed" id="pSpeed">1×</button></div>
+    <div class="pfoot"><button class="speed" id="pVoice" hidden></button><button class="speed" id="pSpeed" style="margin-left:auto">1×</button></div>
   </div>
 
   <div class="scrim" id="scrim"></div>
@@ -1072,6 +1090,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         <h1>${esc(a.t)}</h1>
         <p class="standfirst">${esc(a.s)}</p>
         <div class="art-meta"><div><div class="who">${esc(a.a)}</div><div class="when">${fmtDate(a.dt)} · ${Math.max(2, Math.round(words / 230))} min read</div></div></div>
+        ${NARR_DUR[a.id] ? narrHTML(a) : ''}
         <div class="art-text" id="artText">${a.body}</div>
         ${a.tags.length ? `<div class="tags">${a.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
       </div>
@@ -1081,6 +1100,11 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     `, a.t, `<button class="round" id="artSave" aria-label="Save">${isSaved()?ICON.bookmarkOn:ICON.bookmark}</button>`);
     // The app stands alone: MUBI links open in the app; links to other sites become plain text.
     $$('#artText a').forEach(l => { const h = l.getAttribute('href') || ''; if(!h.startsWith('#') && (!/mubi\.com\/(?:[a-z]{2}\/(?:[a-z]{2}\/)?)?(films|series|cast|notebook\/posts)\//.test(h) || /notebook\/posts\/(author|tag)\//.test(h))) l.replaceWith(...l.childNodes); });
+    if(NARR_DUR[id]){
+      $('#narrPlay').onclick = () => store.get('narrVoice', null) == null && !(player.ep && player.ep.id === 'nb:'+id) ? openVoiceSheet(a, true) : playNarr(a, player.ep && player.ep.id === 'nb:'+id ? player.ep.voice : narrVoice());
+      $('#narrVoice').onclick = () => openVoiceSheet(a);
+      syncNarr();
+    }
     $('#artSave').onclick = e => {
       if(isSaved()){ saved.delete(id); delete savedMeta[id]; } else { saved.add(id); const { body, ...meta } = a; savedMeta[id] = meta; }
       store.set('saved', [...saved]); store.set('savedMeta', savedMeta);
@@ -1170,24 +1194,67 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       <div class="gwrap"><iframe class="mix-frame" src="${esc(e.embed)}" allow="autoplay" loading="lazy" title="${esc(e.t)}"></iframe></div>`, e.t);
   }
 
+  /* Notebook narration: AI voices made with Kokoro (open source, Apache 2.0) and bundled as audio files.
+     NARR_DUR lists the narrated articles and each voice's length in seconds. */
+  const NARR_V = [ {k:'george', n:'George'}, {k:'lewis', n:'Lewis'}, {k:'daniel', n:'Daniel'}, {k:'fable', n:'Fable'} ];
+  const NARR_DUR = /*NARR_DUR*/{"11388":{"daniel":568,"fable":575,"george":673,"lewis":693},"11422":{"daniel":464,"fable":469,"george":548,"lewis":556},"11441":{"daniel":485,"fable":492,"george":571,"lewis":586}};
+  const narrName = k => (NARR_V.find(v => v.k === k) || NARR_V[0]).n;
+  const narrVoice = () => store.get('narrVoice', 'george');
+  const narrItem = (a, v) => ({ id:'nb:'+a.id, au:'narration/'+a.id+'-'+v+'.m4a', img:a.img, t:a.t, s:a.s, dt:a.dt, by:'Read by '+narrName(v)+' · Notebook', sec:NARR_DUR[a.id][v], voice:v, art:a });
+  const narrMins = (a, v) => Math.max(1, Math.round(NARR_DUR[a.id][v] / 60));
+  function narrHTML(a){
+    const v = narrVoice();
+    return `<div class="narr" data-aid="${a.id}"><button class="narr-play" id="narrPlay"><span class="pi">${ICON.play}</span><span style="min-width:0"><b>Listen</b><small id="narrSub">${narrMins(a, v)} min · read by ${narrName(v)}</small></span></button>
+      <button class="narr-voice" id="narrVoice" aria-label="Choose a voice">${narrName(v)}<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5l3 3 3-3"/></svg></button></div>`;
+  }
+  function playNarr(a, v){ store.set('narrVoice', v); playEp(null, narrItem(a, v)); syncNarr(); }
+  function syncNarr(){
+    const box = $('.narr'); if(!box) return;
+    const aid = box.dataset.aid, me = player.ep && player.ep.id === 'nb:'+aid, v = me ? player.ep.voice : narrVoice();
+    $('#narrPlay .pi').innerHTML = me && player.loading ? SPIN : me && player.playing ? ICON.pause : ICON.play;
+    const a = { id:aid };
+    $('#narrSub').textContent = (me ? (player.playing ? 'Playing' : 'Paused') + ' · ' + mmss(plen() - (audio.currentTime || 0)) + ' left' : narrMins(a, v) + ' min') + ' · read by ' + narrName(v);
+    $('#narrVoice').firstChild.textContent = narrName(v);
+  }
+  function openVoiceSheet(a, first){
+    const paint = () => {
+      const cur = player.ep && player.ep.id === 'nb:'+a.id ? player.ep.voice : (first ? null : narrVoice());
+      $('#sheet').innerHTML = `<div class="vsheet"><span class="grab2"></span>
+        <h2>${first ? 'Choose a narrator' : 'Narrator'}</h2>
+        <div class="m">AI voices, British English. Tap a voice to hear it; switching keeps your place.</div>
+        <div class="vlist">${NARR_V.map(v => `<button class="vrow ${v.k === cur ? 'on' : ''}" data-v="${v.k}"><span class="av">${v.n[0]}</span><span class="tx"><b>${v.n}</b><small>${narrMins(a, v.k)} min listen</small></span>
+          <svg class="tick" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button>`).join('')}</div>
+        <div class="acts"><button class="btn btn-ghost" id="vDone" style="flex:1;justify-content:center">Done</button></div></div>`;
+      $$('#sheet .vrow').forEach(b => b.onclick = () => { playNarr(a, b.dataset.v); paint(); });
+      $('#vDone').onclick = closeSheet;
+    };
+    paint(); $('#sheet').scrollTop = 0;
+    $('#sheet').classList.add('open'); $('#scrim').classList.add('open');
+  }
+
   /* player: a real <audio> element, with lock-screen controls through the Media Session API */
   const audio = new Audio(); audio.preload = 'none';
   const player = { ep:null, playing:false, loading:false, speed:1 };
   const SPIN = '<span class="spin spin-sm"></span>';
   const mmss = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s/3600), m = Math.floor(s/60)%60, x = s%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
   const plen = () => isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (player.ep ? player.ep.sec : 0);
-  function playEp(id){
-    const e = EPS.find(x => x.id === id); if(!e) return;
+  // Who made it: the show for a podcast episode, the narrator for a Notebook article.
+  const epBy = e => e.by || SHOWS[e.show].name;
+  function playEp(id, item){
+    const e = item || EPS.find(x => x.id === id); if(!e) return;
     if(e.embed){ openMix(e); return; }
-    if(player.ep && player.ep.id === id){ audio.paused ? audio.play() : audio.pause(); return; }
+    if(player.ep && player.ep.id === e.id && player.ep.au === e.au){ audio.paused ? audio.play() : audio.pause(); return; }
+    // Same article in another voice: carry on from the same point in the text.
+    const ratio = player.ep && player.ep.id === e.id && plen() ? (audio.currentTime || 0) / plen() : null;
     if(player.ep) saveProg();
     player.ep = e; audio.src = e.au; audio.playbackRate = player.speed;
-    const start = store.get('prog', {})[id] || 0;
-    audio.addEventListener('loadedmetadata', () => { if(start && start < plen() - 5) audio.currentTime = start; }, {once:true});
+    const start = store.get('prog', {})[e.id] || 0;
+    audio.addEventListener('loadedmetadata', () => { if(ratio != null) audio.currentTime = ratio * plen(); else if(start && start < plen() - 5) audio.currentTime = start; }, {once:true});
+    const pv = $('#pVoice'); pv.hidden = !e.voice; if(e.voice) pv.textContent = 'Voice: ' + narrName(e.voice);
     document.body.classList.add('has-player');
-    $('#miniArt').src = e.img; $('#miniT').textContent = e.t; $('#miniM').textContent = SHOWS[e.show].name;
-    $('#pArt').src = e.img; $('#pT').textContent = e.t; $('#pShow').textContent = SHOWS[e.show].name + ' · ' + fmtDate(e.dt); $('#pDesc').textContent = e.s;
-    if('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title:e.t, artist:SHOWS[e.show].name, album:'MUBI', artwork:[{ src:e.img, sizes:'512x512' }] });
+    $('#miniArt').src = e.img; $('#miniT').textContent = e.t; $('#miniM').textContent = epBy(e);
+    $('#pArt').src = e.img; $('#pT').textContent = e.t; $('#pShow').textContent = epBy(e) + ' · ' + fmtDate(e.dt); $('#pDesc').textContent = e.s;
+    if('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title:e.t, artist:epBy(e), album:'MUBI', artwork:[{ src:e.img, sizes:'512x512' }] });
     audio.play().catch(() => { player.playing = false; player.loading = false; paintPlayer(); syncEpButtons(); });
     paintPlayer();
   }
@@ -1198,9 +1265,10 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     $('#pCur').textContent = mmss(pos); $('#pLeft').textContent = '-'+mmss(len - pos);
     const ic = player.loading ? SPIN : player.playing ? ICON.pause : ICON.play;
     $('#miniPP').innerHTML = ic; $('#pPP').innerHTML = ic;
-    $('#miniM').textContent = player.ep ? (player.loading ? 'Loading…' : SHOWS[player.ep.show].name) : '';
+    $('#miniM').textContent = player.ep ? (player.loading ? 'Loading…' : epBy(player.ep)) : '';
   }
   function syncEpButtons(){
+    syncNarr();
     $$('.ep').forEach(el => { const me = player.ep && el.dataset.epid === player.ep.id; el.classList.toggle('playing', !!me); const b = el.querySelector('.pbtn'); if(b) b.innerHTML = me && player.loading ? SPIN : me && player.playing ? ICON.pause : ICON.play; });
   }
   // Episodes stream through the hosts' redirects, so show a spinner until sound actually starts.
@@ -1226,6 +1294,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   $('#pBack').onclick = () => seek(-15);
   $('#pFwd').onclick = () => seek(30);
   $('#pScrub').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); audio.currentTime = (e.clientX - r.left)/r.width*plen(); paintPlayer(); saveProg(); };
+  $('#pVoice').onclick = () => { if(player.ep && player.ep.art) openVoiceSheet(player.ep.art); };
   $('#pSpeed').onclick = e => { const s = [1,1.25,1.5,2]; player.speed = s[(s.indexOf(player.speed)+1)%s.length]; audio.playbackRate = player.speed; e.currentTarget.textContent = player.speed+'×'; };
   (function(){ let y0=null; const p=$('#player'); p.addEventListener('touchstart', e => y0 = e.touches[0].clientY, {passive:true}); p.addEventListener('touchend', e => { if(y0!=null && e.changedTouches[0].clientY - y0 > 90) p.classList.remove('open'); y0=null; }); })();
 
