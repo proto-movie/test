@@ -3216,12 +3216,12 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     sound:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
     play:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12-7.5z"/></svg>'
   };
-  let wMuted = true, wCur = -1, wObs = null;
+  let wMuted = store.get('watchMuted', false), wAutoMuted = false, wCur = -1, wObs = null;
   let wLikes = new Set(store.get('watchLikes', []));
   const wItems = () => WATCH.map(w => ({ ...w, f:critFilm(w.id) })).filter(w => w.f);
   function renderWatch(){
     const list = wItems();
-    $('#vWatch').innerHTML = `<div class="w-top"><b>Trailers</b><button id="wMute" aria-label="Sound">${WICON.muted}</button></div>` + list.map((w, i) => `
+    $('#vWatch').innerHTML = `<div class="w-top"><b>Trailers</b><button id="wMute" aria-label="Sound">${wMuted ? WICON.muted : WICON.sound}</button></div>` + list.map((w, i) => `
       <section class="wv" data-i="${i}" data-id="${w.id}">
         <img class="poster" src="${esc(w.f.st)}" alt="">
         <video playsinline muted loop preload="none" data-src="${esc(w.u)}" poster="${esc(w.f.st)}"></video>
@@ -3243,6 +3243,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       const sh = e.target.closest('[data-share]'); if(sh){ e.stopPropagation(); const f = critFilm(+sh.dataset.share); if(navigator.share) navigator.share({ title:f.t, text:f.t + ' on MUBI' }).catch(() => {}); else toast('Sharing is mocked in this concept'); return; }
       if(e.target.closest('button')) return;
       const sec = e.target.closest('.wv'); if(!sec) return;
+      if(wAutoMuted){ setMuted(false, true); return; }   // first tap after a forced-muted start turns sound on
       const vid = sec.querySelector('video'); if(vid.paused){ vid.play().catch(() => {}); sec.classList.remove('is-paused'); } else { vid.pause(); sec.classList.add('is-paused'); }
     };
     if(wObs) wObs.disconnect();
@@ -3254,10 +3255,16 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       vid.addEventListener('playing', () => sec.querySelector('.poster').style.opacity = 0);
     });
   }
-  function setMuted(m){
-    wMuted = m; $('#wMute').innerHTML = m ? WICON.muted : WICON.sound;
+  function setMuted(m, auto){
+    wMuted = m; wAutoMuted = !!auto && m; if(!auto) store.set('watchMuted', m); $('#wMute').innerHTML = m ? WICON.muted : WICON.sound;
     $$('#vWatch video').forEach(v => v.muted = m);
     if(!m && player.playing) audio.pause();   // trailer sound replaces a playing podcast
+  }
+  // Play with sound when allowed; if the browser blocks autoplay with sound, carry on muted
+  function wPlay(vid){
+    vid.muted = wMuted;
+    if(!wMuted && player.playing) audio.pause();
+    vid.play().catch(e => { if(!vid.muted && e && e.name === 'NotAllowedError'){ setMuted(true, true); vid.play().catch(() => {}); } });
   }
   function wFocus(i){
     if(i === wCur) return; wCur = i;
@@ -3265,14 +3272,14 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       const n = +sec.dataset.i, vid = sec.querySelector('video');
       if(Math.abs(n - i) <= 1 && !vid.getAttribute('src')){ vid.src = vid.dataset.src; vid.preload = 'auto'; }
       if(Math.abs(n - i) > 2 && vid.getAttribute('src')){ vid.pause(); vid.removeAttribute('src'); vid.load(); sec.querySelector('.poster').style.opacity = 1; }
-      if(n === i){ vid.muted = wMuted; if($('#vWatch').classList.contains('active')) vid.play().catch(() => {}); sec.classList.remove('is-paused'); }
+      if(n === i){ vid.muted = wMuted; if($('#vWatch').classList.contains('active')) wPlay(vid); sec.classList.remove('is-paused'); }
       else if(!vid.paused){ vid.pause(); }
     });
   }
   function watchActive(on){
     const sec = $(`#vWatch .wv[data-i="${wCur}"]`); if(!sec) { if(on) wFocus(0); return; }
     const vid = sec.querySelector('video');
-    if(on){ vid.play().catch(() => {}); sec.classList.remove('is-paused'); } else vid.pause();
+    if(on){ wPlay(vid); sec.classList.remove('is-paused'); } else vid.pause();
   }
 
   /* ---------- Program Notes (Home tab) ----------
