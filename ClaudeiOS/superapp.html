@@ -3267,12 +3267,14 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     { id:'7s:steamboat', t:'Steamboat Bill, Jr.', y:1928, slug:'steamboat-bill-jr' }
   ].map(x => ({ ...x, seven:true, u:'7s/web/' + x.slug + '.mp4', st:'7s/web/' + x.slug + '.jpg' }));
   const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  // Trailers in a fresh random order each visit, with each 7s dropped into its own random gap (never first, never two together)
+  // Trailers in a fresh random order each visit, each one followed by a random 7s (never the same 7s twice in a row)
   const wItems = () => {
-    const tr = shuffle(WATCH.map(w => ({ ...w, f:critFilm(w.id) })).filter(w => w.f));
-    const gaps = shuffle(tr.map((_, i) => i + 1).slice(0, -1)).slice(0, SEVENS.length).sort((a, b) => b - a);
-    shuffle(SEVENS).forEach((x, k) => tr.splice(gaps[k], 0, x));
-    return tr;
+    const out = []; let last = null;
+    shuffle(WATCH.map(w => ({ ...w, f:critFilm(w.id) })).filter(w => w.f)).forEach(t => {
+      const pool = SEVENS.filter(x => x !== last); last = pool[Math.floor(Math.random() * pool.length)];
+      out.push(t, last);
+    });
+    return out;
   };
   const wKey = x => /^\d+$/.test(x) ? +x : x;
   function renderWatch(){
@@ -3293,7 +3295,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         <img class="poster" src="${esc(w.f.st)}" alt="">
         <video playsinline muted preload="none" data-src="${esc(w.u)}" poster="${esc(w.f.st)}"></video>
         <div class="shade"></div><div class="paused">${WICON.play}</div>
-        <div class="info"><div class="k">TRAILER</div>${w.tt ? `<h2 class="tt"><img src="${esc(sz(w.tt, 600))}" alt="${esc(w.f.t)}"></h2>` : `<h2>${esc(w.f.t)}</h2>`}<div class="m">${esc(critMeta(w.f))}</div>
+        <div class="info"><div class="k">TRAILER</div>${w.tt ? `<h2 class="tt"><img src="${esc(sz(w.tt, 600))}" alt="${esc(w.f.t)}"></h2>` : `<h2>${esc(w.f.t)}</h2>`}<div class="m">${esc([w.f.d, w.f.y].filter(Boolean).join(' · '))}</div>
           <div class="wbtns"><button class="pri" data-mock="Playback is mocked in this concept">${ICON.play}Watch</button><button class="sec2" data-film="${w.id}">About</button></div></div>
         <div class="rail2">
           <button class="wl ${watch.has(w.id) ? 'on' : ''}" data-wl="${w.id}"><span class="ic">${watch.has(w.id) ? WICON.check : WICON.plus}</span>Watchlist</button>
