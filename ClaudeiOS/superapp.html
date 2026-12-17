@@ -296,7 +296,11 @@
   #vWatch{ background:#000; padding-bottom:0; scroll-snap-type:y mandatory; overscroll-behavior:contain; }
   .wv{ position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; background:#000; color:#fff; }
   .wv video, .wv .poster{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  .wv.s7 video, .wv.s7 .poster{ object-fit:contain; object-position:50% 28%; }
+  /* Trailers: shorter than the screen so more of the widescreen frame shows, over a blurred still of the film */
+  .wv:not(.s7) video{ top:11%; height:66%; }
+  .wv:not(.s7) .poster{ filter:blur(26px) brightness(.5); transform:scale(1.2); }
+  /* Square 7s sit in the space between the top bar and the title/buttons, shrinking on short screens so they never run under the tab bar */
+  .wv.s7 video, .wv.s7 .poster{ inset:auto; left:16px; top:calc(var(--safe-t) + 56px); width:calc(100% - 32px); height:calc(100% - var(--safe-t) - 56px - var(--tabbar-h) - var(--safe-b) - 176px); object-fit:contain; object-position:center; }
   .wv .shade{ position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%); }
   .wv .info{ position:absolute; left:16px; right:76px; bottom:calc(var(--tabbar-h) + var(--safe-b) + 30px); }
   .wv .info .k{ font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; color:rgba(255,255,255,.75); }
@@ -3314,7 +3318,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       wObs.observe(sec);
       const vid = sec.querySelector('video'), bar = sec.querySelector('.bar i');
       vid.addEventListener('timeupdate', () => { if(vid.duration) bar.style.width = (vid.currentTime / vid.duration * 100) + '%'; });
-      vid.addEventListener('playing', () => sec.querySelector('.poster').style.opacity = 0);
+      vid.addEventListener('playing', () => { if(sec.classList.contains('s7')) sec.querySelector('.poster').style.opacity = 0; });   // trailers keep the blurred still as their backdrop
     });
   }
   function setMuted(m, auto){
