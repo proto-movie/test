@@ -2422,8 +2422,12 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         flashT = .14;
       } else for(let i=0;i<n*2;i++) stain(x + (Math.random()-.5)*8, y - 1 + (Math.random()-.5)*4);
     }
+    // Cheat: tap the score bar 5 times within 2 seconds (or type GOD) to toggle god mode, for testing
+    let god = store.get('lmGod', false), godTaps = [], kbuf = '';
+    function toggleGod(){ god = !god; store.set('lmGod', god); pop(P.x, P.y - 16, god ? 'GOD MODE ON' : 'GOD MODE OFF', '#ff6fae', 1.6); }
+    function godTap(){ const t = performance.now(); godTaps = godTaps.filter(x => t - x < 2000); godTaps.push(t); if(godTaps.length >= 5){ godTaps = []; toggleGod(); } }
     function hurtPlayer(src){
-      if(P.inv > 0 || state !== 'play') return;
+      if(P.inv > 0 || state !== 'play' || god) return;
       P.hp--; P.inv = 1.3; shake = .3; SFX.hurt();
       if(src){ const a = Math.atan2(P.y - src.y, P.x - src.x); for(let i=0;i<6;i++) move(P, Math.cos(a)*1.5, Math.sin(a)*1.5); }
       if(P.hp <= 0){ state = 'over'; stateT = 0; SFX.over(); const hi = lmHigh(); if(score > hi){ store.set('lmHigh', score); P.newHigh = true; } }
@@ -2629,6 +2633,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         const w = String(p.s).length * 4 - 1, x = Math.max(w/2 + 2, Math.min(W - w/2 - 2, p.x)), y = Math.max(hudY + 12, Math.min(H - botPad - 8, Math.round(p.y)));
         shadowText(p.s, x, y, p.c, 1, 'c');
       });
+      if(god && state === 'play') shadowText('GOD MODE', W/2, hudY + 13, ['#e0273b','#f08c00','#f4c95d','#6fbf4a','#3b8fd6','#8a4fd0'][Math.floor(time*4) % 6], 1, 'c');
       ctx.fillStyle = '#0d0f14'; ctx.fillRect(0, hudY, W, 10);
       ctx.fillStyle = '#4a505e'; ctx.fillRect(0, hudY, W, .5); ctx.fillStyle = '#262a34'; ctx.fillRect(0, hudY + .5, W, .5); ctx.fillStyle = '#000'; ctx.fillRect(0, hudY + 9.5, W, .5);
       ctx.fillStyle = '#1b1e26'; ctx.fillRect(1, hudY + 1.5, 27, 7); ctx.fillStyle = '#000'; ctx.fillRect(1, hudY + 1.5, 27, .5);
@@ -2671,13 +2676,14 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     raf = requestAnimationFrame(frame);
     /* ---- input ---- */
     const KEYMAP = { ArrowUp:'ArrowUp', ArrowDown:'ArrowDown', ArrowLeft:'ArrowLeft', ArrowRight:'ArrowRight', w:'w', a:'a', s:'s', d:'d', W:'w', A:'a', S:'s', D:'d' };
-    document.onkeydown = e => { if(e.metaKey || e.ctrlKey) return; if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if(!e.repeat) slash(); return; } const k = KEYMAP[e.key]; if(k){ e.preventDefault(); keys[k] = true; audio(); } };
+    document.onkeydown = e => { if(e.metaKey || e.ctrlKey) return; if(e.key.length === 1){ kbuf = (kbuf + e.key.toLowerCase()).slice(-3); if(kbuf === 'god'){ kbuf = ''; toggleGod(); } } if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if(!e.repeat) slash(); return; } const k = KEYMAP[e.key]; if(k){ e.preventDefault(); keys[k] = true; audio(); } };
     document.onkeyup = e => { const k = KEYMAP[e.key]; if(k) keys[k] = false; };
     const st = $('#lmStick'), knob = st.querySelector('i');
     const scr = $('#lmScreen');
     const tap = { id:null, x:0, y:0, t:0 };
     scr.addEventListener('pointerdown', e => {
             audio(); e.preventDefault();
+      { const r = box.getBoundingClientRect(), ly = (e.clientY - r.top) / scale; if(state === 'play' && ly >= hudY - 2 && ly <= hudY + 12){ godTap(); return; } }   // taps on the score bar count toward the cheat
       if(state !== 'play'){ slash(); return; }
       if(stick.on || tap.id != null){ slash(); return; }
       tap.id = e.pointerId; tap.x = e.clientX; tap.y = e.clientY; tap.t = performance.now();
@@ -2855,19 +2861,26 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       scen.push({ k, x:side(), y, s:.8 + R()*.5, c:R() });
     }
     function spawnRow(){
-      const R = Math.random, free = Math.floor(R()*3), b = biome;
+      const R = Math.random, b = biome;
+      // Slow traffic drifts back into later rows, so keep each row's open lane clear of it and allow slow traffic in one lane at a time
+      const slowLanes = new Set(obs.filter(o => o.slow > 0 && !o.hit && o.y < vanY() + 20).map(o => o.lane));
+      const opts = [0,1,2].filter(l => !slowLanes.has(l)), free = opts.length ? opts[Math.floor(R()*opts.length)] : Math.floor(R()*3);
       const pool = b === 0 ? ['tumble','cow','pothole','rock'] : b === 1 ? ['logtruck','log','deer','pothole'] : b === 2 ? ['cones','car','tractor','pothole'] : b === 3 ? ['deer','pothole','car','logtruck'] : ['drift','car','gull','pothole'];
       const nObs = miles > 60 && R() < .45 ? 2 : 1, lanes = [0,1,2].filter(l => l !== free).sort(() => R() - .5).slice(0, nObs);
-      lanes.forEach(l => { const k = pool[Math.floor(R()*pool.length)]; obs.push({ k, seed:Math.random(), lane:l, x:LANES[l], y:-30, vx:0, hit:false, len:k === 'logtruck' ? 34 : k === 'car' || k === 'tractor' ? 20 : 12, slow:k === 'logtruck' ? 30 : k === 'car' ? 22 : k === 'tractor' ? 42 : 0, cross:k === 'deer' || k === 'tumble' || k === 'gull' ? (R() < .5 ? -1 : 1) : 0 }); });
+      lanes.forEach(l => { let k = pool[Math.floor(R()*pool.length)];
+        const slowK = k === 'logtruck' || k === 'car' || k === 'tractor';
+        if(slowK && slowLanes.size && !slowLanes.has(l)) k = 'pothole'; else if(slowK) slowLanes.add(l);
+        obs.push({ k, seed:Math.random(), free, lane:l, x:LANES[l], y:-30, vx:0, hit:false, len:k === 'logtruck' ? 34 : k === 'car' || k === 'tractor' ? 20 : 12, slow:k === 'logtruck' ? 30 : k === 'car' ? 22 : k === 'tractor' ? 42 : 0, cross:k === 'deer' || k === 'tumble' || k === 'gull' ? (R() < .5 ? -1 : 1) : 0 }); });
       if(R() < .3){ const l = lanes[0] === free ? (free + 1) % 3 : [0,1,2].find(x => !lanes.includes(x)); obs.push({ k:'oil', lane:l, x:LANES[l], y:-60, len:12, slow:0, cross:0 }); }
       const pk = R(); const pl = free;
-      if(fuel < 55 && pk < .55 || pk < .22) obs.push({ k:'gas', lane:pl, x:LANES[pl], y:-14, len:8, slow:0, cross:0, pick:true });
+      if(dents < 3 && R() < .2) obs.push({ k:'fix', lane:pl, x:LANES[pl], y:-14, len:8, slow:0, cross:0, pick:true });
+      else if(fuel < 60 && pk < .62 || pk < .28) obs.push({ k:'gas', lane:pl, x:LANES[pl], y:-14, len:8, slow:0, cross:0, pick:true });
       else if(pk < .45) obs.push({ k:'snack', lane:pl, x:LANES[pl], y:-14, len:6, slow:0, cross:0, pick:true });
       else if(pk < .52) obs.push({ k:'tape', lane:pl, x:LANES[pl], y:-14, len:6, slow:0, cross:0, pick:true });
     }
     function setLane(l){ if(state !== 'drive' || skid > 0) return; l = Math.max(0, Math.min(2, l)); if(l !== lane){ lane = l; SFX.swish(); } }
     function crash(o){
-      if(inv > 0) return; dents--; inv = 1.6; shake = .4; SFX.crash();
+      if(inv > 0 || god) return; dents--; inv = 1.6; shake = .4; SFX.crash();
       for(let i=0;i<24;i++){ const a = Math.random()*6.28, v = 20 + Math.random()*60; parts.push({ x:vanX, y:vanY() - 8, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.6, c:['#ffd23b','#ff922b','#fff','#c4c8cc'][i % 4], sz:i % 3 ? .5 : 1 }); }
       pop(vanX, vanY() - 26, ['DENT!','OUCH','NOT THE VAN','CAREFUL'][Math.floor(Math.random()*4)], '#ffd23b');
       speed = Math.max(60, speed * .75);
@@ -2890,16 +2903,19 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       if(miles >= TRIP){ miles = TRIP; state = 'coast'; stateT = 0; endT = 0; SFX.win(); store.set('grBest', TRIP); newBest = true; return; }
       scen.forEach(s => s.y += dy); scen = scen.filter(s => s.y < H + 30);
       sceneD -= dy; while(sceneD <= 0){ addScenery(-20 - Math.random()*6); sceneD += 7 + Math.random()*6; }
-      spawnD -= dy; if(spawnD <= 0){ spawnRow(); spawnD = Math.max(46, 92 - miles*.07) + Math.random()*30; }
+      spawnD -= dy; if(spawnD <= 0){ spawnRow(); spawnD = Math.max(58, 92 - miles*.07) + Math.random()*30; }
       const vy = vanY();
       obs.forEach(o => {
         o.y += dy - o.slow*dt;
-        if(o.cross && o.y > 0){ o.x += o.cross * 18 * dt; if(o.x < ROAD.x - 6 || o.x > ROAD.x + ROAD.w + 6) o.cross = -o.cross; o.lane = LANES.reduce((b, lx, i) => Math.abs(lx - o.x) < Math.abs(LANES[b] - o.x) ? i : b, 0); }
+        if(o.cross && o.y > 0){ o.x += o.cross * 18 * dt; if(o.x < ROAD.x - 6 || o.x > ROAD.x + ROAD.w + 6) o.cross = -o.cross;
+          if(o.free != null && Math.abs(o.x - LANES[o.free]) < 13 && Math.sign(LANES[o.free] - o.x) === o.cross){ o.cross = -o.cross; o.x += o.cross * 18 * dt; }   // never wander into the row's open lane
+          o.lane = LANES.reduce((b, lx, i) => Math.abs(lx - o.x) < Math.abs(LANES[b] - o.x) ? i : b, 0); }
         if(o.hit) return;
         const dx = Math.abs(o.x - vanX), oy = o.y;
         if(dx < (o.k === 'logtruck' || o.k === 'car' || o.k === 'tractor' ? 11 : 9) && oy + o.len/2 > vy - 15 && oy - o.len/2 < vy + 2){
           o.hit = true;
           if(o.k === 'gas'){ fuel = Math.min(100, fuel + 30); score += 50; SFX.fuel(); pop(o.x, oy - 6, '+GAS', '#6fbf4a'); return; }
+          if(o.k === 'fix'){ dents = Math.min(3, dents + 1); score += 100; SFX.fuel(); pop(o.x, oy - 6, '+REPAIR', '#6fb3a8'); return; }
           if(o.k === 'snack'){ score += 120; SFX.snack(); pop(o.x, oy - 6, ['+SNACKS','+CHIPS','+SODA'][Math.floor(Math.random()*3)], '#f4c95d'); return; }
           if(o.k === 'tape'){ score += 300; tapeT = 8; SFX.tape(); pop(o.x, oy - 6, '+MIXTAPE', '#ff6fae'); return; }
           if(o.k === 'oil'){ if(inv > 0) return; skid = .55; SFX.skid(); const nl = lane === 0 ? 1 : lane === 2 ? 1 : (Math.random() < .5 ? 0 : 2); lane = nl; pop(o.x, oy - 6, 'GASOLINE RAINBOW!', '#ff6fae', 1.2); score += 25; return; }
@@ -3037,6 +3053,11 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
           ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = .4; ctx.beginPath(); ctx.moveTo(x - 2.8, gy - 5.5); ctx.lineTo(x + 2.8, gy + .8); ctx.moveTo(x + 2.8, gy - 5.5); ctx.lineTo(x - 2.8, gy + .8); ctx.stroke();
           R(x + 1.3, gy - 10.5, 1.6, 2.4, '#2a2a2a'); R(x + 1.6, gy - 11, 1, .6, '#c4c8cc');
           R(x - 2.6, gy - 3.6, 5.2, 2.4, '#f4c95d'); text('GAS', x, gy - 3.2, '#5a0b13', .45, 'c'); R(x - 3.5, gy - 8.5, .6, 10, 'rgba(255,255,255,.35)'); break; }
+        case 'fix': {
+          halo('rgba(111,179,168,A)'); const fy = y + bob; E(x + 2, y + 2.5, 4.4, 1.2, 'rgba(0,0,0,.3)');
+          R(x - 4.8, fy - 6.6, 9.6, 8, '#0e0c10'); R(x - 4.4, fy - 4.6, 8.8, 5.6, '#3b8fd6'); R(x - 4.4, fy - 4.6, 8.8, .8, '#8cc0ee'); R(x - 4.4, fy - 1.4, 8.8, .5, '#1f5f9e');
+          R(x - 2.2, fy - 6.2, 4.4, .7, '#c4c8cc'); R(x - 2.2, fy - 6.2, .7, 1.8, '#c4c8cc'); R(x + 1.5, fy - 6.2, .7, 1.8, '#c4c8cc');
+          R(x - .6, fy - 3.8, 1.2, 3.4, '#fff'); R(x - 1.7, fy - 2.7, 3.4, 1.2, '#fff'); break; }
         case 'snack': {
           halo('rgba(244,201,93,A)'); const sy = y + bob; E(x + 2, y + 2.5, 3.6, 1.2, 'rgba(0,0,0,.3)');
           P([x - 3.9, sy - 7.5, x + 3.9, sy - 7.5, x + 3.6, sy + 1.6, x - 3.6, sy + 1.6], '#0e0c10');
@@ -3179,6 +3200,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       if(banner > 0 && state === 'drive'){ const a = Math.min(1, banner * 2), b = BIOMES[biome]; ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, hudY + 30, W, 26); RAIN.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * W/6, hudY + 55.5, W/6, .5); }); stext('MILE ' + b.at, W/2, hudY + 33, '#9a95a8', .75, 'c'); stext(b.name, W/2, hudY + 39, '#ffffff', 1.5, 'c'); stext(b.sub, W/2, hudY + 48.5, '#ffe9a0', .75, 'c'); ctx.globalAlpha = 1; }
       if(tapeT > 0 && state === 'drive') stext('NOW PLAYING: MIXTAPE', W/2, H - botPad - 8, RAIN[Math.floor(time*4) % 6], .75, 'c');
       if(state === 'drive' && fuel < 25 && Math.floor(time*3) % 2) stext('LOW ON GAS', W/2, hudY + 20, '#e0273b', 1, 'c');
+      if(god && state === 'drive') stext('GOD MODE', W/2, hudY + 30, RAIN[Math.floor(time*4) % 6], .75, 'c');
       drawEnd();
     }
     /* ---- loop and input ---- */
@@ -3191,13 +3213,20 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       update(dt); draw();
     }
     requestAnimationFrame(frame);
+    // Cheat: honk 5 times within 2 seconds to toggle god mode (no damage), for testing the whole trip
+    let god = store.get('grGod', false), honks = [];
+    function honk(){
+      honkT = .6; SFX.horn();
+      const t = performance.now(); honks = honks.filter(x => t - x < 2000); honks.push(t);
+      if(honks.length >= 5){ honks = []; god = !god; store.set('grGod', god); SFX.tape(); pop(vanX, vanY() - 34, god ? 'GOD MODE ON' : 'GOD MODE OFF', '#ff6fae', 1.6); }
+    }
     function start(){ audio(); if(state === 'menu' || (state === 'over' && stateT > .8) || (state === 'coast' && endT > 3)){ reset(); return true; } return false; }
     const scr = $('#grScreen'), sw = { id:null, x:0, y:0, t:0, used:false };
     scr.addEventListener('pointerdown', e => { e.preventDefault(); if(start()) return; sw.id = e.pointerId; sw.x = e.clientX; sw.y = e.clientY; sw.t = performance.now(); sw.used = false; try{ scr.setPointerCapture(e.pointerId); }catch(_){} });
     scr.addEventListener('pointermove', e => { if(e.pointerId !== sw.id || sw.used) return; const dx = e.clientX - sw.x; if(Math.abs(dx) > 24){ setLane(lane + Math.sign(dx)); sw.used = true; } });
-    const end = e => { if(e.pointerId !== sw.id) return; if(!sw.used && performance.now() - sw.t < 400){ const r = box.getBoundingClientRect(), rx = (e.clientX - r.left) / r.width; if(Math.abs(e.clientY - sw.y) > 40 && e.clientY < sw.y){ honkT = .6; SFX.horn(); } else if(rx < .4) setLane(lane - 1); else if(rx > .6) setLane(lane + 1); else { honkT = .6; SFX.horn(); } } sw.id = null; };
+    const end = e => { if(e.pointerId !== sw.id) return; if(!sw.used && performance.now() - sw.t < 400){ const r = box.getBoundingClientRect(), rx = (e.clientX - r.left) / r.width; if(Math.abs(e.clientY - sw.y) > 40 && e.clientY < sw.y){ honk(); } else if(rx < .4) setLane(lane - 1); else if(rx > .6) setLane(lane + 1); else { honk(); } } sw.id = null; };
     scr.addEventListener('pointerup', end); scr.addEventListener('pointercancel', end);
-    document.onkeydown = e => { if(e.metaKey || e.ctrlKey) return; if(['ArrowLeft','a','A'].includes(e.key)){ e.preventDefault(); audio(); setLane(lane - 1); } else if(['ArrowRight','d','D'].includes(e.key)){ e.preventDefault(); audio(); setLane(lane + 1); } else if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if(!start()){ honkT = .6; SFX.horn(); } } else if(e.key === 'h'){ honkT = .6; SFX.horn(); } };
+    document.onkeydown = e => { if(e.metaKey || e.ctrlKey) return; if(['ArrowLeft','a','A'].includes(e.key)){ e.preventDefault(); audio(); setLane(lane - 1); } else if(['ArrowRight','d','D'].includes(e.key)){ e.preventDefault(); audio(); setLane(lane + 1); } else if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if(!start()){ honk(); } } else if(e.key === 'h'){ honk(); } };
     $('#grMute').onclick = () => { muted = !muted; store.set('lmMute', muted); paintMute(); if(MUS.gain) MUS.gain.gain.value = muted ? 0 : .6; if(!muted) audio(); };
     const onResize = () => { if(!document.body.contains(cv)){ removeEventListener('resize', onResize); return; } fit(); };
     addEventListener('resize', onResize);
