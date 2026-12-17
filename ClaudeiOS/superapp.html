@@ -1105,15 +1105,16 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     else if(it.s && it.lab) top = `<span class="tag">${esc(it.lab.toUpperCase())}</span>`;
     else if(tall && it.q) top = `<div class="quote">“${esc(it.q.quote)}”<span>${esc(it.q.source)}</span></div>`;
     else if(tall && it.aw && it.aw.logo) top = `<div class="aw"><img src="${esc(it.aw.logo)}" alt=""><div>${esc(it.aw.st)}<br>${esc(it.aw.tx)}</div></div>`;
-    const title = tall && it.tt ? `<img class="tt" loading="lazy" src="${esc(sz(it.tt, 400))}" alt="${esc(it.tl)}">` : `<div class="ttl">${esc(it.t)}</div>`;
+    const title = tall && it.tt ? `<img class="tt" loading="lazy" decoding="sync" src="${esc(sz(it.tt, 400))}" alt="${esc(it.tl)}">` : `<div class="ttl">${esc(it.t)}</div>`;
     const prog = sec && sec.t === 'CONTINUE WATCHING' ? '<div class="prog"><i style="width:38%"></i></div>' : '';
-    return `<button class="ns-card ${tall?'tall':''}" data-ns="${esc(key)}"><img class="bg" loading="lazy" src="${esc(sz(it.img, tall ? 700 : 640))}" alt="" style="${it.fp?'object-position:'+it.fp:''}">${top}
+    return `<button class="ns-card ${tall?'tall':''}" data-ns="${esc(key)}"><img class="bg" loading="lazy" decoding="sync" src="${esc(sz(it.img, tall ? 700 : 640))}" alt="" style="${it.fp?'object-position:'+it.fp:''}">${top}
       <div class="cap">${it.s ? '<div class="kind">SERIES</div>' : ''}${title}<div class="meta">${nsMeta(it)}</div>${prog}</div></button>`;
   }
   function renderHome(){
     const h = NS.hero, it = NSI[h.k];
-    $('#nsHero').innerHTML = `<div class="ns-hero"><img src="${esc(sz(h.bg, 1000))}" alt="">
-      <div class="in"><div class="ns-kick">${esc(h.kick)}</div><img class="logo-img" src="${esc(sz(h.logo, 500))}" alt="${esc(it.tl)}">
+    // decoding="sync": iOS drops decoded images while Home is out of view; this makes it redraw them before painting, so returning never flashes the dark backdrop
+    $('#nsHero').innerHTML = `<div class="ns-hero"><img decoding="sync" src="${esc(sz(h.bg, 1000))}" alt="">
+      <div class="in"><div class="ns-kick">${esc(h.kick)}</div><img class="logo-img" decoding="sync" src="${esc(sz(h.logo, 500))}" alt="${esc(it.tl)}">
         <div class="dirby">DIRECTED BY <b>${esc(it.d)}</b><br>${esc(it.c)} ${esc(it.y)}</div>
         <div class="acts"><button class="ns-watch" data-mock="Playback is mocked in this concept">${ICON.play}WATCH</button><button class="ns-plus" id="heroWatch" aria-label="Add to watchlist">${ICON.plus}</button></div>
         <p>${esc(it.ed)}</p></div></div>`;
@@ -1122,7 +1123,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     $('#nsRows').innerHTML = NS.sections.map((s, i) => {
       const cards = `<div class="ns-row">${s.items.map(k => nsCard(k, s.kind, s)).join('')}</div>`;
       const more = s.items.length > 2 ? `<button data-list="${i}">SEE ALL</button>` : '';
-      if(s.kind === 'coll') return `<section class="ns-coll">${s.bg ? `<img class="bg" loading="lazy" src="${esc(sz(s.bg, 1000))}" alt="">` : ''}
+      if(s.kind === 'coll') return `<section class="ns-coll">${s.bg ? `<img class="bg" loading="lazy" decoding="sync" src="${esc(sz(s.bg, 1000))}" alt="">` : ''}
         <div class="in"><div class="k">COLLECTION</div>${s.logo ? `<img class="logo-img" loading="lazy" src="${esc(sz(s.logo, 500))}" alt="${esc(s.t)}">` : `<h3>${esc(s.t)}</h3>`}<p>${esc(s.desc)}</p></div>${cards}</section>`;
       return `<section class="ns-sec"><div class="ns-h"><h2>${esc(s.t)}</h2>${more}</div>${cards}</section>`;
     }).join('');
