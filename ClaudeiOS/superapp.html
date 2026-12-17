@@ -322,6 +322,22 @@
   .wv .bar i{ display:block; height:100%; width:0; background:#fff; }
   .wv .paused{ position:absolute; left:50%; top:50%; width:72px; height:72px; margin:-36px 0 0 -36px; border-radius:50%; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; pointer-events:none; }
   .wv.is-paused .paused{ display:flex; } .wv .paused svg{ width:28px; height:28px; margin-left:4px; }
+  /* Landscape phones: videos fill the screen, the UI floats over them and the tab bar hides */
+  @media (orientation:landscape) and (max-height:540px){
+    body.on-watch .tabbar, body.on-watch .mini{ display:none !important; }
+    .wv:not(.s7) video, .wv.s7 video, .wv.s7 .poster{ inset:0; left:0; top:0; width:100%; height:100%; }
+    .wv .shade{ background:linear-gradient(90deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 48%), linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 60%, rgba(0,0,0,.55) 100%); }
+    .wv .info{ left:calc(16px + env(safe-area-inset-left)); right:auto; max-width:44%; bottom:calc(20px + var(--safe-b)); }
+    .wv .info h2{ font-size:20px; }
+    .wv .info h2.tt{ margin:6px 0 4px; }
+    .wv .info h2.tt img{ max-height:56px; }
+    .wv .info .wbtns{ margin-top:8px; }
+    .wv .rail2{ right:calc(12px + env(safe-area-inset-right)); bottom:calc(20px + var(--safe-b)); gap:10px; }
+    .wv .rail2 .ic{ width:38px; height:38px; }
+    .wv .rail2 svg{ width:19px; height:19px; }
+    .wv .bar{ bottom:calc(8px + var(--safe-b)); margin:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); }
+    .w-top{ padding:12px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); }
+  }
   .w-top{ position:absolute; z-index:5; top:0; left:0; right:0; padding:calc(14px + var(--safe-t)) 16px 0; display:flex; justify-content:space-between; align-items:center; color:#fff; pointer-events:none; }
   .w-top b{ font-size:17px; font-weight:500; text-shadow:0 1px 6px rgba(0,0,0,.5); }
   .w-top button{ pointer-events:auto; width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.3); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; color:#fff; }
@@ -1018,6 +1034,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     $$('.view').forEach(v => v.classList.toggle('active', v.dataset.view === tab));
     $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
     document.body.classList.toggle('tabs-light', tab === 'home');
+    document.body.classList.toggle('on-watch', tab === 'watch');
     if(typeof watchActive === 'function') watchActive(tab === 'watch');
     if(location.hash.slice(1) !== tab) history.replaceState(null, '', '#'+tab);
   }
