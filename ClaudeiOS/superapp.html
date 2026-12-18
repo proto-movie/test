@@ -37,6 +37,8 @@
   *{ box-sizing:border-box; }
   body{ touch-action:manipulation; }
   input, textarea{ -webkit-user-select:text; user-select:text; touch-action:auto; }
+  /* Stop iOS enlarging text on rotation (it can stay enlarged after turning back to portrait) */
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   html,body{ margin:0; height:100%; background:#08090d; color:var(--text); font-family:var(--font);
     -webkit-font-smoothing:antialiased; overscroll-behavior:none; -webkit-tap-highlight-color:transparent; }
   button{ font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
@@ -366,7 +368,7 @@
   .pn-card .badge2{ position:absolute; left:10px; bottom:10px; display:flex; align-items:center; gap:6px; background:rgba(0,0,0,.65); color:#fff; font-size:11px; font-weight:500; letter-spacing:.06em; padding:5px 9px; border-radius:6px; }
   .pn-card .badge2 svg{ width:10px; height:10px; }
   .pn-card .pn-play{ position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.18); color:#fff; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 2px 8px rgba(0,0,0,.35)); }
-  .pn-card .pn-play svg{ width:20px; height:20px; margin-left:3px; }
+  .pn-card .pn-play svg{ width:28px; height:28px; margin-left:4px; }
   .pn-card .k{ margin-top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:#6b6b6b; }
   .pn-card h3{ margin:4px 0 0; font-size:18px; font-weight:500; line-height:1.2; }
   .pn-card p{ margin:6px 0 0; font-size:13.5px; line-height:1.45; color:#555; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -3278,11 +3280,18 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     $('#push').classList.add('srch');
     const inp = $('#srchIn'), fr = $('#srchFrame');
     const browseInput = () => { try{ return fr.contentDocument && fr.contentDocument.getElementById('searchPillInput'); }catch(err){ return null; } };
+    // Hide Browse's own chrome and page titles (Browse, Search) as early as possible, so they never show under our search bar
+    const inject = () => {
+      const d = fr.contentDocument; if(!d || !/browse\.html/.test(d.URL) || !d.head) return false;
+      if(d.getElementById('saEmbed')) return true;
+      const st = d.createElement('style'); st.id = 'saEmbed';
+      st.textContent = '#tabbarWrap, #searchPill, #searchKbCloseBtn, .panel > .app-header{ display:none !important; } #browseActionsOverlay{ top:0 !important; }';
+      d.head.appendChild(st); return true;
+    };
+    const early = setInterval(() => { if(inject() || !fr.isConnected) clearInterval(early); }, 20);
+    setTimeout(() => clearInterval(early), 8000);
     fr.addEventListener('load', () => {
-      const d = fr.contentDocument; if(!d) return;
-      const st = d.createElement('style');
-      st.textContent = '#tabbarWrap, #searchPill, #searchKbCloseBtn, #browsePanel .app-header{ display:none !important; } #browseActionsOverlay{ top:0 !important; }';
-      d.head.appendChild(st);
+      inject();
       if(inp.value.trim()) feed();
     });
     const feed = () => {
@@ -3316,7 +3325,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   const SEVENS = [
     { id:'7s:2001', t:'2001: A Space Odyssey', y:1968, slug:'2001-a-space-odyssey' },
     { id:'7s:casablanca', t:'Casablanca', y:1942, slug:'casablanca' },
-    { id:'7s:steamboat', t:'Steamboat Bill, Jr.', y:1928, slug:'steamboat-bill-jr' }
+    { id:'7s:steamboat', t:'Steamboat Bill, Jr.', y:1928, slug:'steamboat-bill-jr' },
+    { id:'nb:split-diopters', t:'Intro to Filmmaking: Split Diopters', slug:'split-diopters' }   // landscape Notebook short, in the same random pool
   ].map(x => ({ ...x, seven:true, u:'7s/web/' + x.slug + '.mp4', st:'7s/web/' + x.slug + '.jpg' }));
   const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // Trailers in a fresh random order each visit, each one followed by a random 7s (never the same 7s twice in a row)
