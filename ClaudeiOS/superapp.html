@@ -301,7 +301,9 @@
   /* Trailers: shorter than the screen so more of the widescreen frame shows, over a blurred still of the film */
   .wv:not(.s7) video{ inset:auto; left:0; top:calc(var(--safe-t) + 56px); width:100%; height:calc(100% - var(--safe-t) - 56px - var(--tabbar-h) - var(--safe-b) - 250px); object-fit:contain; background:transparent; }
   .wv .info h2.s7t{ margin:0; font-size:15px; }
-  .wv .info h2, .wv .info .m{ text-transform:uppercase; letter-spacing:.02em; }   /* Watch titles and director/year in capitals */
+  .wv .info h2, .wv .info .m{ text-transform:uppercase; letter-spacing:.02em; }
+  .wv .info .m b{ font-family:var(--font); font-weight:bold; }
+  .wv .info h2{ letter-spacing:-.01em; }   /* Watch titles and director/year in capitals */
   .wv.s7 .poster{ display:none; }   /* 7s open on their own black title card, so no thumbnail */
   .wv:not(.s7) .poster{ filter:blur(26px) brightness(.3) saturate(1.4); transform:scale(1.2); }
   /* Square 7s sit in the space between the top bar and the title/buttons, shrinking on short screens so they never run under the tab bar */
@@ -3367,7 +3369,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         <img class="poster" src="${esc(w.f.st)}" alt="">
         <video playsinline muted preload="none" data-src="${esc(w.u)}" poster="${esc(w.f.st)}"></video>
         <div class="shade"></div><div class="paused">${WICON.play}</div>
-        <div class="info"><div class="k">TRAILER</div>${w.tt ? `<h2 class="tt"><img src="${esc(sz(w.tt, 600))}" alt="${esc(w.f.t)}"></h2>` : `<h2>${esc(w.f.t)}</h2>`}<div class="m">${esc([w.f.d, w.f.y].filter(Boolean).join(' · '))}</div>
+        <div class="info"><div class="k">TRAILER</div>${w.tt ? `<h2 class="tt"><img src="${esc(sz(w.tt, 600))}" alt="${esc(w.f.t)}"></h2>` : `<h2>${esc(w.f.t)}</h2>`}<div class="m">${w.f.d ? `<b>${esc(w.f.d)}</b> ` : ''}${esc(w.f.y || '')}</div>
           <div class="wbtns"><button class="pri" data-mock="Playback is mocked in this concept">${ICON.play}Watch</button><button class="sec2" data-film="${w.id}">About</button></div></div>
         <div class="rail2">
           <button class="wl ${watch.has(w.id) ? 'on' : ''}" data-wl="${w.id}"><span class="ic">${watch.has(w.id) ? WICON.check : WICON.plus}</span>Watchlist</button>
