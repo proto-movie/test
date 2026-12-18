@@ -340,6 +340,8 @@
     .wv .rail2 svg{ width:19px; height:19px; }
     .wv .bar{ bottom:calc(8px + var(--safe-b)); margin:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); }
     .w-top{ padding:12px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); }
+    .wv .info, .wv .rail2, .wv .shade, .wv .bar, .w-top{ transition:opacity .6s ease; }
+    #vWatch.ui-hide .wv .info, #vWatch.ui-hide .wv .rail2, #vWatch.ui-hide .wv .shade, #vWatch.ui-hide .wv .bar, #vWatch.ui-hide .w-top{ opacity:0; pointer-events:none; }
   }
   .w-top{ position:absolute; z-index:5; top:0; left:0; right:0; padding:calc(14px + var(--safe-t)) 16px 0; display:flex; justify-content:space-between; align-items:center; color:#fff; pointer-events:none; }
   .w-top b{ font-size:17px; font-weight:500; text-shadow:0 1px 6px rgba(0,0,0,.5); }
@@ -3331,7 +3333,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     { id:'7s:2001', t:'2001: A Space Odyssey', y:1968, slug:'2001-a-space-odyssey' },
     { id:'7s:casablanca', t:'Casablanca', y:1942, slug:'casablanca' },
     { id:'7s:steamboat', t:'Steamboat Bill, Jr.', y:1928, slug:'steamboat-bill-jr' },
-    { id:'nb:split-diopters', t:'Intro to Filmmaking: Split Diopters', slug:'split-diopters' }   // landscape Notebook short, in the same random pool
+    { id:'nb:split-diopters', t:'Tricks of the Trade', slug:'split-diopters' }   // landscape Notebook short, in the same random pool
   ].map(x => ({ ...x, seven:true, u:'7s/web/' + x.slug + '.mp4', st:'7s/web/' + x.slug + '.jpg' }));
   const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // Trailers in a fresh random order each visit, each one followed by a random pick from the pool (never the same one twice in a row)
@@ -3381,6 +3383,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       const sh = e.target.closest('[data-share]'); if(sh){ e.stopPropagation(); const sid = wKey(sh.dataset.share), f = typeof sid === 'number' ? critFilm(sid) : SEVENS.find(x => x.id === sid); if(navigator.share) navigator.share({ title:f.t, text:f.t + ' on MUBI' }).catch(() => {}); else toast('Sharing is mocked in this concept'); return; }
       if(e.target.closest('button')) return;
       const sec = e.target.closest('.wv'); if(!sec) return;
+      if(v.classList.contains('ui-hide')){ wUiWake(); return; }   // first tap just shows the overlay again
       if(wAutoMuted){ setMuted(false, true); return; }   // first tap after a forced-muted start turns sound on
       const vid = sec.querySelector('video'); if(vid.paused){ vid.play().catch(() => {}); sec.classList.remove('is-paused'); } else { vid.pause(); sec.classList.add('is-paused'); }
     };
@@ -3390,14 +3393,23 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       wObs.observe(sec);
       const vid = sec.querySelector('video'), bar = sec.querySelector('.bar i');
       vid.addEventListener('timeupdate', () => { if(vid.duration) bar.style.width = (vid.currentTime / vid.duration * 100) + '%'; });
+      vid.addEventListener('pause', () => { if(+sec.dataset.i === wCur) wUiWake(); });
       vid.addEventListener('ended', () => {   // when a video finishes, slide up to the next (back to the first after the last)
         if(+sec.dataset.i !== wCur) return;
         const next = $(`#vWatch .wv[data-i="${wCur + 1}"]`) || $('#vWatch .wv[data-i="0"]');
         $('#vWatch').scrollTo({ top:next.offsetTop, behavior:'smooth' });
       });
-      vid.addEventListener('playing', () => { if(sec.classList.contains('s7')) sec.querySelector('.poster').style.opacity = 0; });   // trailers keep the blurred still as their backdrop
+      vid.addEventListener('playing', () => { if(sec.classList.contains('s7')) sec.querySelector('.poster').style.opacity = 0; if(+sec.dataset.i === wCur) wUiWake(); });   // trailers keep the blurred still as their backdrop
     });
   }
+  // Landscape: fade the overlay a few seconds after a video starts; a tap brings it back
+  const wLand = matchMedia('(orientation:landscape) and (max-height:540px)');
+  let wUiT = null;
+  function wUiWake(){
+    const v = $('#vWatch'); v.classList.remove('ui-hide'); clearTimeout(wUiT);
+    if(wLand.matches) wUiT = setTimeout(() => { const cur = $(`#vWatch .wv[data-i="${wCur}"] video`); if(cur && !cur.paused) v.classList.add('ui-hide'); }, 3000);
+  }
+  wLand.addEventListener('change', wUiWake);
   function setMuted(m, auto){
     wMuted = m; wAutoMuted = !!auto && m; if(!auto) store.set('watchMuted', m); $('#wMute').innerHTML = m ? WICON.muted : WICON.sound;
     $$('#vWatch video').forEach(v => v.muted = m);
