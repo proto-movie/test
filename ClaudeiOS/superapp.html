@@ -1504,10 +1504,10 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
 
   /* Notebook narration: AI voices made with Kokoro (open source, Apache 2.0) and bundled as audio files.
      NARR_DUR lists the narrated articles and each voice's length in seconds. */
-  const NARR_V = [ {k:'george', n:'George'}, {k:'lewis', n:'Lewis'}, {k:'daniel', n:'Daniel'}, {k:'fable', n:'Fable'} ];
-  const NARR_DUR = /*NARR_DUR*/{"11388":{"daniel":568,"fable":575,"george":673,"lewis":693},"11422":{"daniel":464,"fable":469,"george":548,"lewis":556},"11441":{"daniel":485,"fable":492,"george":571,"lewis":586},"11484":{"daniel":1811,"fable":1833,"george":2138,"lewis":2184},"11489":{"daniel":658,"fable":670,"george":776,"lewis":799},"11492":{"daniel":750,"fable":763,"george":883,"lewis":909},"11500":{"daniel":775,"fable":785,"george":911,"lewis":928},"pn102":{"daniel":914,"fable":930,"george":1087,"lewis":1118},"pn103":{"daniel":570,"fable":579,"george":675,"lewis":694},"pn104":{"daniel":602,"fable":613,"george":710,"lewis":729},"pn105":{"daniel":1031,"fable":1046,"george":1220,"lewis":1258},"pn106":{"daniel":712,"fable":726,"george":839,"lewis":862}};
+  const NARR_V = [ {k:'jessica', n:'Jessica'}, {k:'michael', n:'Michael'} ];
+  const NARR_DUR = /*NARR_DUR*/{"11388":{"jessica":547,"michael":718},"11422":{"jessica":447,"michael":580},"11441":{"jessica":466,"michael":607},"11484":{"jessica":1739,"michael":2277},"11489":{"jessica":633,"michael":828},"11492":{"jessica":716,"michael":937},"11500":{"jessica":750,"michael":962},"pn102":{"jessica":877,"michael":1151},"pn103":{"jessica":546,"michael":715},"pn104":{"jessica":576,"michael":756},"pn105":{"jessica":993,"michael":1303},"pn106":{"jessica":689,"michael":896}};
   const narrName = k => (NARR_V.find(v => v.k === k) || NARR_V[0]).n;
-  const narrVoice = () => store.get('narrVoice', 'george');
+  const narrVoice = () => { const v = store.get('narrVoice', 'jessica'); return NARR_V.some(x => x.k === v) ? v : 'jessica'; };   // older saved voices fall back to Jessica
   // Only some pieces have their own narration; for the prototype the rest reuse one recording
   // (a Notebook article for Notebook, a program note for Program Notes). Program note ids are 'pn<id>'.
   const isPN = id => String(id).startsWith('pn');
@@ -1541,7 +1541,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       const cur = player.ep && player.ep.id === 'nb:'+a.id ? player.ep.voice : (first ? null : narrVoice());
       $('#sheet').innerHTML = `<div class="vsheet"><span class="grab2"></span>
         <h2>${first ? 'Choose a narrator' : 'Narrator'}</h2>
-        <div class="m">AI voices, British English. Tap a voice to hear it; switching keeps your place.</div>
+        <div class="m">AI voices, American English. Tap a voice to hear it; switching keeps your place.</div>
         <div class="vlist">${NARR_V.map(v => `<button class="vrow ${v.k === cur ? 'on' : ''}" data-v="${v.k}"><span class="av">${v.n[0]}</span><span class="tx"><b>${v.n}</b><small>${narrMins(a, v.k)} min listen</small></span>
           <svg class="tick" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button>`).join('')}</div>
         <div class="acts"><button class="btn btn-ghost" id="vDone" style="flex:1;justify-content:center">Done</button></div></div>`;
@@ -1639,7 +1639,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     Object.keys(dlMeta).forEach(k => { if(!dlURL[k] && !dlMeta[k].mock) delete dlMeta[k]; }); store.set('downloads', dlMeta); syncDL(); renderMenu();
   }).catch(() => {});
   function dlItem(k){
-    if(k.startsWith('nb:')){ const [, aid, v] = k.split(':'); const n = isPN(aid) && PNOTES.find(x => 'pn'+x.id === aid); const a = n ? pnArt(n) : NB.list.find(x => String(x.id) === aid); return a ? narrItem(a, v) : null; }
+    if(k.startsWith('nb:')){ const [, aid, v] = k.split(':'); const n = isPN(aid) && PNOTES.find(x => 'pn'+x.id === aid); const a = n ? pnArt(n) : NB.list.find(x => String(x.id) === aid); return a && NARR_V.some(x => x.k === v) ? narrItem(a, v) : null; }
     return EPS.find(x => x.id === k) || null;
   }
   const dlRing = pc => { const c = 2*Math.PI*9; return `<svg class="ring" viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="9"/><circle class="fg" cx="11" cy="11" r="9" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c*(1-Math.max(.04, pc))).toFixed(1)}"/></svg><span class="stop"></span>`; };
