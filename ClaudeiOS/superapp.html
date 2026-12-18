@@ -301,13 +301,14 @@
   /* Trailers: shorter than the screen so more of the widescreen frame shows, over a blurred still of the film */
   .wv:not(.s7) video{ inset:auto; left:0; top:calc(var(--safe-t) + 56px); width:100%; height:calc(100% - var(--safe-t) - 56px - var(--tabbar-h) - var(--safe-b) - 250px); object-fit:contain; background:transparent; }
   .wv .info h2.s7t{ margin:0; font-size:15px; }
+  .wv .info h2, .wv .info .m{ text-transform:uppercase; letter-spacing:.02em; }   /* Watch titles and director/year in capitals */
   .wv.s7 .poster{ display:none; }   /* 7s open on their own black title card, so no thumbnail */
   .wv:not(.s7) .poster{ filter:blur(26px) brightness(.3) saturate(1.4); transform:scale(1.2); }
   /* Square 7s sit in the space between the top bar and the title/buttons, shrinking on short screens so they never run under the tab bar */
   .wv.s7 video, .wv.s7 .poster{ inset:auto; left:16px; top:calc(var(--safe-t) + 56px); width:calc(100% - 32px); height:calc(100% - var(--safe-t) - 56px - var(--tabbar-h) - var(--safe-b) - 176px); object-fit:contain; object-position:center; }
   .wv .shade{ position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%); }
   .wv .info{ position:absolute; left:16px; right:76px; bottom:calc(var(--tabbar-h) + var(--safe-b) + 30px); }
-  .wv .info .k{ font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; color:rgba(255,255,255,.75); }
+  .wv .info .k{ font-family:var(--mono); font-size:10.5px; letter-spacing:.03em; color:rgba(255,255,255,.75); }
   .wv .info h2{ margin:6px 0 2px; font-size:24px; font-weight:500; line-height:1.1; text-shadow:0 1px 8px rgba(0,0,0,.4); }
   .wv .info .m{ font-size:12.5px; color:rgba(255,255,255,.8); }
   .wv .info h2.tt{ margin:8px 0 6px; } .wv .info h2.tt img{ display:block; max-width:min(72%, 260px); max-height:92px; width:auto; height:auto; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 2px 10px rgba(0,0,0,.45)); }
