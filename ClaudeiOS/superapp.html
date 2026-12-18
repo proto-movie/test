@@ -3334,9 +3334,11 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     { id:'nb:split-diopters', t:'Intro to Filmmaking: Split Diopters', slug:'split-diopters' }   // landscape Notebook short, in the same random pool
   ].map(x => ({ ...x, seven:true, u:'7s/web/' + x.slug + '.mp4', st:'7s/web/' + x.slug + '.jpg' }));
   const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  // Trailers in a fresh random order each visit, each one followed by a random 7s (never the same 7s twice in a row)
+  // Trailers in a fresh random order each visit, each one followed by a random pick from the pool (never the same one twice in a row)
   const wItems = () => {
-    const out = []; let last = null;
+    // Always open on the Split Diopters short; after that it is just part of the random pool
+    const lead = SEVENS.find(x => x.id === 'nb:split-diopters');
+    const out = lead ? [lead] : []; let last = lead || null;
     shuffle(WATCH.map(w => ({ ...w, f:critFilm(w.id) })).filter(w => w.f)).forEach(t => {
       const pool = SEVENS.filter(x => x !== last); last = pool[Math.floor(Math.random() * pool.length)];
       out.push(t, last);
