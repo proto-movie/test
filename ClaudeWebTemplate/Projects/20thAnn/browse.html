@@ -933,13 +933,13 @@
     }
     .genre-pill:hover { border-color: #323232; color: #323232; }
     .genre-pill.is-active { background: #323232; color: #fff; border-color: #323232; }
-    /* 20th Anniversary pill: rotating rainbow under a see-through white layer with MUBI blue text, and a bright rainbow rim; selected has a MUBI blue layer and white text. */
+    /* 20th Anniversary pill: solid white fill with MUBI blue text and a rotating rainbow rim; selected has a MUBI blue layer and white text. */
     /* Rainbow outline: a conic gradient in the border box, under the fill, rotating continuously. */
     @property --anniv-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
     .genre-pill--anniv {
       position: relative; overflow: hidden; border: 2px solid transparent; font-weight: 600;
-      /* The same rotating rainbow fills the pill; a see-through white layer (MUBI blue when selected) sits over the inside only, so the rim stays bright. */
-      background: linear-gradient(rgba(255,255,255,.9), rgba(255,255,255,.9)) padding-box, conic-gradient(from var(--anniv-angle), #ff4d4d, #ffb84d, #f5ff4d, #4dff88, #4dd8ff, #5b6bff, #c44dff, #ff4d4d) border-box;
+      /* The rotating rainbow sits in the border box; a solid white layer (MUBI blue when selected) covers the inside, so only the rim shows colour. */
+      background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from var(--anniv-angle), #ff4d4d, #ffb84d, #f5ff4d, #4dff88, #4dd8ff, #5b6bff, #c44dff, #ff4d4d) border-box;
       animation: annivRainbow 3s linear infinite;
     }
     @keyframes annivRainbow { to { --anniv-angle: 360deg; } }
