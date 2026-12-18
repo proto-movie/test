@@ -345,7 +345,12 @@
   .w-top b{ font-size:17px; font-weight:500; text-shadow:0 1px 6px rgba(0,0,0,.5); }
   .w-top button{ pointer-events:auto; width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.3); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; color:#fff; }
   .w-top button svg{ width:19px; height:19px; }
-  .rl-tabs{ padding-top:var(--safe-t); }
+  .rl-tabs{ padding-top:var(--safe-t); padding-left:8px; padding-right:12px; align-items:center; }
+  /* Journal tabs sit together on the left like Home's, with the saved-articles bookmark on the right */
+  .rl-tabs button[data-rl]{ flex:0 0 auto; padding:0 9px; }
+  .rl-tabs button[data-rl].on::after{ left:9px; right:9px; }
+  .rl-tabs #savedBtn{ flex:0 0 auto; width:34px; height:34px; margin-left:auto; padding:0; color:#000; display:flex; align-items:center; justify-content:center; }
+  .rl-tabs #savedBtn svg{ width:16px; height:16px; }
   .rl-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px 4px; min-height:38px; }
   .rl-head .sub{ font-size:13px; color:var(--dim); }
   .ns-tabs.scroll{ overflow-x:auto; scrollbar-width:none; } .ns-tabs.scroll::-webkit-scrollbar{ display:none; }
@@ -553,8 +558,9 @@
   .crit-sum .big{ font-size:26px; font-weight:500; line-height:1; } .crit-sum small{ display:block; font-size:12px; color:var(--dim); margin-top:4px; }
   .cq{ padding:18px 22px; border-bottom:1px solid var(--seam); }
   .cq-h{ display:flex; align-items:center; gap:10px; margin-top:10px; }
-  .cq-logo{ display:block; height:64px; width:auto; max-width:220px; object-fit:contain; object-position:left center; mix-blend-mode:multiply; }
-  .cq-logo.none{ width:64px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:500; font-size:24px; background:var(--row); }
+  .cq-logo{ display:block; height:40px; width:auto; max-width:160px; object-fit:contain; object-position:left center; mix-blend-mode:multiply; }
+  .cq > .cq-h:first-child{ margin-top:0; }
+  .cq-logo.none{ width:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:500; font-size:24px; background:var(--row); }
   .cq-h .logo{ width:34px; height:34px; border-radius:8px; object-fit:contain; background:#fff; border:1px solid var(--seam); flex-shrink:0; }
   .cq-h .logo.none{ display:flex; align-items:center; justify-content:center; font-weight:500; font-size:14px; background:var(--row); }
   .cq-h .who{ flex:1; min-width:0; } .cq-h b{ display:block; font-weight:500; font-size:14px; } .cq-h small{ font-size:12px; color:var(--dim); }
@@ -901,10 +907,9 @@
 
   <!-- JOURNAL: Notebook and Podcasts in one tab, switched by a sticky toggle like Home's -->
   <section class="view" data-view="read" id="vRead">
-    <nav class="ns-tabs rl-tabs" id="rlTabs" role="tablist"><button role="tab" data-rl="note">Notebook</button><button role="tab" data-rl="pods">Podcasts</button></nav>
+    <nav class="ns-tabs rl-tabs" id="rlTabs" role="tablist"><button role="tab" data-rl="note">Notebook</button><button role="tab" data-rl="pods">Podcasts</button><button class="round" id="savedBtn" aria-label="Saved articles"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8v12l-4-3-4 3z"/></svg></button></nav>
     <div id="rlNote">
-      <div class="rl-head"><div class="sub" id="readCount">Essays, interviews and festival reports</div>
-        <button class="round" id="savedBtn" aria-label="Saved articles"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8v12l-4-3-4 3z"/></svg></button></div>
+      <div class="rl-head"><div class="sub" id="readCount">Essays, interviews and festival reports</div></div>
       <div class="chips" id="readChips"></div>
       <div id="readFeed"></div>
     </div>
@@ -1283,8 +1288,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       ${c.n > 1 ? `<div class="crit-all">+${c.n - 1} more review${c.n - 1 === 1 ? '' : 's'}${ICON.chev}</div>` : ''}</div></button>`;
   }
   const fromCritApi = r => ({ b:(r.body || '').trim(), p:(r.critic_publication || {}).name || '', pl:(r.critic_publication || {}).image_url || '', c:(r.critics || []).map(x => x.name).join(', '), r:r.rating, d:(r.review_date || '').slice(0, 10), u:r.dead_link ? '' : (r.url || '') });
-  const cqHTML = q => `<div class="cq">${q.pl ? `<img class="cq-logo" loading="lazy" src="${esc(q.pl)}" alt="">` : `<span class="cq-logo none">${esc((q.p || '?')[0])}</span>`}<div class="cq-h">
-      <div class="who"><b>${esc(q.p || 'Critic')}</b><small>${esc([q.c, q.d && q.d <= TODAY_ISO ? fmtDate(q.d) : ''].filter(Boolean).join(' · '))}</small></div>${starsHTML(q.r)}</div>
+  const cqHTML = q => `<div class="cq">${q.pl ? `<img class="cq-logo" loading="lazy" src="${esc(q.pl)}" alt="">` : ''}<div class="cq-h">
+      <div class="who">${q.pl ? '' : `<b>${esc(q.p || 'Critic')}</b>`}<small>${esc([q.c, q.d && q.d <= TODAY_ISO ? fmtDate(q.d) : ''].filter(Boolean).join(' · '))}</small></div>${starsHTML(q.r)}</div>
       <p>“${esc(q.b)}”</p>${q.u ? `<a href="${esc(q.u)}" target="_blank" rel="noopener">Read the full review${q.p ? ' in ' + esc(q.p) : ''} ↗</a>` : ''}</div>`;
   async function openCritics(id){
     const f = critFilm(id), c = CRIT.find(x => x.id === id) || { n:0, avg:null, q:[] }; if(!f) return;
@@ -1350,11 +1355,11 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   }
   function rlShow(t){
     store.set('rlTab', t);
-    $$('#rlTabs button').forEach(b => { b.classList.toggle('on', b.dataset.rl === t); b.setAttribute('aria-selected', b.dataset.rl === t); });
+    $$('#rlTabs button[data-rl]').forEach(b => { b.classList.toggle('on', b.dataset.rl === t); b.setAttribute('aria-selected', b.dataset.rl === t); });
     $('#rlNote').hidden = t !== 'note'; $('#rlPods').hidden = t !== 'pods';
     $('#vRead').scrollTop = 0;
   }
-  $$('#rlTabs button').forEach(b => b.onclick = () => rlShow(b.dataset.rl));
+  $$('#rlTabs button[data-rl]').forEach(b => b.onclick = () => rlShow(b.dataset.rl));
   attachTabSwipe($('#vRead'), $('#rlTabs'), ['note', 'pods'], () => store.get('rlTab', 'note'), rlShow, t => $(t === 'note' ? '#rlNote' : '#rlPods'));
   function renderRead(){
     const kinds = ['all','article','interview','column','festival'];
@@ -1371,7 +1376,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       <div class="alist">${rest.map(artRow).join('')}</div><div class="read-foot" id="readFoot"></div>`;
     paintReadFoot();
   }
-  $('#savedBtn').addEventListener('click', () => { readFilter = 'saved'; renderRead(); });
+  $('#savedBtn').addEventListener('click', () => { if(store.get('rlTab', 'note') !== 'note') rlShow('note'); readFilter = 'saved'; renderRead(); });
   $('#vRead').addEventListener('scroll', e => { const v = e.currentTarget; if(readFilter !== 'saved' && !$('#rlNote').hidden && v.scrollTop + v.clientHeight > v.scrollHeight - 900) loadMoreNotebook(); }, {passive:true});
   function relatedFilms(a){
     const hay = (a.t+' '+a.s+' '+a.tags.join(' ')).toLowerCase();
