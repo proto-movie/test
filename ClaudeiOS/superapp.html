@@ -302,11 +302,11 @@
   #vDisc{ padding:0 0 calc(var(--tabbar-h) + var(--safe-b) + 24px); }
   .dz-head{ padding:calc(18px + var(--safe-t)) 16px 12px; } .dz-head h1{ margin:0; font-weight:500; font-size:30px; letter-spacing:-.01em; } .dz-head p{ margin:2px 0 0; font-size:13px; color:#6b6b6b; }
   .dz-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2px; margin:2px 0; } .dz-big + .dz-big{ margin-top:2px; }
-  .dz-grid .dz-m{ aspect-ratio:2/3; } .dz-big .dz-m{ height:calc(100vh - var(--tabbar-h) - var(--safe-b) - 4px); height:calc(100svh - var(--tabbar-h) - var(--safe-b) - 4px); } .dz-big .dz-c{ font-size:17px; } .dz-big .dz-o{ padding:70px 14px 12px; }
+  .dz-grid .dz-m{ aspect-ratio:2/3; } .dz-big .dz-m{ aspect-ratio:3/4; } .dz-big .dz-c{ font-size:17px; } .dz-big .dz-o{ padding:70px 14px 12px; }
   .dz-quad{ display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; background:#fff; } .dz-t.pic .dz-quad img{ height:100%; min-height:0; } .dz-quad{ gap:2px; }
   .dz-t{ display:block; width:100%; padding:0; text-align:left; color:#111; }
   .dz-m{ position:relative; overflow:hidden; background:#eee; }
-  .dz-o .dz-tt{ display:block; max-width:80%; max-height:38px; width:auto; height:auto; margin-bottom:5px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 1px 6px rgba(0,0,0,.4)); } .dz-big .dz-o .dz-tt{ max-width:70%; max-height:76px; margin-bottom:8px; }
+  .dz-o .dz-tt{ display:block; max-width:84%; max-height:44px; width:auto; height:auto; margin-bottom:5px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 1px 6px rgba(0,0,0,.4)); } .dz-big .dz-o .dz-tt{ max-width:76%; max-height:86px; margin-bottom:8px; }
   .dz-m img, .dz-m video{ display:block; width:100%; height:100%; object-fit:cover; }
   .dz-m video{ position:absolute; inset:0; opacity:0; transition:opacity .3s; } .dz-m video.on{ opacity:1; }
   .dz-t.pic .dz-m img{ height:100%; }
@@ -418,7 +418,12 @@
   .slide-l{ animation:slideL .28s cubic-bezier(.32,.72,0,1); } .slide-r{ animation:slideR .28s cubic-bezier(.32,.72,0,1); }
   @keyframes slideL{ from{ transform:translateX(36px); opacity:.35; } } @keyframes slideR{ from{ transform:translateX(-36px); opacity:.35; } }
   .games-date{ padding:4px 20px 2px; font-size:13px; color:#6b6b6b; }
-  #homeNotes{ padding-top:16px; padding-bottom:30px; }
+  #homeNotes{ padding-top:2px; padding-bottom:30px; }
+  .pn-lead .img{ position:relative; } .pn-lead p{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .pn-row .th{ position:relative; flex-shrink:0; width:96px; height:96px; } .pn-row .th img{ width:96px; height:96px; }
+  .pn-lead .pn-play, .pn-row .pn-play{ position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.18); color:#fff; display:flex; align-items:center; justify-content:center; }
+  .pn-lead .pn-play svg{ width:28px; height:28px; margin-left:4px; }
+  .pn-row .pn-play{ width:34px; height:34px; margin:-17px 0 0 -17px; border-width:1.5px; } .pn-row .pn-play svg{ width:15px; height:15px; margin-left:2px; }
   .pn-card{ display:block; width:calc(100% - 40px); margin:0 20px 22px; text-align:left; }
   .pn-card .img{ position:relative; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:#eee; }
   .pn-card .img img{ width:100%; height:100%; object-fit:cover; display:block; }
@@ -3854,8 +3859,15 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   }
   function renderNotes(kind){
     const list = PNOTES.filter(n => kind === 'all' || n.k === kind);
-    $('#homeNotes').innerHTML = list.map(n => `<button class="pn-card" data-pn="${n.id}"><div class="img"><img loading="lazy" src="${esc(n.img)}" alt="">${n.k === 'video' ? `<span class="pn-play">${ICON.play}</span>` : ''}<span class="badge2">${n.k === 'video' ? ICON.play + 'VIDEO ESSAY' : 'ESSAY'}</span></div>
-        <div class="k">${esc(n.pg)}${n.py ? ' · ' + n.py : ''}</div><h3>${esc(n.t)}</h3>${n.s ? `<p>${esc(n.s)}</p>` : ''}${n.a ? `<div class="by">By ${esc(n.a)}</div>` : ''}</button>`).join('');
+    // Latest note as the hero, like Notebook's lead story; the rest as a compact list
+    const list2 = [...list].sort((a, b) => (b.dt || '').localeCompare(a.dt || ''));
+    if(!list2.length){ $('#homeNotes').innerHTML = ''; return; }
+    const kind2 = n => n.k === 'video' ? 'Video essay' : 'Essay';
+    const meta = n => [n.a ? 'By ' + esc(n.a) : '', n.dt ? fmtShort(n.dt) + (n.dt.slice(0, 4) !== TODAY_ISO.slice(0, 4) ? ' ' + n.dt.slice(0, 4) : '') : ''].filter(Boolean).join(' · ');
+    const [lead, ...rest] = list2;
+    $('#homeNotes').innerHTML = `<button class="lead pn-lead" data-pn="${lead.id}"><div class="img"><img src="${esc(lead.img)}" alt="">${lead.k === 'video' ? `<span class="pn-play">${ICON.play}</span>` : ''}</div>
+        <div class="kicker" style="margin-top:14px">${kind2(lead)} · ${esc(lead.pg)}${lead.py ? ' · ' + lead.py : ''}</div><h3>${esc(lead.t)}</h3>${lead.s ? `<p>${esc(lead.s)}</p>` : ''}<div class="byline">${meta(lead)}</div></button>
+      <div class="alist">${rest.map(n => `<button class="arow pn-row" data-pn="${n.id}"><div class="txt"><div class="kicker">${kind2(n)} · ${esc(n.pg)}</div><h4>${esc(n.t)}</h4><div class="byline">${meta(n)}</div></div><div class="th"><img loading="lazy" src="${esc(n.img)}" alt="">${n.k === 'video' ? `<span class="pn-play">${ICON.play}</span>` : ''}</div></button>`).join('')}</div>`;
   }
   let hlsP = null;
   const loadHls = () => hlsP || (hlsP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'; sc.onload = () => res(window.Hls); sc.onerror = rej; document.head.appendChild(sc); }));
