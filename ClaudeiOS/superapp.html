@@ -3644,26 +3644,23 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   const wLive = () => $('#vWatch').classList.contains('active') && !$('#vWatch').classList.contains('shut');
   let dObs = null, dPick = () => {};
   function renderDisc(list){
-    // NYT-style rhythm with no gaps: a 2x2 block of four tiles, then one large tile, repeated.
-    // The large slot takes the next trailer, clip or the 2026 slideshow, so posters stay in the grid.
+    // One column of full-width tiles: two 16:9 trailers, then a 7s clip or a poster tile, repeated.
     const seen = new Set(), q = [];   // the feed repeats the short clips between trailers; the board shows each once
     list.forEach((w, i) => { if(!seen.has(w.id)){ seen.add(w.id); q.push(i); } });
-    // 7 Perfect Seconds clips and the Notebook posters always take a full-width slot; the 2x2 grids hold the trailers.
-    // The full-width items are spread evenly after the grids (7s clips and posters alternating).
+    // 7 Perfect Seconds clips (square) and the Notebook poster tiles are spread evenly between the trailers, alternating.
     const isNb = i => String(list[i].id).startsWith('nb:');   // landscape Notebook shorts (Tricks of the Trade) always take a 16:9 tile
     const isSeven = i => list[i].seven && !isNb(i), isBig = i => isSeven(i) || list[i].pic;
     const sevens = q.filter(isSeven), pics = q.filter(i => list[i].pic), rest = q.filter(i => !isBig(i) && !isNb(i)), nbs = q.filter(isNb), bigs = [], blocks = [];
     while(sevens.length || pics.length){ if(sevens.length) bigs.push(sevens.shift()); if(pics.length) bigs.push(pics.shift()); }
-    const per = Math.max(1, Math.ceil(bigs.length / Math.max(1, Math.ceil(rest.length / 4))));
+    const per = Math.max(1, Math.ceil(bigs.length / Math.max(1, Math.ceil(rest.length / 2))));
+    // Film trailers are full-width 16:9 tiles, two at a time, then the next 7s clips / posters; Notebook shorts are 16:9 too
     let g = 0;
     while(rest.length || bigs.length){
-      if(rest.length) blocks.push({ grid:rest.splice(0, 4) });
-      // Now and then a full-width 16:9 tile: a Notebook short first, otherwise a trailer
-      if(++g % 2 === 0 && (nbs.length || rest.length > 4)) blocks.push({ big:nbs.length ? nbs.shift() : rest.shift(), wide:true });
+      rest.splice(0, 2).forEach(i => blocks.push({ big:i, wide:true }));
+      if(++g === 2) nbs.splice(0).forEach(i => blocks.push({ big:i, wide:true }));
       bigs.splice(0, rest.length ? per : bigs.length).forEach(b => blocks.push({ big:b }));
     }
     nbs.forEach(i => blocks.push({ big:i, wide:true }));
-    const last = blocks[blocks.length - 1]; if(last && last.grid && last.grid.length === 1) blocks[blocks.length - 1] = { big:last.grid[0] };
     const over = (t, sub, tt) => `<div class="dz-o">${tt ? `<img class="dz-tt" loading="lazy" src="${esc(sz(tt, 400))}" alt="${esc(t)}">` : `<div class="dz-c">${esc(t)}</div>`}<div class="dz-s">${sub}</div></div>`;
     const tile = (i, big, wide) => { const w = list[i], cls = big ? ' dz-big' + (wide ? ' dz-wide' : '') : '';
       if(w.pic){   // the column's posters, uncropped, on a light mat: swipe sideways through them, dots underneath, tap to read the Notebook piece
