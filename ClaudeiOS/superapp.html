@@ -3647,8 +3647,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
       }
       const t = w.seven ? w.t : w.f.t, img = w.seven ? w.st : w.f.st;
       const sub = w.seven ? (w.id.startsWith('nb:') ? 'Notebook video' : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '') + (big && w.f.y ? ' · ' + esc(w.f.y) : '');
-      return `<button class="dz-t vid${cls}${big && w.seven && !w.id.startsWith('nb:') ? ' dz-sq' : ''}" data-dz="${i}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">
-        <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${over(t, sub, w.seven ? '' : w.tt)}</div></button>`; };
+      return `<button class="dz-t vid${cls}${big && w.seven && !w.id.startsWith('nb:') ? ' dz-sq' : ''}" data-dz="${i}" aria-label="${esc(t + ' · ' + sub)}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">
+        <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${w.seven && !w.id.startsWith('nb:') ? '' : over(t, sub, w.seven ? '' : w.tt)}</div></button>`; };
     $('#vDisc').innerHTML = `<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
       ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true)).join('')}`;
     $('#vDisc').onclick = e => { const t = e.target.closest('[data-dz]'); if(t) openFeed(+t.dataset.dz); };
