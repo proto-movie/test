@@ -302,9 +302,13 @@
   #vDisc{ padding:0 0 calc(var(--tabbar-h) + var(--safe-b) + 24px); }
   .dz-head{ padding:calc(18px + var(--safe-t)) 16px 12px; } .dz-head h1{ margin:0; font-weight:500; font-size:30px; letter-spacing:-.01em; } .dz-head p{ margin:2px 0 0; font-size:13px; color:#6b6b6b; }
   .dz-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2px; margin:2px 0; } .dz-big + .dz-big{ margin-top:2px; }
-  .dz-grid .dz-m{ aspect-ratio:2/3; } .dz-big .dz-m{ aspect-ratio:3/4; } .dz-big .dz-c{ font-size:17px; } .dz-big .dz-o{ padding:70px 14px 12px; }
-  .dz-quad{ display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; background:#fff; } .dz-t.pic .dz-quad img{ height:100%; min-height:0; } .dz-quad{ gap:2px; }
+  .dz-grid .dz-m{ aspect-ratio:2/3; } .dz-big .dz-m{ aspect-ratio:3/4; } .dz-big.dz-sq .dz-m{ aspect-ratio:1; }   /* 7 Perfect Seconds are square films */ .dz-big .dz-c{ font-size:17px; } .dz-big .dz-o{ padding:70px 14px 12px; }
   .dz-t{ display:block; width:100%; padding:0; text-align:left; color:#111; }
+  .dz-poster{ padding:16px 16px 14px; background:#f2f2f2; } .dz-big + .dz-poster, .dz-poster + .dz-big{ margin-top:2px; }
+  .dz-poster .dz-pm{ position:relative; } .dz-poster .dz-pm img{ display:block; width:100%; height:auto; max-height:none; box-shadow:0 2px 14px rgba(0,0,0,.14); }
+  .dz-poster .cnt{ position:absolute; right:8px; top:8px; padding:3px 8px; border-radius:10px; background:rgba(0,0,0,.55); color:#fff; font-size:11px; font-weight:500; }
+  .dz-poster .dz-c{ margin-top:12px; color:#111; font-size:15px; }
+  .dz-ph{ margin:0 0 12px; } .dz-ph .h{ font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#111; } .dz-ph .d{ margin-top:3px; font-size:12px; color:#777; }
   .dz-m{ position:relative; overflow:hidden; background:#eee; }
   .dz-o .dz-tt{ display:block; max-width:84%; max-height:44px; width:auto; height:auto; margin-bottom:5px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 1px 6px rgba(0,0,0,.4)); } .dz-big .dz-o .dz-tt{ max-width:76%; max-height:86px; margin-bottom:8px; }
   .dz-m img, .dz-m video{ display:block; width:100%; height:100%; object-fit:cover; }
@@ -3624,24 +3628,26 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     // The large slot takes the next trailer, clip or the 2026 slideshow, so posters stay in the grid.
     const seen = new Set(), q = [];   // the feed repeats the short clips between trailers; the board shows each once
     list.forEach((w, i) => { if(!seen.has(w.id)){ seen.add(w.id); q.push(i); } });
-    // 7 Perfect Seconds clips always take a large slot; the grid holds everything else.
-    const isSeven = i => list[i].seven && !String(list[i].id).startsWith('nb:');
-    const sevens = q.filter(isSeven), rest = q.filter(i => !isSeven(i)), blocks = [];
-    while(rest.length || sevens.length){
+    // 7 Perfect Seconds clips and the Notebook posters always take a full-width slot; the 2x2 grids hold the trailers.
+    // The full-width items are spread evenly after the grids (7s clips and posters alternating).
+    const isSeven = i => list[i].seven && !String(list[i].id).startsWith('nb:'), isBig = i => isSeven(i) || list[i].pic;
+    const sevens = q.filter(isSeven), pics = q.filter(i => list[i].pic), rest = q.filter(i => !isBig(i)), bigs = [], blocks = [];
+    while(sevens.length || pics.length){ if(sevens.length) bigs.push(sevens.shift()); if(pics.length) bigs.push(pics.shift()); }
+    const per = Math.max(1, Math.ceil(bigs.length / Math.max(1, Math.ceil(rest.length / 4))));
+    while(rest.length || bigs.length){
       if(rest.length) blocks.push({ grid:rest.splice(0, 4) });
-      if(sevens.length){ blocks.push({ big:sevens.shift() }); continue; }
-      if(!rest.length) break;
-      let k = rest.findIndex(i => !list[i].pic || list[i].show); if(k < 0) k = 0;
-      blocks.push({ big:rest.splice(k, 1)[0] });
+      bigs.splice(0, rest.length ? per : bigs.length).forEach(b => blocks.push({ big:b }));
     }
     const last = blocks[blocks.length - 1]; if(last && last.grid && last.grid.length === 1) blocks[blocks.length - 1] = { big:last.grid[0] };
     const over = (t, sub, tt) => `<div class="dz-o">${tt ? `<img class="dz-tt" loading="lazy" src="${esc(sz(tt, 400))}" alt="${esc(t)}">` : `<div class="dz-c">${esc(t)}</div>`}<div class="dz-s">${sub}</div></div>`;
     const tile = (i, big) => { const w = list[i], cls = big ? ' dz-big' : '';
-      if(w.show) return `<button class="dz-t pic${cls}" data-dz="${i}"><div class="dz-m ${big ? 'dz-quad' : ''}">${big ? w.slides.slice(0, 4).map(p => `<img loading="lazy" src="${esc(p.u)}" alt="">`).join('') : `<img loading="lazy" src="${esc(w.u)}" alt="${esc(w.t)}">`}<span class="cnt">${w.slides.length} posters</span>${over(w.t, 'Slideshow · Notebook')}</div></button>`;
-      if(w.pic) return `<button class="dz-t pic${cls}" data-dz="${i}"><div class="dz-m"><img loading="lazy" src="${esc(w.u)}" alt="${esc(w.c || w.t)}">${over(w.c || w.t, w.a === 11498 ? 'Best posters of 2026' : 'Poster of the week · ' + esc(potwDate(w.a)))}</div></button>`;
+      if(w.pic){   // the whole poster, uncropped, on a light mat with the caption underneath
+        const cap = w.show ? w.t : w.c || w.t, head = w.a === 11498 ? 'Best movie posters of 2026' : 'Movie poster of the week', when = w.show ? 'Slideshow · ' + esc(potwDate(w.a)) : esc(potwDate(w.a));
+        return `<button class="dz-t pic dz-big dz-poster" data-dz="${i}"><div class="dz-ph"><div class="h">${head}</div><div class="d">${when}</div></div><div class="dz-pm"><img loading="lazy" src="${esc(w.u)}" alt="${esc(cap)}">${w.show ? `<span class="cnt">${w.slides.length} posters</span>` : ''}</div>${w.show || !cap || cap === head ? '' : `<div class="dz-c">${esc(cap)}</div>`}</button>`;
+      }
       const t = w.seven ? w.t : w.f.t, img = w.seven ? w.st : w.f.st;
       const sub = w.seven ? (w.id.startsWith('nb:') ? 'Notebook video' : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '') + (big && w.f.y ? ' · ' + esc(w.f.y) : '');
-      return `<button class="dz-t vid${cls}" data-dz="${i}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">
+      return `<button class="dz-t vid${cls}${big && w.seven && !w.id.startsWith('nb:') ? ' dz-sq' : ''}" data-dz="${i}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">
         <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${over(t, sub, w.seven ? '' : w.tt)}</div></button>`; };
     $('#vDisc').innerHTML = `<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
       ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true)).join('')}`;
