@@ -301,16 +301,19 @@
   #vWatch{ z-index:2; }
   #vDisc{ padding:0 0 calc(var(--tabbar-h) + var(--safe-b) + 24px); }
   .dz-head{ padding:calc(18px + var(--safe-t)) 16px 12px; } .dz-head h1{ margin:0; font-weight:500; font-size:30px; letter-spacing:-.01em; } .dz-head p{ margin:2px 0 0; font-size:13px; color:#6b6b6b; }
-  .dz{ display:flex; gap:8px; padding:0 8px; align-items:flex-start; } .dz-col{ flex:1; min-width:0; display:flex; flex-direction:column; gap:14px; }
+  .dz-grid{ display:grid; grid-template-columns:1fr 1fr; }
+  .dz-grid .dz-m{ aspect-ratio:4/5; } .dz-big .dz-m{ aspect-ratio:1; } .dz-big .dz-c{ font-size:17px; } .dz-big .dz-o{ padding:70px 14px 12px; }
+  .dz-quad{ display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; background:#111; } .dz-t.pic .dz-quad img{ height:100%; min-height:0; }
   .dz-t{ display:block; width:100%; padding:0; text-align:left; color:#111; }
-  .dz-m{ position:relative; border-radius:16px; overflow:hidden; background:#eee; }
+  .dz-m{ position:relative; overflow:hidden; background:#eee; }
   .dz-m img, .dz-m video{ display:block; width:100%; height:100%; object-fit:cover; }
   .dz-m video{ position:absolute; inset:0; opacity:0; transition:opacity .3s; } .dz-m video.on{ opacity:1; }
-  .dz-t.pic .dz-m img{ height:auto; min-height:120px; }
+  .dz-t.pic .dz-m img{ height:100%; }
   .dz-m .play{ position:absolute; right:8px; top:8px; width:26px; height:26px; border-radius:50%; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; }
   .dz-m .play svg{ width:11px; height:11px; margin-left:2px; }
-  .dz-c{ padding:6px 4px 0; font-size:12.5px; line-height:1.3; font-weight:500; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .dz-s{ padding:2px 4px 0; font-size:11px; color:#777; text-transform:uppercase; letter-spacing:.04em; }
+  .dz-o{ position:absolute; left:0; right:0; bottom:0; z-index:1; padding:48px 10px 9px; background:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.8) 100%); color:#fff; pointer-events:none; }
+  .dz-c{ padding:0; color:#fff; font-size:12.5px; line-height:1.3; font-weight:500; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .dz-s{ padding:2px 0 0; font-size:10.5px; color:rgba(255,255,255,.75); text-transform:uppercase; letter-spacing:.04em; }
   .w-top .back svg{ width:20px; height:20px; }
   .wv{ position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; background:#000; color:#fff; }
   .wv video, .wv .poster{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
@@ -3579,21 +3582,27 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   const wLive = () => $('#vWatch').classList.contains('active') && !$('#vWatch').classList.contains('shut');
   let dObs = null;
   function renderDisc(list){
-    // shape of each tile: trailers 4:5, 7s clips square, posters at their own ratio (guessed 3:2 tall until loaded)
-    const est = w => w.pic ? 1.45 : w.seven ? 1 : 1.25, cols = [[], []], h = [0, 0];
-    const seen = new Set();   // the feed repeats the short clips between trailers; the board shows each once
-    list.forEach((w, i) => { if(seen.has(w.id)) return; seen.add(w.id); const c = h[0] <= h[1] ? 0 : 1; cols[c].push(i); h[c] += est(w) + .22; });
-    const tile = i => { const w = list[i];
-      if(w.show) return `<button class="dz-t pic" data-dz="${i}"><div class="dz-m"><img loading="lazy" src="${esc(w.u)}" alt="${esc(w.t)}"><span class="cnt">${w.slides.length} posters</span></div>
-        <div class="dz-c">${esc(w.t)}</div><div class="dz-s">Slideshow · Notebook</div></button>`;
-      if(w.pic) return `<button class="dz-t pic" data-dz="${i}"><div class="dz-m"><img loading="lazy" src="${esc(w.u)}" alt="${esc(w.c || w.t)}"></div>
-        <div class="dz-c">${esc(w.c || w.t)}</div><div class="dz-s">${w.a === 11498 ? 'Best posters of 2026' : 'Poster of the week · ' + esc(potwDate(w.a))}</div></button>`;
+    // NYT-style rhythm with no gaps: a 2x2 block of four tiles, then one large tile, repeated.
+    // The large slot takes the next trailer, clip or the 2026 slideshow, so posters stay in the grid.
+    const seen = new Set(), q = [];   // the feed repeats the short clips between trailers; the board shows each once
+    list.forEach((w, i) => { if(!seen.has(w.id)){ seen.add(w.id); q.push(i); } });
+    const blocks = [];
+    while(q.length){
+      const four = q.splice(0, 4); blocks.push({ grid:four });
+      if(!q.length) break;
+      let k = q.findIndex(i => !list[i].pic || list[i].show); if(k < 0) k = 0;
+      blocks.push({ big:q.splice(k, 1)[0] });
+    }
+    const over = (t, sub) => `<div class="dz-o"><div class="dz-c">${esc(t)}</div><div class="dz-s">${sub}</div></div>`;
+    const tile = (i, big) => { const w = list[i], cls = big ? ' dz-big' : '';
+      if(w.show) return `<button class="dz-t pic${cls}" data-dz="${i}"><div class="dz-m ${big ? 'dz-quad' : ''}">${big ? w.slides.slice(0, 4).map(p => `<img loading="lazy" src="${esc(p.u)}" alt="">`).join('') : `<img loading="lazy" src="${esc(w.u)}" alt="${esc(w.t)}">`}<span class="cnt">${w.slides.length} posters</span>${over(w.t, 'Slideshow · Notebook')}</div></button>`;
+      if(w.pic) return `<button class="dz-t pic${cls}" data-dz="${i}"><div class="dz-m"><img loading="lazy" src="${esc(w.u)}" alt="${esc(w.c || w.t)}">${over(w.c || w.t, w.a === 11498 ? 'Best posters of 2026' : 'Poster of the week · ' + esc(potwDate(w.a)))}</div></button>`;
       const t = w.seven ? w.t : w.f.t, img = w.seven ? w.st : w.f.st;
-      return `<button class="dz-t vid" data-dz="${i}"><div class="dz-m" style="aspect-ratio:${w.seven ? '1' : '4/5'}"><img loading="lazy" src="${esc(img)}" alt="">
-        <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span></div>
-        <div class="dz-c">${esc(t)}</div><div class="dz-s">${w.seven ? (w.id.startsWith('nb:') ? 'Notebook video' : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '')}</div></button>`; };
+      const sub = w.seven ? (w.id.startsWith('nb:') ? 'Notebook video' : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '') + (big && w.f.y ? ' · ' + esc(w.f.y) : '');
+      return `<button class="dz-t vid${cls}" data-dz="${i}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">
+        <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${over(t, sub)}</div></button>`; };
     $('#vDisc').innerHTML = `<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
-      <div class="dz">${cols.map(c => `<div class="dz-col">${c.map(tile).join('')}</div>`).join('')}</div>`;
+      ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true)).join('')}`;
     $('#vDisc').onclick = e => { const t = e.target.closest('[data-dz]'); if(t) openFeed(+t.dataset.dz); };
     // silent previews: video tiles play while they are mostly on screen
     if(dObs) dObs.disconnect();
