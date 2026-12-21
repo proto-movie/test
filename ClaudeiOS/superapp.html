@@ -57,7 +57,7 @@
   body.has-player .view, body.has-player .push-body{ padding-bottom:calc(var(--tabbar-h) + var(--safe-b) + 92px); }
 
   .head{ display:flex; align-items:center; justify-content:space-between; padding:calc(18px + var(--safe-t)) 20px 10px; }
-  .head h1{ margin:0; font-weight:500; font-size:30px; letter-spacing:-.01em; }
+  .head h1{ margin:0; font-weight:500; font-size:30px; letter-spacing:-.03em; }
   .head .sub{ font-size:13px; color:var(--dim); margin-top:2px; }
   .logo{ display:flex; align-items:center; gap:9px; font-weight:bold; font-size:21px; letter-spacing:.04em; }
   .logo svg{ width:22px; height:22px; }
@@ -65,7 +65,7 @@
     display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:500; color:var(--dim); }
 
   .sec{ display:flex; align-items:baseline; justify-content:space-between; padding:26px 20px 10px; }
-  .sec h2{ margin:0; font-size:17px; font-weight:500; letter-spacing:-.005em; }
+  .sec h2{ margin:0; font-size:17px; font-weight:500; letter-spacing:-.02em; }
   .sec a, .sec button.link{ font-size:13px; color:var(--dim); }
   .kicker{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--lime); }
 
@@ -300,13 +300,17 @@
   #vWatch.shut{ display:none !important; }
   #vWatch{ z-index:2; }
   #vDisc{ padding:0 0 calc(var(--tabbar-h) + var(--safe-b) + 24px); }
-  .dz-head{ padding:calc(18px + var(--safe-t)) 16px 12px; } .dz-head h1{ margin:0; font-weight:500; font-size:30px; letter-spacing:-.01em; } .dz-head p{ margin:2px 0 0; font-size:13px; color:#6b6b6b; }
+  .dz-head{ padding:calc(18px + var(--safe-t)) 16px 12px; } .dz-head h1{ margin:0; font-weight:500; font-size:30px; letter-spacing:-.03em; } .dz-head p{ margin:2px 0 0; font-size:13px; color:#6b6b6b; }
   .dz-grid{ display:grid; grid-template-columns:1fr 1fr; gap:4px; margin:4px 0; } .dz-big + .dz-big{ margin-top:4px; }
-  .dz-grid .dz-m{ aspect-ratio:2/3; } .dz-big .dz-m{ aspect-ratio:3/4; } .dz-big.dz-sq .dz-m{ aspect-ratio:1; }   /* 7 Perfect Seconds are square films */ .dz-big .dz-c{ font-size:17px; } .dz-big .dz-o{ padding:70px 14px 12px; }
+  .dz-grid .dz-m{ aspect-ratio:2/3; } .dz-big .dz-m{ aspect-ratio:3/4; } .dz-big.dz-sq .dz-m{ aspect-ratio:1; } .dz-big.dz-wide .dz-m{ aspect-ratio:16/9; } .dz-big.dz-wide .dz-o{ padding-top:40px; } .dz-big.dz-wide .dz-o .dz-tt{ max-width:55%; max-height:60px; margin-bottom:5px; } .dz-big.dz-wide .dz-c{ font-size:15px; }   /* 7 Perfect Seconds are square films */ .dz-big .dz-c{ font-size:17px; } .dz-big .dz-o{ padding:70px 14px 12px; }
   .dz-t{ display:block; width:100%; padding:0; text-align:left; color:#111; }
-  .dz-poster{ padding:16px 16px 14px; background:#f2f2f2; } .dz-big + .dz-poster, .dz-poster + .dz-big{ margin-top:4px; }
-  .dz-poster .dz-pm{ position:relative; } .dz-poster .dz-pm img{ display:block; width:100%; height:auto; max-height:none; box-shadow:0 2px 14px rgba(0,0,0,.14); }
-  .dz-poster .cnt{ position:absolute; right:8px; top:8px; padding:3px 8px; border-radius:10px; background:rgba(0,0,0,.55); color:#fff; font-size:11px; font-weight:500; }
+  .dz-poster{ padding:16px 16px 14px; background:#f6f1e7; }   /* light cream mat */ .dz-big + .dz-poster, .dz-poster + .dz-big{ margin-top:4px; }
+  .dz-poster{ cursor:pointer; } .dz-poster .dz-pm{ position:relative; margin:0 -16px; }
+  /* Sideways slideshow of the column's posters, each one whole (contain) in the same frame */
+  .dz-poster .dz-sl{ display:flex; aspect-ratio:4/5; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
+  .dz-poster .dz-sl::-webkit-scrollbar{ display:none; }
+  .dz-poster .dz-sl img{ flex:0 0 100%; width:100%; height:100%; padding:0 16px; box-sizing:border-box; object-fit:contain; scroll-snap-align:center; scroll-snap-stop:always; filter:drop-shadow(0 2px 10px rgba(0,0,0,.16)); }
+  .dz-dots{ display:flex; justify-content:center; gap:5px; margin-top:12px; } .dz-dots i{ width:6px; height:6px; border-radius:50%; background:rgba(0,0,0,.2); transition:background .2s, width .2s; } .dz-dots i.on{ background:#111; width:16px; border-radius:3px; }
   .dz-poster .dz-c{ margin-top:12px; color:#111; font-size:15px; }
   .dz-ph{ margin:0 0 12px; } .dz-ph .h{ font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#111; } .dz-ph .d{ margin-top:3px; font-size:12px; color:#777; }
   .dz-m{ position:relative; overflow:hidden; background:#eee; }
@@ -398,14 +402,12 @@
   .w-top b{ font-size:17px; font-weight:500; text-shadow:0 1px 6px rgba(0,0,0,.5); }
   .w-top button{ pointer-events:auto; width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.3); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; color:#fff; }
   .w-top button svg{ width:19px; height:19px; }
-  .rl-title{ padding-bottom:4px; }
+  .rl-title{ padding-bottom:4px; } .rl-title #savedBtn{ width:36px; height:36px; padding:0; color:#000; display:flex; align-items:center; justify-content:center; } .rl-title #savedBtn svg{ width:18px; height:18px; }
   .rl-tabs{ padding-left:8px; padding-right:12px; align-items:center; }
   /* Journal tabs sit together on the left like Home's, with the saved-articles bookmark on the right */
   .rl-tabs button[data-rl]{ flex:0 0 auto; padding:0 9px; }
   .rl-tabs button[data-rl].on::after{ left:9px; right:9px; }
   .rl-tabs{ overflow-x:auto; scrollbar-width:none; } .rl-tabs::-webkit-scrollbar{ display:none; }
-  .rl-tabs #savedBtn{ flex:0 0 auto; width:34px; height:34px; margin-left:auto; padding:0; color:#000; display:flex; align-items:center; justify-content:center; position:sticky; right:0; background:#fff; box-shadow:-10px 0 10px #fff; border-radius:0; }
-  .rl-tabs #savedBtn svg{ width:16px; height:16px; }
   .rl-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px 4px; min-height:38px; }
   .rl-head .sub{ font-size:13px; color:var(--dim); }
   .ns-tabs.scroll{ overflow-x:auto; scrollbar-width:none; } .ns-tabs.scroll::-webkit-scrollbar{ display:none; }
@@ -1027,8 +1029,8 @@
 
   <!-- JOURNAL: Notebook and Podcasts in one tab, switched by a sticky toggle like Home's -->
   <section class="view" data-view="read" id="vRead">
-    <div class="head rl-title"><h1>Journal</h1></div>
-    <nav class="ns-tabs rl-tabs" id="rlTabs" role="tablist"><button role="tab" data-rl="note">Notebook</button><button role="tab" data-rl="pods">Podcasts</button><button role="tab" data-rl="critics">Critic Reviews</button><button role="tab" data-rl="notes">Program Notes</button><button class="round" id="savedBtn" aria-label="Saved articles"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8v12l-4-3-4 3z"/></svg></button></nav>
+    <div class="head rl-title"><h1>Journal</h1><button class="round" id="savedBtn" aria-label="Saved articles"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8v12l-4-3-4 3z"/></svg></button></div>
+    <nav class="ns-tabs rl-tabs" id="rlTabs" role="tablist"><button role="tab" data-rl="note">Notebook</button><button role="tab" data-rl="pods">Podcasts</button><button role="tab" data-rl="critics">Critic Reviews</button><button role="tab" data-rl="notes">Program Notes</button></nav>
     <div id="rlNote">
       <div class="rl-head"><div class="sub" id="readCount">Essays, interviews and festival reports</div></div>
       <div class="chips" id="readChips"></div>
@@ -3495,7 +3497,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     { id:'7s:2001', t:'2001: A Space Odyssey', y:1968, slug:'2001-a-space-odyssey' },
     { id:'7s:casablanca', t:'Casablanca', y:1942, slug:'casablanca' },
     { id:'7s:steamboat', t:'Steamboat Bill, Jr.', y:1928, slug:'steamboat-bill-jr' },
-    { id:'nb:split-diopters', t:'Tricks of the Trade', slug:'split-diopters' }   // landscape Notebook short, in the same random pool
+    { id:'nb:split-diopters', t:'Tricks of the Trade', sub:'Split Diopters', slug:'split-diopters' }   // landscape Notebook short, in the same random pool
   ].map(x => ({ ...x, seven:true, u:'7s/web/' + x.slug + '.mp4', st:'7s/web/' + x.slug + '.jpg' }));
   // Poster images from Notebook's 2026 poster columns (Movie Poster of the Week, The Best Movie Posters of 2026)
   const POSTER_ARTS = {"11498": "The Best Movie Posters of 2026", "11472": "Seven Questions for Seven Designers", "11449": "F.W. Murnau’s “Faust”", "11434": "The Posters of the 1976 New York Film Festival", "11418": "The Film Posters of David Lance Goines", "11399": "The Best of Movie Poster of the Day, Part 31", "11384": "Tony Stella in Memoriam", "11362": "The Posters of the First Cannes Film Festival", "11341": "“Ponderosa” and the Top Ten Favorite Movie Posters of Designer Caspar Newbolt", "11320": "“Chilly Scenes of Winter” and the Posters of Nancy Stahl", "11305": "The Posters of Béla Tarr"};
@@ -3630,7 +3632,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   }
   /* ---------- Discover board (Pinterest-style) ---------- */
   const wLive = () => $('#vWatch').classList.contains('active') && !$('#vWatch').classList.contains('shut');
-  let dObs = null;
+  let dObs = null, dPick = () => {};
   function renderDisc(list){
     // NYT-style rhythm with no gaps: a 2x2 block of four tiles, then one large tile, repeated.
     // The large slot takes the next trailer, clip or the 2026 slideshow, so posters stay in the grid.
@@ -3638,41 +3640,61 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     list.forEach((w, i) => { if(!seen.has(w.id)){ seen.add(w.id); q.push(i); } });
     // 7 Perfect Seconds clips and the Notebook posters always take a full-width slot; the 2x2 grids hold the trailers.
     // The full-width items are spread evenly after the grids (7s clips and posters alternating).
-    const isSeven = i => list[i].seven && !String(list[i].id).startsWith('nb:'), isBig = i => isSeven(i) || list[i].pic;
-    const sevens = q.filter(isSeven), pics = q.filter(i => list[i].pic), rest = q.filter(i => !isBig(i)), bigs = [], blocks = [];
+    const isNb = i => String(list[i].id).startsWith('nb:');   // landscape Notebook shorts (Tricks of the Trade) always take a 16:9 tile
+    const isSeven = i => list[i].seven && !isNb(i), isBig = i => isSeven(i) || list[i].pic;
+    const sevens = q.filter(isSeven), pics = q.filter(i => list[i].pic), rest = q.filter(i => !isBig(i) && !isNb(i)), nbs = q.filter(isNb), bigs = [], blocks = [];
     while(sevens.length || pics.length){ if(sevens.length) bigs.push(sevens.shift()); if(pics.length) bigs.push(pics.shift()); }
     const per = Math.max(1, Math.ceil(bigs.length / Math.max(1, Math.ceil(rest.length / 4))));
+    let g = 0;
     while(rest.length || bigs.length){
       if(rest.length) blocks.push({ grid:rest.splice(0, 4) });
+      // Now and then a full-width 16:9 tile: a Notebook short first, otherwise a trailer
+      if(++g % 2 === 0 && (nbs.length || rest.length > 4)) blocks.push({ big:nbs.length ? nbs.shift() : rest.shift(), wide:true });
       bigs.splice(0, rest.length ? per : bigs.length).forEach(b => blocks.push({ big:b }));
     }
+    nbs.forEach(i => blocks.push({ big:i, wide:true }));
     const last = blocks[blocks.length - 1]; if(last && last.grid && last.grid.length === 1) blocks[blocks.length - 1] = { big:last.grid[0] };
     const over = (t, sub, tt) => `<div class="dz-o">${tt ? `<img class="dz-tt" loading="lazy" src="${esc(sz(tt, 400))}" alt="${esc(t)}">` : `<div class="dz-c">${esc(t)}</div>`}<div class="dz-s">${sub}</div></div>`;
-    const tile = (i, big) => { const w = list[i], cls = big ? ' dz-big' : '';
-      if(w.pic){   // the whole poster, uncropped, on a light mat with the caption underneath
-        const cap = w.show ? w.t : w.c || w.t, head = w.a === 11498 ? 'Best movie posters of 2026' : 'Movie poster of the week', when = esc(potwDate(w.a));
-        return `<button class="dz-t pic dz-big dz-poster" data-dz="${i}"><div class="dz-ph"><div class="h">${head}</div><div class="d">${when}</div></div><div class="dz-pm"><img loading="lazy" src="${esc(w.u)}" alt="${esc(cap)}">${w.show ? `<span class="cnt">${w.slides.length} posters</span>` : ''}</div>${w.a === 11498 || !cap ? '' : `<div class="dz-c">${esc(cap)}</div>`}</button>`;
+    const tile = (i, big, wide) => { const w = list[i], cls = big ? ' dz-big' + (wide ? ' dz-wide' : '') : '';
+      if(w.pic){   // the column's posters, uncropped, on a light mat: swipe sideways through them, dots underneath, tap to read the Notebook piece
+        const cap = w.show ? w.t : w.c || w.t, head = w.a === 11498 ? 'Best movie posters of 2026' : 'Movie poster of the week', when = esc(potwDate(w.a)), sl = w.show ? w.slides : [w];
+        return `<div class="dz-t pic dz-big dz-poster" data-dz-art="${w.a}" role="link" tabindex="0" aria-label="${esc(w.t)} in Notebook"><div class="dz-ph"><div class="h">${head}</div><div class="d">${when}</div></div><div class="dz-pm"><div class="dz-sl">${sl.map((p, n) => `<img loading="${n ? 'lazy' : 'eager'}" src="${esc(p.u)}" alt="${esc(p.c || cap)}">`).join('')}</div></div>${sl.length > 1 ? `<div class="dz-dots">${sl.map((_, n) => `<i class="${n ? '' : 'on'}"></i>`).join('')}</div>` : ''}${w.a === 11498 || !cap ? '' : `<div class="dz-c">${esc(cap)}</div>`}</div>`;
       }
       const t = w.seven ? w.t : w.f.t, img = w.seven ? w.st : w.f.st;
-      const sub = w.seven ? (w.id.startsWith('nb:') ? 'Notebook video' : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '') + (big && w.f.y ? ' · ' + esc(w.f.y) : '');
+      const sub = w.seven ? (w.id.startsWith('nb:') ? esc(w.sub || 'Notebook video') : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '') + (big && w.f.y ? ' · ' + esc(w.f.y) : '');
       return `<button class="dz-t vid${cls}${big && w.seven && !w.id.startsWith('nb:') ? ' dz-sq' : ''}" data-dz="${i}" aria-label="${esc(t + ' · ' + sub)}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">
         <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${w.seven && !w.id.startsWith('nb:') ? '' : over(t, sub, w.seven ? '' : w.tt)}</div></button>`; };
     $('#vDisc').innerHTML = `<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
-      ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true)).join('')}`;
-    $('#vDisc').onclick = e => { const t = e.target.closest('[data-dz]'); if(t) openFeed(+t.dataset.dz); };
-    // silent previews: video tiles play while they are mostly on screen
+      ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true, b.wide)).join('')}`;
+    $('#vDisc').onclick = e => { const a = e.target.closest('[data-dz-art]'); if(a){ openArticle(+a.dataset.dzArt); return; } const t = e.target.closest('[data-dz]'); if(t) openFeed(+t.dataset.dz); };
+    $('#vDisc').onkeydown = e => { const a = e.target.closest('[data-dz-art]'); if(a && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openArticle(+a.dataset.dzArt); } };
+    $$('#vDisc .dz-poster .dz-sl').forEach(sl => { const dots = sl.closest('.dz-poster').querySelectorAll('.dz-dots i'); if(!dots.length) return;
+      sl.addEventListener('scroll', () => { const n = Math.round(sl.scrollLeft / sl.clientWidth); dots.forEach((d, k) => d.classList.toggle('on', k === n)); }, { passive:true }); });
+    // One preview at a time: the video tile most in view plays, with sound unless the feed is muted
     if(dObs) dObs.disconnect();
-    dObs = new IntersectionObserver(ents => ents.forEach(en => {
-      const v = en.target.querySelector('video'); if(!v) return;
-      if(en.isIntersecting && en.intersectionRatio > .6 && discOn() && $$('#vDisc video').filter(x => !x.paused).length < 3){ if(!v.getAttribute('src')) v.src = v.dataset.src; v.play().then(() => v.classList.add('on')).catch(() => {}); }
-      else { v.pause(); if(!en.isIntersecting && v.getAttribute('src')){ v.classList.remove('on'); v.removeAttribute('src'); v.load(); } }
-    }), { root:$('#vDisc'), threshold:[0, .6] });
+    const dVis = new Map();
+    dObs = new IntersectionObserver(ents => {
+      ents.forEach(en => { dVis.set(en.target, en.isIntersecting ? en.intersectionRatio : 0);
+        const v = en.target.querySelector('video');
+        if(!en.isIntersecting && v.getAttribute('src')){ v.pause(); v.classList.remove('on'); v.removeAttribute('src'); v.load(); } });
+      dPick();
+    }, { root:$('#vDisc'), threshold:[0, .25, .5, .6, .75, .9, 1] });
+    dPick = () => {
+      let best = null, top = .5;
+      dVis.forEach((r, t) => { if(r > top){ top = r; best = t; } });
+      $$('#vDisc .dz-t.vid video').forEach(v => { if(!best || v.parentNode.parentNode !== best){ if(!v.paused) v.pause(); } });
+      if(!best || !discOn()) return;
+      const v = best.querySelector('video'); if(!v.paused) return;
+      if(!v.getAttribute('src')) v.src = v.dataset.src;
+      v.muted = wMuted; if(!wMuted && player.playing) audio.pause();
+      v.play().then(() => v.classList.add('on')).catch(e => { if(!v.muted && e && e.name === 'NotAllowedError'){ v.muted = true; v.play().then(() => v.classList.add('on')).catch(() => {}); } });   // no sound allowed yet: play silently
+    };
     $$('#vDisc .dz-t.vid').forEach(t => dObs.observe(t));
   }
   const discOn = () => $('#vDisc').classList.contains('active') && $('#vWatch').classList.contains('shut');
   function discActive(on){
     $$('#vDisc video').forEach(v => { if(!on) v.pause(); });
-    if(on && dObs){ const all = $$('#vDisc .dz-t.vid'); dObs.disconnect(); all.forEach(t => dObs.observe(t)); }
+    if(on && dObs){ const all = $$('#vDisc .dz-t.vid'); dObs.disconnect(); all.forEach(t => dObs.observe(t)); dPick(); }
   }
   function openFeed(i){
     discActive(false);
