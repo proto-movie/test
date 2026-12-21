@@ -1648,7 +1648,7 @@
     .fp-stars button.is-on { color: #ffd200; }
     .fp-h-sm { font-size: 16px; font-weight: 500; line-height: 16px; text-transform: uppercase; margin: 0 0 8px; }
     .fp-copy { font-size: 14px; font-weight: 300; line-height: 19.6px; }
-    /* Floating "MUBI Director Pick" switch (films with a pick only): swaps Synopsis for the director's quote. */
+    /* Floating "MUBI Director Pick" switch (films with a pick only): swaps Our take for the director's quote. */
     .fp-pick-toggle { position: fixed; left: 24px; bottom: 24px; z-index: 900; display: none; align-items: center; gap: 10px;
       padding: 10px 14px 10px 16px; border-radius: 999px; background: rgba(20,20,20,0.88); color: #fff; cursor: pointer;
       font-family: Riforma, sans-serif; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.2px;
@@ -1953,7 +1953,7 @@
       <div class="fp-cols">
         <div class="fp-info" id="fpInfo"></div>
         <div id="fpSynopsisCol"><h2 class="fp-h-sm" id="fpSynopsisHead">Synopsis</h2><div class="fp-copy" id="fpSynopsis"></div></div>
-        <div id="fpTakeCol"><h2 class="fp-h-sm">Our take</h2><div class="fp-copy" id="fpTake"></div></div>
+        <div id="fpTakeCol"><h2 class="fp-h-sm" id="fpTakeHead">Our take</h2><div class="fp-copy" id="fpTake"></div></div>
         <div class="fp-trailer-col"><button class="fp-trailer" id="fpTrailerBtn"><svg width="8" height="10" viewBox="0 0 12 14" fill="currentColor"><path d="M0 0l12 7-12 7z"/></svg>Trailer</button></div>
       </div>
     </div>
@@ -2263,12 +2263,14 @@ function setupDirectorPick(f) {
   const toggle = document.getElementById('fpPickToggle'), input = document.getElementById('fpPickInput');
   toggle.classList.toggle('is-available', !!pick);
   if (!pick) return;
-  const synopsisHTML = document.getElementById('fpSynopsis').innerHTML;
+  const takeHTML = document.getElementById('fpTake').innerHTML;
+  const takeCol = document.getElementById('fpTakeCol'), takeHidden = takeCol.style.visibility;
+  const firstName = pick.by.split(', ')[0].split(' ')[0];
   const show = () => {
-    document.getElementById('fpSynopsisHead').textContent = input.checked ? 'MUBI Director Pick' : 'Synopsis';
-    document.getElementById('fpSynopsis').innerHTML = input.checked
-      ? `<p class="fp-pick-quote">“${pick.quote}”</p><a class="fp-pick-who" href="${pick.url}">${pick.img ? `<img class="fp-pick-img" src="${pick.img}" alt="">` : ''}<div><div class="fp-pick-by">${pick.by.split(', ')[0]}</div>${pick.by.includes(', ') ? `<div class="fp-pick-role">${pick.by.split(', ').slice(1).join(', ')}</div>` : ''}</div></a>` : synopsisHTML;
-    if (input.checked) document.getElementById('fpSynopsisCol').style.visibility = '';
+    document.getElementById('fpTakeHead').textContent = input.checked ? `Hand-picked by ${firstName.toUpperCase()}` : 'Our take';
+    document.getElementById('fpTake').innerHTML = input.checked
+      ? `<p class="fp-pick-quote">“${pick.quote}”</p><a class="fp-pick-who" href="${pick.url}">${pick.img ? `<img class="fp-pick-img" src="${pick.img}" alt="">` : ''}<div><div class="fp-pick-by">${pick.by.split(', ')[0]}</div>${pick.by.includes(', ') ? `<div class="fp-pick-role">${pick.by.split(', ').slice(1).join(', ')}</div>` : ''}</div></a>` : takeHTML;
+    takeCol.style.visibility = input.checked ? '' : takeHidden;
   };
   input.onchange = show;
   show();
@@ -2416,9 +2418,9 @@ function render(d) {
   });
   $('fpSynopsis').innerHTML = f.short_synopsis_html || esc(f.short_synopsis);
   if (!f.short_synopsis) $('fpSynopsisCol').style.visibility = 'hidden';
-  setupDirectorPick(f);
   $('fpTake').innerHTML = f.default_editorial_html || esc(f.default_editorial);
   if (!f.default_editorial) $('fpTakeCol').style.visibility = 'hidden';
+  setupDirectorPick(f);
   $('fpStickyTitle').textContent = f.title;
   $('fpStickyDir').textContent = (f.directors || []).map(x => x.name).join(', ');
 
