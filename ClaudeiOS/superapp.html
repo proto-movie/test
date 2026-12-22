@@ -939,6 +939,53 @@
   .pctl .pp .spin-sm{ width:24px !important; height:24px !important; border-color:rgba(255,255,255,.35); border-top-color:#fff; }
   .spin{ width:22px; height:22px; border-radius:50%; border:2px solid var(--seam-2); border-top-color:var(--text); animation:spin .8s linear infinite; }
   @keyframes spin{ to{ transform:rotate(360deg); } }
+  /* ---------- Film detail page, after mubi.com's film page (mobile) ---------- */
+  .fd-hero{ position:relative; aspect-ratio:4/5; max-height:78vh; width:100%; background:#111; overflow:hidden; color:#fff; }
+  .fd-hero > img, .fd-hero > video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .fd-hero > video{ background:#000; object-fit:contain; z-index:2; }
+  .fd-hero::after{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 45%, rgba(0,0,0,.82) 100%); pointer-events:none; }
+  .fd-hero.playing::after, .fd-hero.playing .fd-h{ opacity:0; pointer-events:none; }
+  .fd-h{ position:absolute; z-index:1; left:20px; right:20px; bottom:18px; transition:opacity .2s; }
+  .fd-rate{ position:absolute; z-index:1; right:16px; top:calc(var(--safe-t) + 62px); text-align:right; text-shadow:0 1px 6px rgba(0,0,0,.5); }
+  .fd-rate b{ font-size:20px; font-weight:500; } .fd-rate b small{ font-size:12px; opacity:.85; } .fd-rate div{ font-size:11px; opacity:.85; margin-top:1px; }
+  .fd-ey{ font-size:11px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; opacity:.92; }
+  .fd-t{ margin:6px 0 10px; font-size:30px; font-weight:500; line-height:1.02; letter-spacing:-.02em; text-transform:uppercase; }
+  .fd-tt{ display:block; max-width:78%; max-height:110px; width:auto; height:auto; margin:8px 0 12px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 2px 10px rgba(0,0,0,.4)); }
+  .fd-by{ font-size:13px; } .fd-by b{ font-weight:600; } .fd-cy{ font-size:13px; margin-top:2px; opacity:.92; }
+  .fd-g{ font-size:12.5px; margin-top:6px; opacity:.85; }
+  .fd-meta{ display:flex; align-items:center; gap:10px; margin-top:8px; font-size:12px; }
+  .fd-meta .cr{ padding:1px 5px; border:1px solid rgba(255,255,255,.8); border-radius:3px; font-size:10px; font-weight:600; letter-spacing:.04em; }
+  .fd-acts{ display:flex; gap:8px; padding:16px 20px 4px; }
+  .fd-acts .btn{ flex:1; justify-content:center; }
+  .fd-icons{ display:flex; gap:22px; padding:14px 20px 6px; }
+  .fd-icons button{ display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; color:var(--text); }
+  .fd-icons .ic{ width:40px; height:40px; border-radius:50%; border:1px solid var(--seam-2); display:flex; align-items:center; justify-content:center; }
+  .fd-icons .ic svg{ width:18px; height:18px; } .fd-icons .on .ic{ background:var(--blue); border-color:var(--blue); color:#fff; }
+  .fd-sec{ padding:22px 20px 0; }
+  .fd-sec > h2{ margin:0 0 10px; font-size:13px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:baseline; }
+  .fd-sec > h2 a, .fd-sec > h2 button{ font-size:12.5px; font-weight:500; letter-spacing:0; text-transform:none; color:var(--dim); }
+  .fd-copy{ margin:0; font-size:14.5px; line-height:1.5; color:var(--text); } .fd-copy p{ margin:0 0 10px; }
+  .fd-quote{ margin:18px 20px 0; padding-left:12px; border-left:2px solid var(--text); font-family:var(--serif); font-size:18px; line-height:1.3; }
+  .fd-quote small{ display:block; margin-top:4px; font-family:var(--font); font-size:12px; color:var(--dim); }
+  .fd-row{ display:flex; gap:12px; overflow-x:auto; scrollbar-width:none; margin:0 -20px; padding:0 20px 4px; scroll-snap-type:x proximity; } .fd-row::-webkit-scrollbar{ display:none; }
+  .fd-cast{ flex:0 0 84px; text-align:center; scroll-snap-align:start; }
+  .fd-cast .av{ width:72px; height:72px; margin:0 auto 6px; border-radius:50%; overflow:hidden; background:var(--row); display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--dim); }
+  .fd-cast .av img{ width:100%; height:100%; object-fit:cover; }
+  .fd-cast .n{ font-size:12px; font-weight:500; line-height:1.2; } .fd-cast .c{ font-size:11px; color:var(--dim); margin-top:2px; line-height:1.2; }
+  .fd-aw{ display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--seam); } .fd-aw:first-of-type{ border-top:0; padding-top:0; }
+  .fd-aw img{ width:44px; height:44px; object-fit:contain; flex-shrink:0; } .fd-aw .n{ font-size:13.5px; font-weight:600; } .fd-aw .e{ font-size:12.5px; color:var(--dim); margin-top:2px; line-height:1.35; }
+  .fd-col{ flex:0 0 72%; scroll-snap-align:start; text-align:left; }
+  .fd-col .img{ position:relative; aspect-ratio:16/9; border-radius:8px; overflow:hidden; background:var(--row); }
+  .fd-col .img img{ width:100%; height:100%; object-fit:cover; } .fd-col .img .tt{ position:absolute; left:10px; bottom:10px; max-width:70%; max-height:44px; width:auto; height:auto; object-fit:contain; }
+  .fd-col .t{ margin-top:7px; font-size:13px; font-weight:500; } .fd-col .m{ font-size:12px; color:var(--dim); margin-top:2px; }
+  .fd-crit{ padding:12px 0; border-top:1px solid var(--seam); } .fd-crit:first-of-type{ border-top:0; padding-top:0; }
+  .fd-crit p{ margin:0 0 6px; font-family:var(--serif); font-size:15.5px; line-height:1.35; } .fd-crit .w{ font-size:12px; color:var(--dim); display:flex; gap:8px; align-items:center; }
+  .fd-crit .w img{ height:16px; width:auto; max-width:90px; object-fit:contain; }
+  .fd-sum{ display:flex; align-items:center; gap:10px; margin-bottom:12px; font-size:13px; color:var(--dim); } .fd-sum b{ font-size:22px; font-weight:500; color:var(--text); }
+  .fd-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px 10px; }
+  .fd-grid button{ text-align:left; } .fd-grid .img{ aspect-ratio:16/9; border-radius:6px; overflow:hidden; background:var(--row); } .fd-grid img{ width:100%; height:100%; object-fit:cover; }
+  .fd-grid .t{ margin-top:6px; font-size:12.5px; font-weight:500; line-height:1.25; } .fd-grid .m{ font-size:11.5px; color:var(--dim); margin-top:1px; }
+  .fd-foot{ height:calc(var(--tabbar-h) + var(--safe-b) + 40px); }
   .person{ padding:0 20px; text-align:center; }
   .person img{ width:120px; height:120px; border-radius:50%; object-fit:cover; margin:0 auto 14px; background:var(--row); }
   .person h1{ margin:0 0 10px; font-size:26px; font-weight:500; }
@@ -1220,6 +1267,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     const l = e.target.closest('[data-list]'); if(l){ openList(l.dataset.list); return; }
     const n = e.target.closest('[data-ns]'); if(n){ openNS(n.dataset.ns); return; }
     const f = e.target.closest('[data-film]'); if(f){ openFilm(+f.dataset.film); return; }
+    const fp = e.target.closest('[data-fp]'); if(fp){ openFilmPage(fp.dataset.fp); return; }
+    const ps = e.target.closest('[data-person]'); if(ps){ openPerson(ps.dataset.person); return; }
     const pn = e.target.closest('[data-pn]'); if(pn){ const n = PNOTES.find(x => x.id === +pn.dataset.pn); n && n.k === 'video' ? openVideoNote(n) : openNote(+pn.dataset.pn); return; }
     const cr = e.target.closest('[data-crit]'); if(cr){ openCritics(+cr.dataset.crit); return; }
     const a = e.target.closest('[data-art]'); if(a){ openArticle(+a.dataset.art); return; }
@@ -1247,6 +1296,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     if(instant){ p.style.transition = 'none'; p.classList.remove('open'); p.offsetHeight; p.style.transition = ''; }
     else p.classList.remove('open');
     document.body.classList.remove('lm-full');
+    $$('#pushBody video').forEach(v => v.pause());   // e.g. a film page trailer
     stopGameTimers();
     renderGamesHub();
   }
@@ -1256,7 +1306,8 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   /* ---------- watchlist + film sheet ---------- */
   let watch = new Set(store.get('watchlist', []));
   function toggleWatch(id){ watch.has(id) ? watch.delete(id) : watch.add(id); store.set('watchlist', [...watch]); toast(watch.has(id) ? 'Added to your Watchlist' : 'Removed from your Watchlist'); return watch.has(id); }
-  function openFilm(id){
+  function openFilm(id){ return openFilmPage(id); }   // every film opens its detail page
+  function openFilmSheet(id){
     const f = filmById(id); if(!f) return;
     const on = watch.has(id);
     $('#sheet').innerHTML = `
@@ -1354,6 +1405,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   }
   function openNS(key){
     const it = NSI[key]; if(!it) return;
+    if(!it.s && key.startsWith('films/')) return openFilmPage(key.slice(6));   // films open their detail page; series keep the sheet
     const on = () => watch.has(key);
     $('#sheet').innerHTML = `
       <div class="img"><img src="${esc(sz(it.img, 1000))}" alt="" style="${it.fp?'object-position:'+it.fp:''}"><span class="grab"></span></div>
@@ -1625,6 +1677,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
   /* Films and people linked from articles: fetched from the API and shown in the app */
   const artOf = (d, fmt) => ((d.artworks || []).find(x => x.format === fmt) || {}).image_url || '';
   async function openFilmSlug(key){
+    if(key.startsWith('films/')) return openFilmPage(key.slice(6));
     if(NSI[key]) return openNS(key);
     toast('Loading…');
     try{
@@ -1637,6 +1690,68 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         q:d.press_quote || null, cm:cons.availability === 'upcoming' ? (((cons.film_date_message || {}).tile || {}).text || 'Coming soon') : '' };
       openNS(key);
     }catch(err){ toast('Couldn\'t load that film'); }
+  }
+  /* ---------- Film detail page (after mubi.com's mobile film page) ----------
+     Hero still with rating, eyebrow, title, director, countries, year, genres, length and rating badge; Watch / Trailer;
+     Watchlist, Rate, Share; press quote; Synopsis; Our take; Awards & festivals; Cast & crew; Showing as part of;
+     Critics reviews; Articles from the Notebook; More like this. Everything comes live from the MUBI API. */
+  let fdSeq = 0;
+  async function openFilmPage(ref){
+    const seq = ++fdSeq; toast('Loading…');
+    let d; try{ d = await api('/films/' + encodeURIComponent(ref)); }catch(err){ toast('Couldn\'t load that film'); return; }
+    if(seq !== fdSeq) return;
+    const id = d.id, key = NSI['films/' + d.slug] ? 'films/' + d.slug : filmById(id) ? id : 'films/' + d.slug;
+    const st = (d.stills || {}).retina || d.still_url || '', fpt = d.still_focal_point, pos = fpt ? `${Math.round(fpt.x * 100)}% ${Math.round(fpt.y * 100)}%` : 'center';
+    const hl = d.highlighted_industry_event_entry, cons = d.consumable || {}, soon = cons.availability === 'upcoming';
+    const ey = d.mubi_release ? 'A MUBI Release' : hl ? `${hl.status === 'won' ? 'Winner' : 'Nominee'} · ${(hl.industry_event || {}).name || ''}` : '';
+    const dirs = (d.directors || []).map(x => `<b data-person="${esc(x.slug)}">${esc(x.name)}</b>`).join(', ');
+    const tr = (d.optimised_trailers || []).find(x => x.profile === '720p') || (d.optimised_trailers || [])[0];
+    const trUrl = tr ? tr.url : d.trailer_url || '';
+    const cr = d.content_rating && d.content_rating.rating_code;
+    const on = () => watch.has(key);
+    const icon = (k, ic, label, cls) => `<button data-fd="${k}" class="${cls || ''}"><span class="ic">${ic}</span>${label}</button>`;
+    openPush(`
+      <div class="fd-hero" id="fdHero"><img src="${esc(st)}" alt="" style="object-position:${pos}">
+        ${d.average_rating_out_of_ten ? `<div class="fd-rate"><b>★ ${d.average_rating_out_of_ten.toFixed(1)}<small>/10</small></b><div>${(d.number_of_ratings || 0).toLocaleString('en-GB')} ratings</div></div>` : ''}
+        <div class="fd-h">${ey ? `<div class="fd-ey">${esc(ey)}</div>` : ''}
+          ${d.title_treatment_url ? `<img class="fd-tt" src="${esc(sz(d.title_treatment_url, 600))}" alt="${esc(d.title)}">` : `<h1 class="fd-t">${esc(d.title)}</h1>`}
+          ${dirs ? `<div class="fd-by">Directed by ${dirs}</div>` : ''}
+          <div class="fd-cy">${esc([(d.historic_countries || []).join(', '), d.year].filter(Boolean).join(', '))}</div>
+          ${(d.genres || []).length ? `<div class="fd-g">${esc(d.genres.join(', '))}</div>` : ''}
+          <div class="fd-meta">${d.duration ? `<span>${d.duration} min</span>` : ''}${cr ? `<span class="cr">${esc(cr)}</span>` : ''}</div></div></div>
+      <div class="fd-acts"><button class="btn btn-primary" data-mock="${soon ? esc(((cons.film_date_message || {}).tile || {}).text || 'Coming soon') : 'Playback is mocked in this concept'}">${ICON.play}${soon ? 'Coming soon' : 'Watch'}</button>
+        ${trUrl ? `<button class="btn btn-ghost" data-fd="trailer">${ICON.play}Trailer</button>` : ''}</div>
+      <div class="fd-icons">${icon('wl', on() ? ICON.check : ICON.plus, 'Watchlist', on() ? 'on' : '')}${icon('rate', ICON.star, 'Rate')}${icon('share', ICON.share, 'Share')}</div>
+      ${d.press_quote ? `<blockquote class="fd-quote">“${esc(d.press_quote.quote)}”<small>${esc(d.press_quote.source)}</small></blockquote>` : ''}
+      ${d.short_synopsis ? `<section class="fd-sec"><h2>Synopsis</h2><div class="fd-copy">${d.short_synopsis_html || esc(d.short_synopsis)}</div></section>` : ''}
+      ${d.default_editorial ? `<section class="fd-sec"><h2>Our take</h2><div class="fd-copy">${d.default_editorial_html || esc(d.default_editorial)}</div></section>` : ''}
+      <div id="fdAw"></div><div id="fdCast"></div><div id="fdCols"></div><div id="fdCrit"></div><div id="fdNb"></div><div id="fdRel"></div><div class="fd-foot"></div>`, d.title);
+    $('#push').classList.add('light');
+    const hero = $('#fdHero');
+    $('#pushBody').querySelectorAll('[data-fd]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.fd;
+      if(k === 'wl'){ toggleWatch(key); b.classList.toggle('on', on()); b.querySelector('.ic').innerHTML = on() ? ICON.check : ICON.plus; syncHeroWatch(); renderMenu(); }
+      else if(k === 'rate') toast('Rating is mocked in this concept');
+      else if(k === 'share'){ if(navigator.share) navigator.share({ title:d.title, url:d.web_url }).catch(() => {}); else toast('Sharing is mocked in this concept'); }
+      else if(k === 'trailer'){ let v = hero.querySelector('video'); if(!v){ v = document.createElement('video'); v.src = trUrl; v.controls = true; v.playsInline = true; hero.appendChild(v);
+          v.addEventListener('ended', () => { v.remove(); hero.classList.remove('playing'); }); }
+        hero.classList.add('playing'); hero.scrollIntoView({ behavior:'smooth' }); if(player.playing) audio.pause(); v.play().catch(() => {}); }
+    });
+    const put = (sel, html) => { if(seq === fdSeq && $(sel)) $(sel).innerHTML = html; };
+    const get = path => api(path).catch(() => null);
+    get(`/films/${id}/industry_events`).then(ev => { if(!ev || !ev.length) return;
+      put('#fdAw', `<section class="fd-sec"><h2>Awards &amp; festivals</h2>${ev.map(x => `<div class="fd-aw">${x.logo_url ? `<img loading="lazy" src="${esc(x.logo_url)}" alt="">` : ''}<div><div class="n">${esc(x.name)}${x.year ? ' ' + esc(x.year) : ''}</div><div class="e">${(x.entries || []).map(esc).join('<br>')}</div></div></div>`).join('')}</section>`); });
+    get(`/films/${id}/cast_members?per_page=20`).then(j => { const cm = j && j.cast_members || []; if(!cm.length) return;
+      put('#fdCast', `<section class="fd-sec"><h2>Cast &amp; crew${d.cast_members_count > cm.length ? `<span style="font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--dim)">${d.cast_members_count} people</span>` : ''}</h2><div class="fd-row">${cm.map(c => `<button class="fd-cast" data-person="${esc(c.slug)}"><div class="av">${c.image_url ? `<img loading="lazy" src="${esc(c.image_url)}" alt="">` : esc((c.name || '?')[0])}</div><div class="n">${esc(c.name)}</div><div class="c">${esc(c.display_credits || '')}</div></button>`).join('')}</div></section>`); });
+    get(`/films/${id}/film_groups`).then(j => { const gs = j && j.film_groups || []; if(!gs.length) return;
+      put('#fdCols', `<section class="fd-sec"><h2>Showing as part of</h2><div class="fd-row">${gs.map(g => `<a class="fd-col" href="${esc(g.web_url)}" target="_blank" rel="noopener"><div class="img"><img loading="lazy" src="${esc(g.image)}" alt="" style="object-position:${g.focal_point ? Math.round(g.focal_point.x * 100) + '% ' + Math.round(g.focal_point.y * 100) + '%' : 'center'}">${g.title_treatment_url ? `<img class="tt" loading="lazy" src="${esc(sz(g.title_treatment_url, 400))}" alt="">` : ''}</div><div class="t">${esc(g.full_title || g.title)}</div><div class="m">${g.total_items ? g.total_items + ' films' : ''}</div></a>`).join('')}</div></section>`); });
+    get(`/films/${id}/critic_reviews?per_page=3`).then(j => { const rv = (j && j.critic_reviews || []).map(fromCritApi).filter(q => q.b); if(!rv.length) return;
+      const n = (j.meta && j.meta.total_count) || rv.length, avg = d.critic_review_rating;
+      put('#fdCrit', `<section class="fd-sec"><h2>Critics reviews<button data-crit="${id}">See all ${n}</button></h2>${avg ? `<div class="fd-sum"><b>${(+avg).toFixed(1)}</b>${starsHTML(+avg)}<span>${n} review${n === 1 ? '' : 's'}</span></div>` : ''}
+        ${rv.map(q => `<div class="fd-crit"><p>“${esc(q.b)}”</p><div class="w">${q.pl ? `<img loading="lazy" src="${esc(q.pl)}" alt="${esc(q.p)}">` : `<b>${esc(q.p)}</b>`}<span>${esc(q.c)}</span>${starsHTML(q.r)}</div></div>`).join('')}</section>`); });
+    get(`/films/${id}/notebook_posts`).then(ps => { if(!ps || !ps.length) return;
+      put('#fdNb', `<section class="fd-sec"><h2>Articles from the Notebook</h2><div class="alist" style="margin:0 -20px">${ps.slice(0, 6).map(a => `<button class="arow" data-art="${a.id}"><div class="txt"><div class="kicker">${esc((a.authors || []).map(x => x.name).join(', '))}</div><h4>${esc(a.title)}</h4><div class="byline">${a.published_at ? fmtShort(a.published_at.slice(0, 10)) : ''}</div></div>${a.image_url && (a.image_url.w690 || a.image_url.w320) ? `<img loading="lazy" src="${esc(a.image_url.w320 || a.image_url.w690)}" alt="">` : ''}</button>`).join('')}</div></section>`); });
+    get(`/films/${id}/related_films`).then(rl => { if(!rl || !rl.length) return;
+      put('#fdRel', `<section class="fd-sec"><h2>More like this</h2><div class="fd-grid">${rl.slice(0, 12).map(f => `<button data-fp="${esc(f.slug)}"><div class="img"><img loading="lazy" src="${esc((f.stills || {}).medium || f.still_url || '')}" alt=""></div><div class="t">${esc(f.title)}</div><div class="m">${esc([(f.directors || []).map(x => x.name).join(', '), f.year].filter(Boolean).join(' · '))}</div></button>`).join('')}</div></section>`); });
   }
   async function openPerson(slug){
     toast('Loading…');
