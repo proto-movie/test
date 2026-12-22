@@ -3908,7 +3908,8 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       }
       const t = w.seven ? w.t : w.f.t, img = w.seven ? w.st : w.f.st;
       const sub = w.seven ? (w.id.startsWith('nb:') ? esc(w.sub || 'Notebook video') : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '') + (big && w.f.y ? ' · ' + esc(w.f.y) : '');
-      return `<div class="dz-t vid${cls}${big && w.seven && !w.id.startsWith('nb:') ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + sub)}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">${dzBm(w.seven ? w.id : 'tr:' + w.id)}
+      const s7 = w.seven && !w.id.startsWith('nb:');   // only 7 Perfect Seconds play by themselves; trailers and the Notebook video wait for a tap
+      return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + sub)}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">${w.seven ? dzBm(w.id) : ''}
         <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${w.seven && !w.id.startsWith('nb:') ? '' : over(t, sub, w.seven ? '' : w.tt)}</div></div>`; };
     $('#vDisc').innerHTML = `<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
       ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true, b.wide)).join('')}`;
@@ -3938,7 +3939,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       if(block && block.classList.contains('dz-grid')){   // two-column row: the left trailer first, the right once the row passes the middle
         const rr = block.getBoundingClientRect(); best = block.children[block.children.length > 1 && rr.top + rr.height / 2 < mid ? 1 : 0];
       } else if(block && block.classList.contains('vid')) best = block;
-      if(best && !best.classList.contains('vid')) best = null;
+      if(best && !best.classList.contains('dz-auto')) best = null;   // a trailer or the Notebook video in focus stays still until tapped
       $$('#vDisc .dz-t.vid video').forEach(v => { if(!best || v.parentNode.parentNode !== best){ if(!v.paused) v.pause(); } });
       if(!best || !discOn()) return;
       const v = best.querySelector('video'); if(!v.paused) return;
