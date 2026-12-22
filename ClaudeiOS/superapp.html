@@ -263,6 +263,41 @@
   .gstats div{ flex:1; background:var(--surface); border-radius:12px; padding:12px; }
   .gstats b{ display:block; font-size:24px; font-weight:500; }
   .gstats span{ font-size:11.5px; color:var(--dim); }
+  .gcard.ta-score{ background:#F6C76E; } .gcard.ta-director{ background:#9BC4F5; }
+  .gcard.ta-poster{ background:#12141c; color:#fff; flex-direction:row; gap:14px; min-height:132px; }
+  .gcard.ta-poster .ta-th{ width:64px; aspect-ratio:2/3; object-fit:cover; border-radius:6px; flex-shrink:0; filter:blur(5px) brightness(.8); }
+  .gcard.ta-poster > div{ flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; }
+  .gcard.ta-poster .gplay{ background:#fff; color:#12141c; }
+  .ta-ic{ width:30px; height:30px; }
+  .ta-top{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--dim); margin-bottom:10px; } .ta-top b{ color:var(--text); font-weight:600; }
+  .ta-film{ display:flex; gap:12px; align-items:center; padding:12px; border-radius:12px; background:var(--surface); }
+  .ta-film img{ width:104px; aspect-ratio:16/9; object-fit:cover; border-radius:6px; flex-shrink:0; background:var(--row); }
+  .ta-film .k{ font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  .ta-film .t{ font-size:18px; font-weight:500; margin-top:3px; line-height:1.2; } .ta-film .m{ font-size:12.5px; color:var(--dim); margin-top:2px; }
+  .ta-opts{ display:grid; gap:8px; margin-top:12px; } .ta-opts.two{ grid-template-columns:1fr 1fr; }
+  .ta-opt{ min-height:48px; border-radius:12px; border:1px solid var(--seam-2); font-size:15px; font-weight:500; text-align:left; padding:8px 14px; line-height:1.2; transition:background .2s, color .2s; }
+  .ta-opt.good{ background:#2f9e6b; border-color:#2f9e6b; color:#fff; } .ta-opt.bad{ background:#d6564f; border-color:#d6564f; color:#fff; }
+  .ta-opt:disabled{ cursor:default; }
+  .ta-poster{ position:relative; width:58%; margin:0 auto; aspect-ratio:2/3; border-radius:8px; overflow:hidden; background:#12141c; }
+  .ta-poster img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .ta-tiles{ position:absolute; inset:0; display:grid; grid-template-columns:repeat(6, 1fr); grid-template-rows:repeat(8, 1fr); }
+  .ta-tiles i{ background:#1d1f27; box-shadow:inset 0 0 0 .5px rgba(255,255,255,.07); transition:opacity .45s; } .ta-tiles i.off{ opacity:0; }
+  .ta-rev{ display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12.5px; color:var(--dim); } .ta-rev .gbtn{ height:34px; padding:0 14px; font-size:13px; }
+  .ta-log{ margin-top:14px; text-align:left; } .ta-log div{ display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--seam); font-size:14px; } .ta-log div:first-child{ border-top:0; }
+  .ta-log .ok{ color:#2f9e6b; font-weight:700; } .ta-log .no{ color:#d6564f; font-weight:700; } .ta-log .p{ margin-left:auto; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .lb-when{ font-size:11.5px; font-weight:500; letter-spacing:.04em; color:var(--dim); text-transform:uppercase; }
+  .lb{ margin:0 20px; background:var(--surface); border-radius:14px; padding:4px 14px; }
+  .lb-row{ display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--seam); font-size:14px; }
+  .lb-row:first-child{ border-top:0; }
+  .lb-row .rk{ width:18px; font-variant-numeric:tabular-nums; color:var(--dim); font-size:13px; }
+  .lb-row .av{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:#12141c; flex-shrink:0; }
+  .lb-row .h{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb-row .pts{ font-variant-numeric:tabular-nums; font-weight:600; }
+  .lb-gap{ text-align:center; color:var(--dim); letter-spacing:.3em; padding:2px 0 4px; font-size:12px; }
+  .lb-row.you{ margin:0 -14px; padding:10px 14px; background:#12141c; color:#fff; border-radius:0 0 14px 14px; border-top:0; }
+  .lb-row.you .rk{ color:rgba(255,255,255,.6); } .lb-row.you .av{ background:#fff; }
+  .lb-row.you.top{ border-radius:10px; margin:4px -10px; padding:10px; }
+  .lb-note{ margin:8px 20px 0; font-size:12px; color:var(--dim); line-height:1.4; }
 
   /* MENU */
   .profile{ display:flex; align-items:center; gap:14px; padding:8px 20px 6px; }
@@ -1134,6 +1169,10 @@
       <div class="gstats" id="gStats"></div>
     <div class="sec"><h2>Today's puzzles</h2></div>
     <div class="games-grid" id="gamesGrid"></div>
+    <div class="sec"><h2>Team A</h2></div>
+    <div class="games-grid" id="taGrid"></div>
+    <div class="sec"><h2>Leaderboard<span class="lb-when">Today · Global</span></h2></div>
+    <div class="lb" id="gBoard"></div>
     <div class="sec"><h2>How it works</h2></div>
     <p style="margin:0 20px;font-size:13.5px;line-height:1.5;color:var(--dim)">A new set of puzzles every day at midnight, drawn from films on MUBI. Every answer links back to the film, so a lucky guess can turn into tonight's watch. This is a concept: progress is kept in this browser only.</p>
   </section>
@@ -2071,12 +2110,112 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     const keys = Object.keys(GAMES), solved = keys.filter(g => (gstate(g)||{}).won).length;
     $('#gStats').innerHTML = `<div><b>${solvedCount()}/${keys.length*GN}</b><span>Puzzles solved</span></div><div><b>${streak()}</b><span>Day streak</span></div><div><b>${Object.keys(store.get('gameHistory', {})).length}</b><span>Days played</span></div>`;
     $('#gamesGrid').innerHTML = lmCardHTML() + grCardHTML() + keys.map((g,i) => gcardHTML(g, i===0 && keys.length % 2 === 1)).join('');
+    $('#taGrid').innerHTML = Object.keys(TA).map(taCard).join('');
+    renderBoard();
+  }
+  /* Leaderboard: today's points. Yours come from today's puzzles (100 a solve, 25 a game played, 10 a day of streak);
+     the other players are a mocked crowd that changes each day, as accounts are mocked in this concept. */
+  /* ---------- TEAM A: Lantern's quick-fire games (Score Guesser, Director Match, Poster Reveal), rebuilt on the
+     bundled catalogue. One set of rounds a day, the same for everyone; points go to the leaderboard. ---------- */
+  const TA_IC = {
+    score:'<svg class="ta-ic" viewBox="0 0 24 24" fill="#12141c"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z"/></svg>',
+    director:'<svg class="ta-ic" viewBox="0 0 24 24" fill="none" stroke="#12141c" stroke-width="1.8" stroke-linejoin="round"><path d="M3 9h18v11H3z"/><path d="M3 9l2.5-5 15 3.5L21 9"/><path d="M8.5 4.8L7 8.3M14 6l-1.5 3.3"/></svg>'
+  };
+  const TA = {
+    score:{ name:'Score Guesser', desc:'How close are you to MUBI’s rating?', n:4, salt:11 },
+    director:{ name:'Director Match', desc:'Who directed this film?', n:5, salt:23 },
+    poster:{ name:'Poster Reveal', desc:'Blocks disappear. Guess before it’s all revealed.', n:5, salt:37 }
+  };
+  const taKey = k => 'ta.' + k + '.' + DAYKEY;
+  const taState = k => store.get(taKey(k), { i:0, pts:0, log:[] });
+  function taRounds(k){
+    const r = rng(DAY * 101 + TA[k].salt), pool = FILMS.filter(f => f.st && f.r && f.d && (k !== 'poster' || f.pv));
+    const films = pick(pool, TA[k].n, r), sh = a => pick(a, a.length, r);
+    return films.map(f => {
+      let right, others;
+      if(k === 'score'){
+        right = f.r.toFixed(1); const seen = new Set([right]);
+        others = sh([-1.6, -1.1, -.7, -.4, .4, .7, 1.1, 1.6]).map(d => Math.min(10, Math.max(1, f.r + d)).toFixed(1)).filter(v => !seen.has(v) && seen.add(v)).slice(0, 3);
+      } else if(k === 'director'){
+        right = dir1(f); others = [...new Set(sh(pool).map(dir1))].filter(d => d !== right).slice(0, 3);
+      } else { right = f.t; others = sh(pool).map(x => x.t).filter(t => t !== right).slice(0, 3); }
+      return { f, right, opts:sh([right, ...others]) };
+    });
+  }
+  function taCard(k){
+    const g = TA[k], st = taState(k), done = st.i >= g.n, stat = done ? st.pts + ' points today' : st.i ? 'Round ' + (st.i + 1) + ' of ' + g.n : g.n + ' rounds';
+    const foot = `<div class="gfoot"><span class="gplay">${done ? 'Result' : st.i ? 'Continue' : 'Play'}</span><span class="gstat">${stat}</span></div>`;
+    if(k === 'poster'){ const f = taRounds(k)[0].f;
+      return `<button class="gcard ta-poster wide ${done ? 'done' : ''}" data-game="ta-poster"><img class="ta-th" src="${esc(f.pv)}" alt=""><div><div><div class="gname">${g.name}</div><div class="gdesc">${g.desc}</div></div>${foot}</div></button>`; }
+    return `<button class="gcard ta-${k} ${done ? 'done' : ''}" data-game="ta-${k}"><div>${TA_IC[k]}<div class="gname" style="margin-top:10px">${g.name}</div><div class="gdesc">${g.desc}</div></div>${foot}</button>`;
+  }
+  function taOpen(k){
+    const g = TA[k], rounds = taRounds(k), st = taState(k);
+    openPush(`<div class="push-pad"></div><div class="ghead"><h1>${g.name}</h1><p>${g.desc}</p></div>
+      <div class="gwrap"><div class="ta-top"><span id="taRound"></span><b id="taPts"></b></div><div id="taQ"></div><div class="ta-opts" id="taOpts"></div><div class="gmsg" id="taMsg"></div><div id="taEnd"></div></div>`, g.name);
+    let pct = 0, locked = false;
+    const save = () => { store.set(taKey(k), st); renderBoard(); };
+    function round(){
+      stopGameTimers(); locked = false;
+      $('#taPts').textContent = st.pts + ' pts';
+      if(st.i >= g.n) return end();
+      const R = rounds[st.i], f = R.f;
+      $('#taRound').textContent = (k === 'poster' ? 'Film ' : 'Round ') + (st.i + 1) + ' of ' + g.n; $('#taMsg').textContent = '';
+      if(k === 'poster'){
+        const order = pick(Array.from({length:48}, (_, i) => i), 48, rng(DAY + st.i * 7)); let shown = 0;
+        $('#taQ').innerHTML = `<div class="ta-poster"><img src="${esc(f.pv)}" alt="A film poster, partly hidden"><div class="ta-tiles" id="taTiles">${'<i></i>'.repeat(48)}</div></div>
+          <div class="ta-rev"><span id="taPct">0% revealed</span><button class="gbtn" id="taMore">Reveal more</button></div>`;
+        const tiles = $$('#taTiles i');
+        const reveal = n => { for(let j = 0; j < n && shown < 48; j++) tiles[order[shown++]].classList.add('off'); pct = Math.round(shown / 48 * 100); $('#taPct').textContent = pct + '% revealed'; };
+        const tick = () => { if(locked) return; reveal(1); if(shown < 48) gameTimers.push(setTimeout(tick, 700)); };
+        reveal(2); gameTimers.push(setTimeout(tick, 700));
+        $('#taMore').onclick = () => reveal(6);
+      } else {
+        $('#taQ').innerHTML = `<div class="ta-film"><img src="${esc(f.stS || f.st)}" alt=""><div><div class="k">${k === 'score' ? 'What’s this film’s MUBI score?' : 'Who directed this film?'}</div><div class="t">${esc(f.t)}</div><div class="m">${esc(k === 'score' ? dir1(f) + ' · ' + f.y : country1(f) + ' · ' + f.y)}</div></div></div>`;
+      }
+      $('#taOpts').className = 'ta-opts' + (k === 'poster' ? ' two' : '');
+      $('#taOpts').innerHTML = R.opts.map(o => `<button class="ta-opt" data-o="${esc(o)}">${k === 'score' ? '★ ' : ''}${esc(o)}</button>`).join('');
+      $('#taOpts').onclick = e => { const b = e.target.closest('[data-o]'); if(!b || locked) return; locked = true; stopGameTimers();
+        const ok = b.dataset.o === R.right, pts = ok ? (k === 'poster' ? Math.max(10, 100 - pct) : 50) : 0;
+        $$('#taOpts .ta-opt').forEach(x => { x.disabled = true; if(x.dataset.o === R.right) x.classList.add('good'); else if(x === b) x.classList.add('bad'); });
+        if(k === 'poster') $$('#taTiles i').forEach(i => i.classList.add('off'));
+        $('#taMsg').innerHTML = ok ? `<b>+${pts}</b> points` : `It was <b>${esc(k === 'score' ? '★ ' + R.right : R.right)}</b>`;
+        st.log.push({ t:f.t, id:f.id, ok, pts }); st.pts += pts; st.i++; save();
+        gameTimers.push(setTimeout(round, 1300));
+      };
+    }
+    function end(){
+      $('#taRound').textContent = 'Today’s set'; $('#taQ').innerHTML = ''; $('#taOpts').innerHTML = ''; $('#taMsg').textContent = '';
+      const right = st.log.filter(x => x.ok).length;
+      $('#taEnd').innerHTML = `<div class="result"><h3>${right} of ${g.n} · ${st.pts} points</h3><p>A new set arrives at midnight.</p>
+        <div class="ta-log">${st.log.map(x => `<div><span class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✓' : '✕'}</span><button data-film="${x.id}" style="text-align:left">${esc(x.t)}</button><span class="p">${x.pts ? '+' + x.pts : '0'}</span></div>`).join('')}</div>
+        <div class="gbtns"><button class="gbtn solid" data-go="games">More games</button></div></div>`;
+    }
+    round();
+  }
+
+  const LB_NAMES = ['reel_to_real', 'kino_priya', 'the_double_feature', 'grain_index', 'final_reel', 'nitrate_nights', 'jump_cut_jo', 'long_take', 'deep_focus', 'cinephile_sam', 'match_cut', 'slow_cinema'];
+  const LB_COLS = ['#F4A6C8', '#B9A6F4', '#7FD6C2', '#F6C76E', '#9BC4F5', '#F59B7F'];
+  function myPoints(){
+    const day = (store.get('gameHistory', {}))[DAYKEY] || {}, vals = Object.values(day);
+    const ta = Object.keys(TA).reduce((t, k) => t + (taState(k).pts || 0), 0);
+    return vals.filter(v => v).length * 100 + vals.filter(v => !v).length * 25 + ta + (vals.length || ta ? streak() * 10 : 0);
+  }
+  function renderBoard(){
+    const el = $('#gBoard'); if(!el) return;
+    const r = rng(DAY * 7919 + 13), crowd = pick(LB_NAMES, 9, r).map((h, i) => ({ h:'@' + h, pts:Math.round(640 - i * (35 + r() * 25)), c:LB_COLS[i % LB_COLS.length] }));
+    const me = { h:'You', pts:myPoints(), you:true };
+    const all = [...crowd, me].sort((a, b) => b.pts - a.pts || (a.you ? 1 : -1)), rank = all.indexOf(me) + 1;
+    const row = (p, i) => `<div class="lb-row${p.you ? ' you' + (i < 6 ? ' top' : '') : ''}"><span class="rk">${i + 1}</span><span class="av" style="background:${p.c || '#fff'}">${p.you ? 'Y' : esc(p.h[1].toUpperCase())}</span><span class="h">${esc(p.h)}</span><span class="pts">${p.pts}</span></div>`;
+    el.innerHTML = all.slice(0, 6).map(row).join('') + (rank > 6 ? `<div class="lb-gap">· · ·</div>${row(me, rank - 1)}` : '');
+    if(!$('#gBoardNote')) el.insertAdjacentHTML('afterend', '<p class="lb-note" id="gBoardNote">100 points for each puzzle you solve today and 25 for each one you play, plus your Team A points and 10 for every day of your streak. A new board starts at midnight.</p>');
   }
   let gameTimers = [];
   function stopGameTimers(){ gameTimers.forEach(clearTimeout); gameTimers = []; document.onkeydown = null; }
   function openGame(g){
     stopGameTimers(); document.onkeyup = null;
     if(g === 'miasma'){ gMiasma(); return; }
+    if(g.startsWith('ta-')){ taOpen(g.slice(3)); return; }
     if(g === 'rainbow'){ gRainbow(); return; }
     ({ cross:gCross, auteur:gAuteur, title:() => gWordle('title'), reel:() => gWordle('reel'), double:gDouble, still:gStill, timeline:gTimeline })[g]();
     pzMount(g);
