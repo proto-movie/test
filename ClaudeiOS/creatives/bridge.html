@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130d">
+<title>The Bridge · Dailies</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="dailies.css">
+<style>
+/* per-game ColorChecker accent identity (green — the 7th patch) */
+:root{--accent:#6cc06f;--accent-rgb:108,192,111;--accent-ink:#0e2110;--accent-soft:rgba(108,192,111,.15);--accent-line:rgba(108,192,111,.5)}
+:root[data-theme="light"]{--accent:#3b8a45;--accent-rgb:59,138,69;--accent-ink:#fff;--accent-soft:rgba(59,138,69,.12);--accent-line:rgba(59,138,69,.45)}
+/* The Bridge — link a start actor to a target through films they share, in as few hops as possible. */
+.objective{font-family:var(--mono);font-size:.8rem;line-height:1.5;color:var(--muted);margin:2px 2px 4px}
+.objective b{color:var(--ink);font-weight:700}
+.chain{display:flex;flex-direction:column;margin-top:14px}
+.node{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:11px 13px;animation:rise .35s var(--ease-out) both}
+.node .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:.78rem;font-weight:700;color:var(--accent);background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.32)}
+.node .nm{font-family:var(--display);font-size:1rem;font-weight:600;line-height:1.2}
+.node .role{display:block;font-family:var(--mono);font-size:.6rem;color:var(--faint);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.node.start .av{color:var(--ink);background:var(--surface-2);border-color:var(--line)}
+.node.target{border-style:dashed;background:transparent}
+.node.target .av{color:var(--faint);background:transparent;border-color:var(--line)}
+.node.target .nm{color:var(--faint)}
+.node.target.hit{border-style:solid;background:var(--correct-soft);border-color:var(--accent-line)}
+.node.target.hit .av{color:var(--correct);background:rgba(var(--accent-rgb),.14);border-color:var(--accent-line)}
+.node.target.hit .nm{color:var(--ink)}
+.conn{display:flex;align-items:center;gap:9px;padding:7px 0 7px 19px;margin-left:18px;border-left:2px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:.74rem}
+.conn svg{width:14px;height:14px;color:var(--faint);flex:none}
+.conn.open{border-left-style:dashed;color:var(--faint)}
+.conn b{color:var(--ink);font-weight:700}
+.conn .yr{color:var(--faint)}
+.par-line{font-family:var(--mono);font-size:.62rem;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin:8px 2px 0}
+.actions-row{display:flex;gap:9px;margin-top:12px}
+.actions-row .btn{flex:1}
+.result-screen .r-path{margin:16px 0 4px;padding:14px 16px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 var(--r) var(--r) 0;font-size:.86rem;line-height:1.6}
+.result-screen .r-path .lbl{font-family:var(--mono);font-size:.6rem;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin-bottom:7px}
+.result-screen .r-path b{font-family:var(--display);font-weight:600}
+.result-screen .r-path .v{color:var(--muted)}
+/* actor typeahead avatar in result rows */
+.result-row .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--accent);background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar" id="topbar"></header>
+  <header class="dayhead" id="dayhead"></header>
+  <section class="stage-wrap">
+    <p class="objective" id="objective"></p>
+    <div class="chain" id="chain"></div>
+    <p class="par-line" id="parLine"></p>
+  </section>
+  <section class="controls" id="controls">
+    <div class="status-row">
+      <span class="score"><span class="value" id="linksVal">0</span><span class="unit">links</span></span>
+      <span class="lives"><span class="lives-label">Par</span><span class="value" id="parVal" style="font-family:var(--dot);font-size:1.2rem;color:var(--accent)">—</span></span>
+    </div>
+    <div class="search" id="search">
+      <div class="results" id="results" role="listbox"></div>
+      <div class="search-field" id="searchField">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="guessInput" type="search" autocomplete="off" spellcheck="false" placeholder="Name a co-star of the last actor…" role="combobox" aria-expanded="false" aria-controls="results">
+      </div>
+    </div>
+    <div class="actions-row">
+      <button class="btn btn-ghost" id="undoBtn">Undo</button>
+      <button class="btn btn-ghost" id="revealBtn">Reveal shortest</button>
+    </div>
+  </section>
+  <section class="result-screen" id="resultScreen"></section>
+</main>
+
+<dialog id="helpDialog"><div class="sheet"><button class="dialog-close" data-close aria-label="Close">✕</button><h2>The Bridge</h2><p class="lede">Link the start actor to the target through films they share.</p>
+  <ul class="rules"><li class="rule"><span class="num hot">★</span><p>Name a <strong>co-star</strong> of the last actor — someone they shared a film with.</p></li><li class="rule"><span class="num">↘</span><p>Keep building the chain until you reach the <strong>target</strong>.</p></li><li class="rule"><span class="num">∎</span><p><strong>Par</strong> is the shortest possible bridge. Match it or beat it.</p></li></ul>
+  <button class="btn btn-primary btn-block" data-close>Got it</button></div></dialog>
+<dialog id="statsDialog"><div class="sheet"><button class="dialog-close" data-close aria-label="Close">✕</button><h2>Your stats</h2><p class="lede" id="statsLede"></p>
+  <div class="scorecard" style="margin:0"><div class="cell"><span class="big" id="stPlayed">0</span><span class="lbl">Played</span></div><div class="cell"><span class="big" id="stWinRate">0%</span><span class="lbl">Win rate</span></div><div class="cell"><span class="big" id="stStreak">0</span><span class="lbl">Streak</span></div><div class="cell pts"><span class="big" id="stAvg">—</span><span class="lbl">Avg pts</span></div></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="films.js"></script>
+<script src="bridge-graph.js"></script>
+<script src="dailies.js"></script>
+<script>
+(function(){
+  const D=window.Dailies,$=D.$,NS='bridge';
+  D.mountTopbar({statsNs:NS});const toast=D.makeToast('#toast');
+
+  /* co-star graph generated from MUBI's public catalogue API — see tools/build-bridge-graph.mjs */
+  const G=window.BRIDGE_GRAPH;
+  const ACTORS=G.actors;
+  const ADJ={};
+  Object.keys(ACTORS).forEach(k=>{ADJ[k]={};});
+  G.edges.forEach(e=>{ADJ[e[0]][e[1]]={film:e[2],year:e[3]};ADJ[e[1]][e[0]]={film:e[2],year:e[3]};});
+
+  const ROUNDS=G.rounds;
+
+  function bfs(start,target){
+    const q=[[start]],seen={};seen[start]=1;
+    while(q.length){const path=q.shift(),h=path[path.length-1];
+      if(h===target)return path;
+      Object.keys(ADJ[h]).forEach(n=>{if(!seen[n]){seen[n]=1;q.push(path.concat(n));}});}
+    return null;
+  }
+  const initials=name=>{const p=name.split(' ');return ((p[0]||'')[0]||'')+((p[1]||'')[0]||'');};
+
+  const RIDX=D.daily.index(ROUNDS.length,89);
+  if(D.demoExhausted(NS,RIDX)){D.dayHeader('#dayhead',{kicker:'Dailies',title:'The Bridge'});D.renderHolding({game:'The Bridge'});return;}
+  const round=ROUNDS[RIDX];
+  const solution=bfs(round.start,round.target),par=solution.length-1;
+
+  const st=D.store(NS);
+  let chain,status;
+  const saved=(st.get('gv')===G.v&&st.get('day')===D.daily.dayKey()&&st.get('round')===RIDX&&st.get('chain'))||null;
+  if(saved&&saved.every(id=>ACTORS[id])){chain=saved.slice();status=st.get('status')||'playing';}
+  else{chain=[round.start];status='playing';}
+  function persist(){st.set('gv',G.v);st.set('day',D.daily.dayKey());st.set('round',RIDX);st.set('chain',chain.slice());st.set('status',status);}
+
+  D.dayHeader('#dayhead',{kicker:'Dailies',title:'The Bridge'});
+
+  const el={obj:$('#objective'),chain:$('#chain'),parLine:$('#parLine'),links:$('#linksVal'),par:$('#parVal'),
+    input:$('#guessInput'),field:$('#searchField'),results:$('#results'),undo:$('#undoBtn'),reveal:$('#revealBtn'),
+    controls:$('#controls'),result:$('#resultScreen')};
+  const head=()=>chain[chain.length-1];
+  const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>';
+
+  function nodeHTML(id,kind){
+    const hit=(kind==='target'&&id===head()&&chain.length>1);
+    return `<div class="node ${kind||''}${hit?' hit':''}"><span class="av">${initials(ACTORS[id])}</span>`+
+      `<span class="nm">${kind==='start'?'<span class="role">Start</span>':kind==='target'?'<span class="role">Target</span>':''}${ACTORS[id]}</span></div>`;
+  }
+  const connHTML=(film,year)=>`<div class="conn">${EYE}<span>via <b>${film}</b> <span class="yr">${year}</span></span></div>`;
+
+  function renderChain(){
+    const reached=head()===round.target;let html='';
+    for(let i=0;i<chain.length;i++){
+      const kind=i===0?'start':(chain[i]===round.target?'target':'');
+      html+=nodeHTML(chain[i],kind);
+      if(i<chain.length-1){const l=ADJ[chain[i]][chain[i+1]];html+=connHTML(l.film,l.year);}
+    }
+    if(!reached){html+=`<div class="conn open">${EYE}<span>find the next link…</span></div>`+nodeHTML(round.target,'target');}
+    el.chain.innerHTML=html;el.links.textContent=chain.length-1;el.par.textContent=par;
+  }
+  function renderObjective(){
+    el.obj.innerHTML=`Connect <b>${ACTORS[round.start]}</b> to <b>${ACTORS[round.target]}</b>.`;
+    el.parLine.textContent=`Par ${par} · round ${RIDX+1} of ${ROUNDS.length}`;
+  }
+
+  /* actor typeahead (pool-scoped, excludes actors already in the chain) — uses shared .search UI */
+  let results=[],active=-1;
+  const pool=()=>Object.keys(ACTORS).filter(id=>chain.indexOf(id)<0);
+  function onInput(){const q=el.input.value.trim().toLowerCase();el.field.classList.toggle('has-value',!!q);
+    results=[];if(q){const scored=[];
+      pool().forEach(id=>{const nm=ACTORS[id].toLowerCase();const ascii=nm.normalize('NFD').replace(/[̀-ͯ]/g,'');
+        const i=nm.indexOf(q),j=ascii.indexOf(q);if(i>=0||j>=0)scored.push({id,s:(i===0||j===0)?0:1});});
+      scored.sort((a,b)=>a.s-b.s||ACTORS[a.id].localeCompare(ACTORS[b.id]));
+      results=scored.slice(0,6).map(x=>x.id);}
+    active=-1;renderResults();}
+  function renderResults(){
+    if(!results.length||!el.input.value.trim()){el.results.classList.remove('is-open');el.input.setAttribute('aria-expanded','false');return;}
+    el.results.innerHTML=results.map((id,i)=>`<button class="result-row" role="option" data-id="${id}" aria-selected="${i===active}"><span class="av">${initials(ACTORS[id])}</span><span><span class="rtt">${ACTORS[id]}</span></span></button>`).join('');
+    el.results.classList.add('is-open');el.input.setAttribute('aria-expanded','true');
+  }
+
+  function points(){const links=chain.length-1;return status==='won'?Math.max(20,100-Math.max(0,links-par)*20):0;}
+  function shake(){el.field.classList.add('shake');setTimeout(()=>el.field.classList.remove('shake'),420);}
+
+  function submit(id){
+    if(status!=='playing'||!id)return;
+    if(chain.indexOf(id)>=0){toast(ACTORS[id]+' is already in the chain');shake();return;}
+    const link=ADJ[head()][id];
+    if(!link){toast(ACTORS[head()]+' & '+ACTORS[id]+' never shared a film');shake();return;}
+    chain.push(id);el.input.value='';el.field.classList.remove('has-value');el.results.classList.remove('is-open');
+    if(id===round.target){status='won';persist();renderChain();finish();return;}
+    toast('Linked via '+link.film);persist();renderChain();
+  }
+
+  function finish(){
+    const won=status==='won';const pts=won?points():0;
+    if(st.get('resolved')!==D.daily.dayKey()||st.get('resolvedRound')!==RIDX){D.store(NS).record(won,pts);st.set('resolved',D.daily.dayKey());st.set('resolvedRound',RIDX);D.renderStreak(NS);}
+    el.controls.style.display='none';document.querySelector('.stage-wrap').style.display='none';renderResult();
+  }
+
+  function pathRecap(ids){let out='';for(let i=0;i<ids.length;i++){out+=`<b>${ACTORS[ids[i]]}</b>`;if(i<ids.length-1){const l=ADJ[ids[i]][ids[i+1]];out+=` <span class="v">— ${l.film} →</span> `;}}return out;}
+
+  function renderResult(){
+    const won=status==='won',links=chain.length-1;
+    const verdict=won?'Solved':'Revealed';
+    const headline=won?(links<=par?(links<par?'Beat par — linked in '+links:'Par — linked in '+links):'Connected in '+links):'Here’s a bridge';
+    const sub=won?(links<=par?'The shortest route is '+par+'.':'Par is '+par+' — there’s a tighter path.'):'Par is '+par+'.';
+    const yourPath=won?`<div class="r-path"><div class="lbl">Your bridge</div>${pathRecap(chain)}</div>`:'';
+    const shortPath=(!won||links>par)?`<div class="r-path"><div class="lbl">A shortest bridge</div>${pathRecap(solution)}</div>`:'';
+    const cells=[];for(let i=0;i<links;i++)cells.push('on');cells.push(won?'on':'miss');
+    el.result.innerHTML=
+      `<div class="verdict ${won?'win':''}">${verdict}</div>
+       <h2 class="reveal-title">${headline}</h2>
+       <p class="reveal-sub">${ACTORS[round.start]} → ${ACTORS[round.target]}. ${sub}</p>
+       ${yourPath}${shortPath}
+       <div class="scorecard">
+         <div class="cell pts"><span class="big">${links}</span><span class="lbl">Links</span></div>
+         <div class="cell"><span class="big">${par}</span><span class="lbl">Par</span></div>
+         <div class="cell"><span class="big">${D.store(NS).stats().streak}</span><span class="lbl">Streak</span></div>
+       </div>
+       ${D.shareGrid([cells])}
+       <div class="result-actions"><button class="btn btn-ghost btn-block" id="shareBtn">Share result</button>${D.nextRoundBtn()}</div>`;
+    el.result.classList.add('show');el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    const sq=(()=>{let s='';for(let i=0;i<links;i++)s+='🟦';s+=won?(links<=par?'🟩':'🟨'):'🟥';return s;})();
+    $('#shareBtn').onclick=async function(){const r=await D.share(`🎬 The Bridge · No. ${D.daily.no()}\n${ACTORS[round.start]} → ${ACTORS[round.target]}\n${sq} ${won?links+'/par '+par:'X'}\nplay Dailies`);toast(r==='copied'?'Result copied':r==='shared'?'Shared':'Couldn’t share');};
+  }
+
+  /* wire */
+  el.input.addEventListener('input',onInput);
+  el.input.addEventListener('focus',onInput);
+  el.input.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();if(results.length){active=(active+1)%results.length;renderResults();}}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(results.length){active=(active-1+results.length)%results.length;renderResults();}}
+    else if(e.key==='Enter'){e.preventDefault();const pick=active>=0?results[active]:results[0];if(pick)submit(pick);else shake();}
+    else if(e.key==='Escape')el.results.classList.remove('is-open');
+  });
+  el.results.addEventListener('click',e=>{const b=e.target.closest('.result-row');if(b)submit(b.dataset.id);});
+  document.addEventListener('click',e=>{if(!e.target.closest('.search'))el.results.classList.remove('is-open');});
+  el.undo.addEventListener('click',()=>{if(status!=='playing'||chain.length<=1)return;chain.pop();persist();renderChain();});
+  el.reveal.addEventListener('click',()=>{if(status!=='playing')return;chain=solution.slice();status='lost';persist();renderChain();finish();});
+
+  renderObjective();renderChain();
+  if(status!=='playing'){el.controls.style.display='none';document.querySelector('.stage-wrap').style.display='none';renderResult();}
+  if(!st.get('seenHelp')){$('#helpDialog').showModal();st.set('seenHelp',true);}
+})();
+</script>
+</body>
+</html>

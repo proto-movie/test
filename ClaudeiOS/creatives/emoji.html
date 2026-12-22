@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130d">
+<title>Emoji Logline · Dailies</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="dailies.css">
+<style>
+/* per-game ColorChecker accent identity (yellow green — patch 11) */
+:root{--accent:#a8c94a;--accent-rgb:168,201,74;--accent-ink:#1c2405;--accent-soft:rgba(168,201,74,.15);--accent-line:rgba(168,201,74,.5)}
+:root[data-theme="light"]{--accent:#6f8a1f;--accent-rgb:111,138,31;--accent-ink:#fff;--accent-soft:rgba(111,138,31,.12);--accent-line:rgba(111,138,31,.45)}
+/* Emoji Logline — the plot, five glyphs at a time. */
+.clues{display:flex;flex-direction:column;gap:11px;margin-top:4px}
+.clue{display:flex;gap:13px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:15px 16px;animation:rise .4s var(--ease-out) both}
+.clue .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--accent);background:var(--accent-soft)}
+.clue .k{font-family:var(--mono);font-size:.62rem;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:4px}
+.clue .t{display:block;font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+.clue.lead{justify-content:center;padding:26px 16px}
+.clue.lead .t{font-size:2.2rem;letter-spacing:.14em;line-height:1.35;text-align:center}
+.clue.lead .k{text-align:center}
+.clue.locked{border-style:dashed;background:transparent}
+.clue.locked .n{color:var(--faint);background:transparent;border:1px solid var(--line)}
+.clue.locked .t{color:var(--faint);font-style:normal;font-size:.9rem}
+/* result-screen glyph decoder */
+.decode{margin:14px 0 2px}
+.decode .lbl{font-family:var(--mono);font-size:.6rem;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin-bottom:8px}
+.decode .row{display:flex;align-items:center;gap:12px;border:1px solid var(--line-soft);background:var(--surface);border-radius:var(--r-sm);padding:8px 12px;font-size:.86rem;color:var(--muted)}
+.decode .row+.row{margin-top:7px}
+.decode .e{flex:none;font-size:1.2rem;line-height:1}
+.misses{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+.miss{display:flex;align-items:center;gap:9px;font-size:.86rem;color:var(--muted);border:1px solid var(--line-soft);background:var(--surface);border-radius:var(--r-sm);padding:9px 12px}
+.miss svg{width:14px;height:14px;color:var(--accent);flex:none}.miss s{text-decoration:line-through;text-decoration-color:var(--faint)}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar" id="topbar"></header>
+  <header class="dayhead" id="dayhead"></header>
+  <section class="stage-wrap">
+    <div class="clues" id="clues"></div>
+    <div class="misses" id="misses"></div>
+  </section>
+  <section class="controls" id="controls">
+    <div class="status-row">
+      <span class="score"><span class="value" id="scoreValue">100</span><span class="unit">pts</span></span>
+      <span class="lives"><span class="lives-label">Guesses</span><span class="life-dots" id="lifeDots"></span></span>
+    </div>
+    <div class="search" id="search"><div class="results" id="results" role="listbox"></div>
+      <div class="search-field" id="searchField"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="guessInput" type="search" autocomplete="off" spellcheck="false" placeholder="Name the film…" role="combobox" aria-expanded="false" aria-controls="results"></div></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn btn-primary btn-block" id="guessBtn" disabled>Guess</button>
+      <button class="btn btn-ghost" id="revealBtn">Next clue <span class="cost" id="revealCost">−20</span></button>
+    </div>
+  </section>
+  <section class="result-screen" id="resultScreen"></section>
+</main>
+<dialog id="helpDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Emoji Logline</h2><p class="lede">A whole film, told in five emoji.</p>
+  <ul class="rules"><li class="rule"><span class="num hot">100</span><p>Read the <strong>emoji plot</strong> and name the film.</p></li><li class="rule"><span class="num">−20</span><p>Stuck? Each hint — genre, origin, director — costs points.</p></li><li class="rule"><span class="num">4</span><p><strong>4 guesses</strong>.</p></li></ul>
+  <button class="btn btn-primary btn-block" data-close>Got it</button></div></dialog>
+<dialog id="statsDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Your stats</h2><p class="lede" id="statsLede"></p>
+  <div class="scorecard" style="margin:0"><div class="cell"><span class="big" id="stPlayed">0</span><span class="lbl">Played</span></div><div class="cell"><span class="big" id="stWinRate">0%</span><span class="lbl">Win rate</span></div><div class="cell"><span class="big" id="stStreak">0</span><span class="lbl">Streak</span></div><div class="cell pts"><span class="big" id="stAvg">—</span><span class="lbl">Avg pts</span></div></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="films.js"></script>
+<script src="oneline-pool.js"></script>
+<script src="dailies.js"></script>
+<script>
+(function(){
+  const D=window.Dailies,$=D.$,NS='emoji';
+  D.mountTopbar({statsNs:NS});const toast=D.makeToast('#toast');
+  const G=window.ONELINE_POOL,REC=s=>G.films[s]||null;
+  const POOL=Object.keys(G.films);
+
+  /* hand-authored emoji plots — every slug must exist in oneline-pool.js.
+     `key` decodes each glyph on the result screen. */
+  const PUZZLES=[
+    {slug:'parasite-2018',        emoji:'🏚️ 👨‍👩‍👧‍👦 🎓 🏡 🔪',
+      key:[['🏚️','the semi-basement flat'],['👨‍👩‍👧‍👦','the Kim family'],['🎓','the tutoring con'],['🏡','the Park house'],['🔪','the garden party']]},
+    {slug:'the-shining',          emoji:'🏨 ❄️ ✍️ 🪓 👦',
+      key:[['🏨','the Overlook Hotel'],['❄️','snowed in for the winter'],['✍️','the typewriter pages'],['🪓','the bathroom door'],['👦','Danny — the shining']]},
+    {slug:'alien',                emoji:'🚀 🥚 👾 🐱 😱',
+      key:[['🚀','the Nostromo'],['🥚','the eggs on LV-426'],['👾','the xenomorph'],['🐱','Jones the cat'],['😱','deep-space terror']]},
+    {slug:'psycho',               emoji:'💰 🚗 🏨 🚿 🔪',
+      key:[['💰','the stolen $40,000'],['🚗','the drive out of Phoenix'],['🏨','the Bates Motel'],['🚿','the shower'],['🔪','Mother']]},
+    {slug:'pulp-fiction',         emoji:'💼 💃 🕺 💉 🍔',
+      key:[['💼','the glowing briefcase'],['💃 🕺','the Jack Rabbit Slim’s twist'],['💉','the adrenaline shot'],['🍔','the Big Kahuna burger']]},
+    {slug:'taxi-driver',          emoji:'🚕 🌧️ 🌃 🪞 🔫',
+      key:[['🚕','Travis’s night shift'],['🌧️','a real rain, someday'],['🌃','New York after dark'],['🪞','the mirror monologue'],['🔫','the .44 Magnum']]},
+    {slug:'2001-a-space-odyssey', emoji:'🦍 🦴 🚀 🔴 👁️',
+      key:[['🦍','the dawn of man'],['🦴','the match cut'],['🚀','Discovery One'],['🔴','HAL 9000'],['👁️','the star gate']]},
+    {slug:'oldboy',               emoji:'🔒 🍜 🔨 🐙 😱',
+      key:[['🔒','fifteen years in one room'],['🍜','the daily fried dumplings'],['🔨','the corridor hammer fight'],['🐙','eaten live'],['😱','the reveal']]},
+    {slug:'chungking-express',    emoji:'👮 🍍 ⏳ ✈️ 🎶',
+      key:[['👮','two lovesick cops'],['🍍','canned pineapple'],['⏳','expiry date: May 1st'],['✈️','a flight attendant'],['🎶','one song on repeat']]},
+    {slug:'perfect-days',         emoji:'🚽 🧹 📼 🌳 😊',
+      key:[['🚽','Tokyo’s public toilets'],['🧹','the daily rounds'],['📼','the cassette collection'],['🌳','komorebi — light through leaves'],['😊','quiet contentment']]},
+    {slug:'the-silence-of-the-lambs', emoji:'🦋 🕳️ 🧴 👮‍♀️ 🍷',
+      key:[['🦋','the death’s-head moth'],['🕳️','the pit in the basement'],['🧴','it puts the lotion in the basket'],['👮‍♀️','Clarice'],['🍷','…with a nice Chianti']]},
+    {slug:'the-big-lebowski',     emoji:'🎳 🥛 🧶 💰 🚗',
+      key:[['🎳','league night'],['🥛','White Russians'],['🧶','the rug that tied the room together'],['💰','the ransom drop'],['🚗','the Dude’s battered Torino']]},
+    {slug:'one-flew-over-the-cuckoos-nest', emoji:'🏥 🃏 💊 🏀 🪟',
+      key:[['🏥','the ward'],['🃏','a gambler among patients'],['💊','medication time'],['🏀','the game against the orderlies'],['🪟','the way out']]},
+    {slug:'goodfellas',           emoji:'👔 🍝 💵 🚁 🔫',
+      key:[['👔','wiseguys'],['🍝','dinner cooked in prison'],['💵','the Lufthansa heist'],['🚁','that paranoid last day'],['🔫','as far back as he can remember']]},
+    {slug:'once-upon-a-time-in-the-west', emoji:'🚂 🎶 🤠 ⏱️ 🎯',
+      key:[['🚂','the railroad pushing west'],['🎶','the man with the harmonica'],['🤠','Frank'],['⏱️','the long wait at the station'],['🎯','the final duel']]},
+    {slug:'the-third-man',        emoji:'🎡 🐱 💊 🕳️ 🎻',
+      key:[['🎡','the Ferris wheel speech'],['🐱','the cat in the doorway'],['💊','diluted penicillin'],['🕳️','the sewers of Vienna'],['🎻','that zither theme']]},
+    {slug:'casablanca',           emoji:'🍸 🎹 💌 ✈️ 🇲🇦',
+      key:[['🍸','of all the gin joints'],['🎹','play it, Sam'],['💌','the letters of transit'],['✈️','the runway goodbye'],['🇲🇦','Morocco']]},
+    {slug:'chinatown',            emoji:'🕵️ 💧 👃 🍊 🌆',
+      key:[['🕵️','J.J. Gittes, private eye'],['💧','the water scandal'],['👃','the nostril incident'],['🍊','the orange groves'],['🌆','forget it, Jake']]},
+    {slug:'memento',              emoji:'🔁 📸 ✍️ 🧠 🔫',
+      key:[['🔁','told back to front'],['📸','the Polaroids'],['✍️','notes tattooed on skin'],['🧠','a memory that won’t hold'],['🔫','revenge, maybe']]},
+    {slug:'the-graduate',         emoji:'🎓 🦵 ⛪ 🚌 💍',
+      key:[['🎓','just graduated, no plans'],['🦵','the stocking'],['⛪','banging on the glass'],['🚌','the back seat of the bus'],['💍','someone else’s wedding']]},
+    {slug:'some-like-it-hot',     emoji:'🔫 🎷 👗 🚂 🛥️',
+      key:[['🔫','the wrong garage on Valentine’s Day'],['🎷','a sax and a double bass'],['👗','Josephine and Daphne'],['🚂','the sleeper to Florida'],['🛥️','nobody’s perfect']]},
+    {slug:'when-harry-met-sally', emoji:'🚗 🥪 😱 📞 🎆',
+      key:[['🚗','the drive from Chicago'],['🥪','the deli'],['😱','she’s not faking it'],['📞','late-night phone calls'],['🎆','New Year’s Eve']]},
+    {slug:'blue-velvet',          emoji:'👂 🦗 🎤 🚨 🐦',
+      key:[['👂','found in the grass'],['🦗','what’s under the lawn'],['🎤','Dorothy’s nightclub act'],['🚨','Frank'],['🐦','the robin at the end']]},
+    {slug:'breathless',           emoji:'🚬 🗞️ 💋 🚔 🏃',
+      key:[['🚬','the cigarette never leaves his lip'],['🗞️','selling the Herald Tribune'],['💋','the American girl'],['🚔','a cop shot on the road'],['🏃','the last run']]},
+    {slug:'la-dolce-vita',        emoji:'⛲ 🚁 🗞️ 🎉 🌊',
+      key:[['⛲','the Trevi fountain'],['🚁','a statue of Christ over Rome'],['🗞️','the original paparazzo'],['🎉','parties until dawn'],['🌊','the thing on the beach']]},
+    {slug:'the-conversation',     emoji:'🎧 🎙️ 🔍 🚽 🎷',
+      key:[['🎧','the surveillance man'],['🎙️','one taped conversation'],['🔍','he’d kill us if he got the chance'],['🚽','the hotel room reveal'],['🎷','alone with his saxophone']]},
+    {slug:'amores-perros',        emoji:'🚗 💥 🐕 🩹 💔',
+      key:[['🚗','one crash'],['💥','three stories collide'],['🐕','the dogs of Mexico City'],['🩹','a supermodel’s leg'],['💔','love hurts like a dog']]},
+    {slug:'pans-labyrinth',       emoji:'🧚 🌿 👁️ 🍇 ⚔️',
+      key:[['🧚','the fairies'],['🌿','the labyrinth'],['👁️','eyes in the palms of his hands'],['🍇','two grapes too many'],['⚔️','Franco’s captain upstairs']]},
+    {slug:'the-umbrellas-of-cherbourg', emoji:'☂️ 🎶 ⛽ 💌 ❄️',
+      key:[['☂️','the umbrella shop'],['🎶','every single line is sung'],['⛽','the Esso station'],['💌','letters to Algeria'],['❄️','the snowy forecourt ending']]},
+    {slug:'cinema-paradiso',      emoji:'🎬 👦 🔥 💋 🎞️',
+      key:[['🎬','the projection booth'],['👦','Totò'],['🔥','nitrate burns'],['💋','the censored kisses'],['🎞️','a reel kept for thirty years']]},
+    {slug:'no-country-for-old-men', emoji:'💼 🪙 🔩 😐 🤠',
+      key:[['💼','two million in a case'],['🪙','call it, friendo'],['🔩','the cattle gun'],['😐','that haircut'],['🤠','the sheriff who’s seen enough']]},
+    {slug:'being-john-malkovich', emoji:'🚪 🧠 🎭 🏢 🐒',
+      key:[['🚪','the little door behind the cabinet'],['🧠','fifteen minutes inside'],['🎭','the puppeteer'],['🏢','floor 7½'],['🐒','the chimp remembers everything']]},
+    {slug:'what-we-do-in-the-shadows', emoji:'🧛 🏠 📹 🍽️ 🌞',
+      key:[['🧛','flatmates, several centuries old'],['🏠','a Wellington house-share'],['📹','the documentary crew'],['🍽️','the chore wheel'],['🌞','the one thing to avoid']]},
+    {slug:'the-wicker-man',       emoji:'👮 🏝️ 🌾 🍎 🔥',
+      key:[['👮','a devout sergeant'],['🏝️','Summerisle'],['🌾','the harvest rites'],['🍎','the crop that failed'],['🔥','the appointment he keeps']]},
+    {slug:'possession',           emoji:'💍 👩 🚇 🐙 🩸',
+      key:[['💍','a divorce from hell'],['👩','Isabelle Adjani, twice'],['🚇','the U-Bahn scene'],['🐙','what she keeps in the flat'],['🩸','everywhere']]},
+    {slug:'fitzcarraldo',         emoji:'🚢 ⛰️ 🎶 🌴 🎩',
+      key:[['🚢','a 320-ton steamship'],['⛰️','hauled over a mountain'],['🎶','opera for the jungle'],['🌴','the Amazon'],['🎩','the man in the white suit']]},
+    {slug:'woman-in-the-dunes',   emoji:'🦋 🏜️ 🕳️ 🪜 🏠',
+      key:[['🦋','an entomologist misses his bus'],['🏜️','the dunes'],['🕳️','the house in the pit'],['🪜','the rope ladder, gone'],['🏠','shovel or the sand wins']]},
+    {slug:'playtime',             emoji:'🏙️ 🪟 🤵 🍽️ 💡',
+      key:[['🏙️','a Paris of glass and steel'],['🪟','reflections everywhere'],['🤵','Monsieur Hulot, lost in it'],['🍽️','opening night falls apart'],['💡','the carousel of headlights']]},
+    {slug:'thelma-louise',        emoji:'👭 🚗 🤠 🔫 🏜️',
+      key:[['👭','a weekend that keeps going'],['🚗','the ’66 Thunderbird'],['🤠','never trust a hitchhiker'],['🔫','the parking lot'],['🏜️','the Grand Canyon, foot down']]},
+    {slug:'do-the-right-thing',   emoji:'🍕 ☀️ 📻 🗑️ 🔥',
+      key:[['🍕','Sal’s Famous'],['☀️','the hottest day of the summer'],['📻','Radio Raheem’s box'],['🗑️','through the window'],['🔥','Bed-Stuy boils over']]},
+    {slug:'heat',                 emoji:'🏦 ☕ 🌃 🔫 👮',
+      key:[['🏦','the crew’s last big score'],['☕','the diner sit-down'],['🌃','L.A. after dark'],['🔫','the street shootout'],['👮','the cop who won’t let go']]},
+    {slug:'annie-hall',           emoji:'🎾 👩‍🦰 🦞 🗽 💔',
+      key:[['🎾','they meet at tennis'],['👩‍🦰','la-di-da'],['🦞','the lobsters on the floor'],['🗽','a New York romance'],['💔','we need the eggs anyway']]},
+    {slug:'the-night-of-the-hunter', emoji:'✋ ✊ 🙏 🌊 💰',
+      key:[['✋','L-O-V-E on one hand'],['✊','H-A-T-E on the other'],['🙏','a preacher you shouldn’t trust'],['🌊','the river at night'],['💰','hidden in the doll']]},
+    {slug:'solaris',              emoji:'🛰️ 🌊 👩 🔁 🏠',
+      key:[['🛰️','the station'],['🌊','an ocean that thinks'],['👩','his wife, again'],['🔁','and again'],['🏠','the dacha, at the end']]},
+  ].filter(p=>REC(p.slug));
+
+  const PIDX=D.daily.index(PUZZLES.length,53);
+  if(D.demoExhausted(NS,PIDX)){D.dayHeader('#dayhead',{kicker:'Dailies',title:'Emoji Logline'});D.renderHolding({game:'Emoji Logline'});return;}
+  const puzzle=PUZZLES[PIDX],answer=puzzle.slug;
+  function cluesFor(){const f=REC(answer)||{};
+    return [{k:'The plot, in emoji',t:puzzle.emoji,lead:true},{k:'Genre',t:f.genres||''},{k:'Origin',t:f.country||''},{k:'Directed by',t:f.director||''}];}
+  let CLUES=cluesFor(),MAX=CLUES.length,STEP=20;
+  function poolSearch(q){q=(q||'').trim().toLowerCase();if(!q)return [];
+    const scored=[];
+    for(const s of POOL){const r=G.films[s];
+      const i=r.title.toLowerCase().indexOf(q),j=(r.original||'').toLowerCase().indexOf(q),k=r.meta.toLowerCase().indexOf(q);
+      if(i>=0||j>=0||k>=0)scored.push({it:{slug:s,title:r.title,meta:r.meta},s:i===0?0:(i>0?1:2)});}
+    scored.sort((a,b)=>a.s-b.s||a.it.title.localeCompare(b.it.title));
+    return scored.slice(0,6).map(x=>x.it);}
+  const st=D.store(NS);
+  let state=(st.get('gv')===G.v&&st.get('day')===D.daily.dayKey()&&st.get('slug')===answer&&st.get('state'))||{guesses:[],status:'playing'};
+  function persist(){st.set('gv',G.v);st.set('day',D.daily.dayKey());st.set('slug',answer);st.set('state',state);}
+  let pending=null,results=[],active=-1,over=false;
+  const el={clues:$('#clues'),score:$('#scoreValue'),lives:$('#lifeDots'),input:$('#guessInput'),field:$('#searchField'),results:$('#results'),guessBtn:$('#guessBtn'),revealBtn:$('#revealBtn'),revealCost:$('#revealCost'),misses:$('#misses'),result:$('#resultScreen'),controls:$('#controls')};
+  D.dayHeader('#dayhead',{kicker:'Dailies',title:'Emoji Logline'});
+  function revealed(){return over?MAX:Math.min(MAX,state.guesses.length+1);}
+  function finalPoints(){return Math.max(STEP,100-(state.guesses.length-1)*STEP);}
+  function points(){return Math.max(STEP,100-(revealed()-1)*STEP);}
+  function renderLives(){let h='';const left=MAX-state.guesses.length;for(let i=0;i<MAX;i++){const sp=i<state.guesses.length;h+=`<span class="life" data-spent="${sp}" ${(!sp&&left===1)?'data-last="true"':''}></span>`;}el.lives.innerHTML=h;}
+  function paint(){
+    const rev=revealed();
+    el.clues.innerHTML=CLUES.map((c,i)=>i<rev?`<div class="clue ${c.lead?'lead':''}"><span class="n" ${c.lead?'style="display:none"':''}>${i+1}</span><span><span class="k">${c.k}</span><span class="t">${c.t||'—'}</span></span></div>`:`<div class="clue locked"><span class="n">${i+1}</span><span><span class="t">${c.k} — unlocks on your next guess</span></span></div>`).join('');
+    el.score.textContent=points();const atMax=rev>=MAX;el.revealBtn.disabled=over;el.revealBtn.firstChild.textContent=atMax?'Reveal answer ':'Next clue ';el.revealCost.style.display=atMax?'none':'';renderLives();
+  }
+  function renderMisses(){el.misses.innerHTML=state.guesses.filter(g=>g!==answer&&g!=='__skip__').map(g=>{const f=REC(g)||{title:g};return `<div class="miss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><s>${f.title}</s></div>`;}).join('');}
+  function onInput(){const q=el.input.value.trim();if(pending){pending=null;el.guessBtn.disabled=true;}results=poolSearch(q);active=-1;renderResults();}
+  function renderResults(){if(!results.length||!el.input.value.trim()){el.results.classList.remove('is-open');return;}el.results.innerHTML=results.map((m,i)=>`<button class="result-row" data-slug="${m.slug}" aria-selected="${i===active}"><img class="rthumb" src="${REC(m.slug).thumb}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><span class="rtt">${m.title}</span><br><span class="rsub">${m.meta||''}</span></span></button>`).join('');el.results.classList.add('is-open');}
+  function pick(slug){const m=results.find(r=>r.slug===slug)||poolSearch(slug)[0];if(!m)return;pending=m.slug;el.input.value=m.title;el.guessBtn.disabled=false;el.results.classList.remove('is-open');el.input.blur();}
+  function submit(){if(over||!pending)return;state.guesses.push(pending);if(pending===answer)state.status='won';else if(state.guesses.length>=MAX)state.status='lost';pending=null;el.input.value='';el.guessBtn.disabled=true;el.results.classList.remove('is-open');persist();if(state.status==='playing'){paint();renderMisses();el.field.classList.add('shake');setTimeout(()=>el.field.classList.remove('shake'),420);}else finish();}
+  function finish(){over=true;const won=state.status==='won';const pts=won?finalPoints():0;if(st.get('resolved')!==D.daily.dayKey()){D.store(NS).record(won,pts);st.set('resolved',D.daily.dayKey());D.renderStreak(NS);}paint();renderMisses();el.controls.style.display='none';renderResult(won,pts);}
+  function renderResult(won,pts){
+    const f=REC(answer)||{};const used=state.guesses.length;
+    const head=won?(used===1?'Read it in glyphs':'Solved on clue '+used):(state.guesses.length&&state.guesses.every(g=>g==="__skip__")?"Here’s the answer":"Out of guesses");
+    const take=f.take?`<div class="take"><p>“${f.take.replace(/◼◼◼/g,f.title)}”</p><cite><b>MUBI</b> · Our take</cite></div>`:'';
+    const decode=puzzle.key?`<div class="decode"><div class="lbl">The glyphs, decoded</div>${puzzle.key.map(k=>`<div class="row"><span class="e">${k[0]}</span><span>${k[1]}</span></div>`).join('')}</div>`:'';
+    const saved=D.cat.inWatchlist(answer);const squares=CLUES.map((c,i)=>i<used?(won?'🟩':'🟥'):'⬛').join('');
+    el.result.innerHTML=`<div class="verdict ${won?'win':''}">${head}</div><div style="display:flex;gap:14px;align-items:flex-start;margin:8px 0 2px"><img src="${f.still||''}" alt="" style="width:110px;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-img);border:1px solid var(--line);background:var(--poster-bg)" onerror="this.style.display='none'"><div><h2 class="reveal-title" style="margin:0">${f.title||answer}</h2><p class="reveal-sub">${puzzle.emoji}</p><p class="reveal-sub">${f.meta||''}${f.country?' · '+f.country:''}</p></div></div>${decode}${take}
+      <div class="scorecard"><div class="cell pts"><span class="big">${pts}</span><span class="lbl">Points</span></div><div class="cell"><span class="big">${used||'—'}</span><span class="lbl">Clues</span></div><div class="cell"><span class="big">${D.store(NS).stats().streak}</span><span class="lbl">Streak</span></div></div>
+      ${D.shareGrid([CLUES.map((c,i)=>i<used?(won?'on':'miss'):'off')])}
+      <div class="result-actions"><button class="btn btn-ink btn-block" id="saveBtn">${saved?'On your watchlist ✓':'Add to watchlist'}</button><button class="btn btn-ghost btn-block" id="shareBtn">Share result</button>${D.nextRoundBtn()}</div>
+      <p class="mubi-credit"><a href="https://mubi.com/en/films/${answer}" target="_blank" rel="noopener">Find it on MUBI</a></p>`;
+    el.result.classList.add('show');el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    $('#saveBtn').onclick=function(){const a=D.cat.addToWatchlist(answer,'emoji');this.textContent=a?'Added to watchlist ✓':'On your watchlist ✓';this.disabled=true;};
+    $('#shareBtn').onclick=async function(){const r=await D.share(`🎬 Emoji Logline · No. ${D.daily.no()}\n${puzzle.emoji}\n${squares} ${won?used+'/'+MAX:'X/'+MAX}\nplay Dailies`);toast(r==='copied'?'Result copied':'Shared');};
+  }
+  el.input.addEventListener('input',onInput);
+  el.input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(results.length){active=(active+1)%results.length;renderResults();}}else if(e.key==='ArrowUp'){e.preventDefault();if(results.length){active=(active-1+results.length)%results.length;renderResults();}}else if(e.key==='Enter'){e.preventDefault();if(active>=0&&results[active])pick(results[active].slug);else if(pending)submit();else if(results[0])pick(results[0].slug);}else if(e.key==='Escape')el.results.classList.remove('is-open');});
+  el.results.addEventListener('click',e=>{const b=e.target.closest('.result-row');if(b)pick(b.dataset.slug);});
+  document.addEventListener('click',e=>{if(!e.target.closest('#search'))el.results.classList.remove('is-open');});
+  el.guessBtn.addEventListener('click',submit);
+  el.revealBtn.addEventListener('click',()=>{if(over)return;if(revealed()>=MAX){while(state.guesses.length<MAX)state.guesses.push('__skip__');state.status='lost';persist();finish();return;}state.guesses.push('__skip__');if(state.guesses.length>=MAX)state.status='lost';persist();if(state.status==='playing')paint();else finish();});
+  renderMisses();
+  if(state.status!=='playing'){over=true;paint();el.controls.style.display='none';renderResult(state.status==='won',state.status==='won'?finalPoints():0);}else paint();
+  if(!st.get('seenHelp')){$('#helpDialog').showModal();st.set('seenHelp',true);}
+})();
+</script>
+</body>
+</html>

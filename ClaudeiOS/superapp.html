@@ -326,6 +326,11 @@
   .sl-opt .c{ margin-left:auto; font-variant-numeric:tabular-nums; font-weight:600; } .sl-opt:disabled{ opacity:.35; } .sl-opt.on{ background:rgba(224,182,101,.18); }
   .sl-res{ text-align:left; margin-top:10px; } .sl-res .r{ padding:10px 0; border-top:1px solid var(--seam); } .sl-res .r:first-child{ border-top:0; }
   .sl-res .top{ display:flex; justify-content:space-between; gap:10px; font-size:14px; } .sl-res .top b{ font-variant-numeric:tabular-nums; } .sl-res .aw{ font-size:12px; color:var(--dim); margin-top:2px; line-height:1.35; }
+  .gcard.cr{ background:#17130f; color:#efe6d6; min-height:150px; }
+  .gcard.cr .cr-k{ font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#e2703a; }
+  .gcard.cr .gdesc{ opacity:.7; } .gcard.cr .gplay{ background:#efe6d6; color:#17130f; }
+  .cr-frame{ display:block; width:100%; height:calc(100dvh - 58px - var(--safe-t)); border:0; background:#15110d; }
+  #push.cr-dark, #push.cr-dark #pushBody{ background:#15110d; }
   .lb-when{ font-size:11.5px; font-weight:500; letter-spacing:.04em; color:var(--dim); text-transform:uppercase; }
   .lb{ margin:0 20px; background:var(--surface); border-radius:14px; padding:4px 14px; }
   .lb-row{ display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--seam); font-size:14px; }
@@ -1212,6 +1217,8 @@
     <div class="games-grid" id="gamesGrid"></div>
     <div class="sec"><h2>Team A</h2></div>
     <div class="games-grid" id="taGrid"></div>
+    <div class="sec"><h2>Creative's Games</h2></div>
+    <div class="games-grid" id="crGrid"></div>
     <div class="sec"><h2 style="display:flex;align-items:baseline;justify-content:space-between;width:100%">Leaderboard<span class="lb-when">Today · Global</span></h2></div>
     <div class="lb" id="gBoard"></div>
     <div class="sec"><h2>How it works</h2></div>
@@ -1378,7 +1385,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     $('#pushBody').innerHTML = html; $('#pushBody').scrollTop = 0;
     $('#pushTitle').textContent = title || ''; $('#pushTitle').style.opacity = 0; $('.push-bar').classList.remove('solid');
     $('#pushAction').innerHTML = action || '';
-    $('#push').classList.remove('light', 'lm-dark', 'srch'); document.body.classList.remove('lm-full');
+    $('#push').classList.remove('light', 'lm-dark', 'srch', 'cr-dark'); document.body.classList.remove('lm-full');
     $('#push').classList.add('open');
   }
   function closePush(instant){
@@ -2152,6 +2159,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     $('#gStats').innerHTML = `<div><b>${solvedCount()}/${keys.length*GN}</b><span>Puzzles solved</span></div><div><b>${streak()}</b><span>Day streak</span></div><div><b>${Object.keys(store.get('gameHistory', {})).length}</b><span>Days played</span></div>`;
     $('#gamesGrid').innerHTML = lmCardHTML() + grCardHTML() + keys.map((g,i) => gcardHTML(g, i===0 && keys.length % 2 === 1)).join('');
     $('#taGrid').innerHTML = sdCardHTML() + slCardHTML() + Object.keys(TA).map(taCard).join('');
+    $('#crGrid').innerHTML = CR_GAMES.map((g, i) => `<button class="gcard cr${i === CR_GAMES.length - 1 && CR_GAMES.length % 2 ? ' wide' : ''}" data-game="cr-${g[0]}"><div><div class="cr-k">No. ${String(i + 1).padStart(2, '0')} \u00b7 ${g[3]}</div><div class="gname" style="margin-top:8px">${g[1]}</div><div class="gdesc">${g[2]}</div></div><div class="gfoot"><span class="gplay">Play</span></div></button>`).join('');
     renderBoard();
   }
   /* Leaderboard: today's points. Yours come from today's puzzles (100 a solve, 25 a game played, 10 a day of streak);
@@ -2376,6 +2384,27 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     st.done ? result() : board();
   }
 
+  /* ---------- CREATIVE'S GAMES: the Dailies programme (eleven daily film games), copied into creatives/ and
+     played full screen inside the app. Their scores and streaks live in the games' own storage. ---------- */
+  const CR_GAMES = [
+    ['frame', 'Frame', 'Name the film from a single still, clearer with every guess.', 'Visual'],
+    ['connections', 'Connections', 'Sixteen films, four hidden threads.', 'Logic'],
+    ['directors-cut', 'Director’s Cut', 'Put a director’s films in order, against the clock.', 'Timeline'],
+    ['closing', 'Close Up', 'An extreme close-up, zooming out with every guess.', 'Visual'],
+    ['oneline', 'One Line', 'A film described one clue at a time.', 'Text'],
+    ['soundtrack', 'Name the Score', 'A clip from the film’s music. Each guess unlocks more.', 'Audio'],
+    ['bridge', 'The Bridge', 'Link two actors through the films they share.', 'Connect'],
+    ['vintage', 'Vintage', 'Five stills. Read the grain: when was each shot?', 'Years'],
+    ['topbilling', 'Top Billing', 'Which film does the MUBI crowd rate higher?', 'Ratings'],
+    ['regular', 'The Regular', 'One actor is in every film on the marquee. Name them.', 'Faces'],
+    ['emoji', 'Emoji Logline', 'A whole film, told in five emoji.', 'Plot']
+  ];
+  function crOpen(k){
+    const g = CR_GAMES.find(x => x[0] === k); if(!g) return;
+    openPush(`<div class="push-pad"></div><iframe class="cr-frame" src="creatives/${k}.html" title="${esc(g[1])}" allow="autoplay"></iframe>`, g[1]);
+    document.body.classList.add('lm-full'); $('#push').classList.add('cr-dark');   // the game shows its own header
+  }
+
   const LB_NAMES = ['reel_to_real', 'kino_priya', 'the_double_feature', 'grain_index', 'final_reel', 'nitrate_nights', 'jump_cut_jo', 'long_take', 'deep_focus', 'cinephile_sam', 'match_cut', 'slow_cinema'];
   const LB_COLS = ['#F4A6C8', '#B9A6F4', '#7FD6C2', '#F6C76E', '#9BC4F5', '#F59B7F'];
   function myPoints(){
@@ -2397,6 +2426,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   function openGame(g){
     stopGameTimers(); document.onkeyup = null;
     if(g === 'miasma'){ gMiasma(); return; }
+    if(g.startsWith('cr-')){ crOpen(g.slice(3)); return; }
     if(g === 'ta-six'){ sdHome(); return; }
     if(g === 'ta-slate'){ slOpen(); return; }
     if(g.startsWith('ta-')){ taOpen(g.slice(3)); return; }

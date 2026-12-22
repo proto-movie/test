@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130d">
+<title>Connections · Dailies</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="dailies.css">
+<style>
+/* per-game ColorChecker accent identity */
+:root{--accent:#1fa5c4;--accent-rgb:31,165,196;--accent-ink:#160f08;--accent-soft:rgba(31,165,196,.15);--accent-line:rgba(31,165,196,.5)}
+:root[data-theme="light"]{--accent:#0b7e98;--accent-rgb:11,126,152;--accent-ink:#fff;--accent-soft:rgba(11,126,152,.12);--accent-line:rgba(11,126,152,.45)}
+/* Connections — sixteen films, four hidden threads. */
+.groups{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.group{border-radius:var(--r-sm);padding:12px 14px;text-align:center;color:#1a140c;animation:rise .4s var(--ease-out) both}
+.group .glabel{font-family:var(--mono);font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em}
+.group .gitems{font-family:var(--display);font-weight:600;font-size:1rem;margin-top:2px;line-height:1.2}
+.group[data-c="0"]{background:#e0ad3a}.group[data-c="1"]{background:#6aa97c}
+.group[data-c="2"]{background:#5b85b0}.group[data-c="3"]{background:#9079ad}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{aspect-ratio:1;border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line);
+  display:grid;place-items:center;text-align:center;padding:6px;font-weight:600;font-size:.74rem;line-height:1.12;
+  cursor:pointer;overflow-wrap:anywhere;transition:transform .1s var(--ease),background var(--hover),color var(--hover)}
+.tile:active{transform:scale(.96)}
+.tile.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.board.over .tile{cursor:default;opacity:.5}
+.feedback{font-family:var(--mono);font-size:.74rem;color:var(--accent);text-align:center;min-height:1.2em;margin-top:12px}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar" id="topbar"></header>
+  <header class="dayhead" id="dayhead"></header>
+  <section class="stage-wrap">
+    <div class="groups" id="groups"></div>
+    <div class="board" id="board"></div>
+    <p class="feedback" id="feedback"></p>
+  </section>
+  <section class="controls" id="controls">
+    <div class="status-row"><span class="score"><span class="value" id="scoreValue">100</span><span class="unit">pts</span></span>
+      <span class="lives"><span class="lives-label">Mistakes</span><span class="life-dots" id="lifeDots"></span></span></div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="shuffleBtn">Shuffle</button>
+      <button class="btn btn-ghost" id="clearBtn">Deselect</button>
+      <button class="btn btn-primary" id="submitBtn" disabled>Submit</button>
+    </div>
+  </section>
+  <section class="result-screen" id="resultScreen"></section>
+</main>
+<dialog id="helpDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Connections</h2><p class="lede">Find four groups of four. Each film belongs to exactly one thread.</p>
+  <ul class="rules"><li class="rule"><span class="num hot">4</span><p>Select four tiles you think share a hidden thread, then <strong>Submit</strong>.</p></li><li class="rule"><span class="num">×4</span><p>You get <strong>four mistakes</strong>. Watch for tiles that belong to more than one idea.</p></li></ul>
+  <button class="btn btn-primary btn-block" data-close>Got it</button></div></dialog>
+<dialog id="statsDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Your stats</h2><p class="lede" id="statsLede"></p>
+  <div class="scorecard" style="margin:0"><div class="cell"><span class="big" id="stPlayed">0</span><span class="lbl">Played</span></div><div class="cell"><span class="big" id="stWinRate">0%</span><span class="lbl">Win rate</span></div><div class="cell"><span class="big" id="stStreak">0</span><span class="lbl">Streak</span></div><div class="cell pts"><span class="big" id="stAvg">—</span><span class="lbl">Avg pts</span></div></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="films.js"></script>
+<script src="connections-data.js"></script>
+<script src="dailies.js"></script>
+<script>
+(function(){
+  const D=window.Dailies,$=D.$,NS='connections';
+  D.mountTopbar({statsNs:NS});const toast=D.makeToast('#toast');
+  /* daily puzzles — four groups of four (ordered easy→hard) */
+  const PUZZLES=[
+    [ {label:'Ways to move a camera',items:['Dolly zoom','Whip pan','Crane shot','Tracking shot']},
+      {label:'Shot to look like one take',items:['Rope','Russian Ark','Victoria','Birdman']},
+      {label:'Tarkovsky',items:['Stalker','Mirror','Solaris','Nostalghia']},
+      {label:'Kurosawa',items:['Ran','Rashomon','Ikiru','Dreams']} ],
+    [ {label:'A24 horror',items:['Hereditary','Midsommar','The Witch','It Comes at Night']},
+      {label:'Palme d’Or winners',items:['Parasite','Titane','The Square','Dheepan']},
+      {label:'Set in one room',items:['12 Angry Men','Buried','Locke','Phone Booth']},
+      {label:'____ Story',items:['Toy Story','Marriage Story','West Side Story','Ghost Story']} ],
+    [ {label:'Wong Kar-wai',items:['In the Mood for Love','Chungking Express','Happy Together','2046']},
+      {label:'Wes Anderson',items:['Rushmore','Moonrise Kingdom','Asteroid City','The Life Aquatic']},
+      {label:'Named for a place',items:['Chinatown','Casablanca','Paris, Texas','Fargo']},
+      {label:'Bergman',items:['Persona','The Seventh Seal','Wild Strawberries','Shame']} ],
+  ].concat(window.CONNECTIONS_DATA?window.CONNECTIONS_DATA.puzzles:[]);
+  /* generated boards from MUBI's catalogue follow the authored three — see tools/build-connections-directors.mjs */
+  /* round → puzzle: cycle 0 (the demo) covers all puzzles once in order — no repeats;
+     later cycles deterministically reshuffle. */
+  const _NO=D.daily.no(),_CYC=Math.floor((_NO-1)/PUZZLES.length),_POS=((_NO-1)%PUZZLES.length+PUZZLES.length)%PUZZLES.length;
+  const _ORDER=_CYC===0?PUZZLES.map((_,i)=>i):D.daily.shuffle(PUZZLES.map((_,i)=>i),D.daily.rng(_CYC*2654435761+71));
+  const puz=PUZZLES[_ORDER[_POS]];
+  if(D.demoExhausted(NS,_ORDER[_POS])){D.dayHeader('#dayhead',{kicker:'Dailies',title:'Connections'});D.renderHolding({game:'Connections'});return;}
+  const ITEM2GROUP={}; puz.forEach((g,gi)=>g.items.forEach(it=>ITEM2GROUP[it]=gi));
+  const ALL=puz.flatMap(g=>g.items);
+  const order=D.daily.shuffle(ALL,D.daily.random(72));
+  const MAX_MISS=4;
+
+  const st=D.store(NS);
+  let saved=(st.get('day')===D.daily.dayKey()&&st.get('state'))||{solved:[],tries:[],status:'playing'};
+  function persist(){st.set('day',D.daily.dayKey());st.set('state',saved);}
+  let selected=[],over=saved.status!=='playing';
+  const el={groups:$('#groups'),board:$('#board'),feedback:$('#feedback'),score:$('#scoreValue'),lives:$('#lifeDots'),submit:$('#submitBtn'),shuffle:$('#shuffleBtn'),clear:$('#clearBtn'),result:$('#resultScreen'),controls:$('#controls')};
+  D.dayHeader('#dayhead',{kicker:'Dailies',title:'Connections'});
+
+  function mistakes(){return saved.tries.filter(t=>{const gs=t.map(i=>ITEM2GROUP[i]);return !(gs.every(g=>g===gs[0]));}).length;}
+  function points(){return Math.max(0,100-mistakes()*15);}
+  function remaining(){return order.filter(it=>!saved.solved.includes(ITEM2GROUP[it]));}
+
+  function renderGroups(){
+    el.groups.innerHTML=saved.solved.map(gi=>`<div class="group" data-c="${gi}"><div class="glabel">${puz[gi].label}</div><div class="gitems">${puz[gi].items.join(' · ')}</div></div>`).join('');
+  }
+  function renderBoard(){
+    el.board.classList.toggle('over',over);
+    el.board.innerHTML=remaining().map(it=>`<button class="tile ${selected.includes(it)?'sel':''}" data-it="${it.replace(/"/g,'&quot;')}" ${over?'disabled':''}>${it}</button>`).join('');
+  }
+  function renderLives(){let h='';const m=mistakes();for(let i=0;i<MAX_MISS;i++)h+=`<span class="life" data-spent="${i<m}" ${(i===m&&m===MAX_MISS-1)?'data-last="true"':''}></span>`;el.lives.innerHTML=h;}
+  function paint(){renderGroups();renderBoard();renderLives();el.score.textContent=points();el.submit.disabled=selected.length!==4||over;}
+
+  function toggle(it){if(over)return;const i=selected.indexOf(it);if(i>=0)selected.splice(i,1);else{if(selected.length>=4)return;selected.push(it);}paint();}
+  function submit(){
+    if(selected.length!==4||over)return;
+    const gs=selected.map(i=>ITEM2GROUP[i]);
+    saved.tries.push(selected.slice());
+    if(gs.every(g=>g===gs[0])){ // correct group
+      saved.solved.push(gs[0]);selected=[];el.feedback.textContent='';
+      if(saved.solved.length===4)saved.status='won';
+      persist();
+      if(saved.status==='won')return finish();
+      paint();
+    }else{
+      const counts={};gs.forEach(g=>counts[g]=(counts[g]||0)+1);
+      const one=Object.values(counts).some(c=>c===3);
+      el.feedback.textContent=one?'One away…':'Not a group.';
+      if(mistakes()>=MAX_MISS)saved.status='lost';
+      persist();
+      el.board.classList.add('shake');setTimeout(()=>el.board.classList.remove('shake'),420);
+      if(saved.status==='lost'){selected=[];return finish();}
+      paint();
+    }
+  }
+  function finish(){
+    over=true;const won=saved.status==='won';
+    // reveal unsolved groups (in order) for the payoff
+    saved.solved=[...saved.solved,...[0,1,2,3].filter(g=>!saved.solved.includes(g))];
+    if(st.get('resolved')!==D.daily.dayKey()){D.store(NS).record(won,won?points():0);st.set('resolved',D.daily.dayKey());D.renderStreak(NS);}
+    selected=[];el.controls.style.display='none';document.querySelector('.stage-wrap').style.display='none';renderResult(won);
+  }
+  function shareGrid(){
+    const E=['🟨','🟩','🟦','🟪'];
+    return saved.tries.map(t=>t.map(i=>E[ITEM2GROUP[i]]).join('')).join('\n');
+  }
+  function renderResult(won){
+    const m=mistakes();const head=won?(m===0?'Flawless':'Solved'):'Out of guesses';
+    el.result.innerHTML=`<div class="verdict ${won?'win':''}">${head}</div>
+      <h2 class="reveal-title">${won?'Four threads found':'Here were the threads'}</h2>
+      <div class="groups" style="margin-top:16px">${[0,1,2,3].map(gi=>`<div class="group" data-c="${gi}"><div class="glabel">${puz[gi].label}</div><div class="gitems">${puz[gi].items.join(' · ')}</div></div>`).join('')}</div>
+      <div class="scorecard"><div class="cell pts"><span class="big">${won?points():0}</span><span class="lbl">Points</span></div><div class="cell"><span class="big">${m}</span><span class="lbl">Mistakes</span></div><div class="cell"><span class="big">${D.store(NS).stats().streak}</span><span class="lbl">Streak</span></div></div>
+      ${D.shareGrid(saved.tries.map(t=>t.map(i=>['#e0ad3a','#6aa97c','#5b85b0','#9079ad'][ITEM2GROUP[i]])))}
+      <div class="result-actions"><button class="btn btn-ghost btn-block" id="shareBtn">Share result</button>${D.nextRoundBtn()}</div>`;
+    el.result.classList.add('show');el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    $('#shareBtn').onclick=async function(){const r=await D.share(`🎬 Connections · No. ${D.daily.no()}\n${shareGrid()}\nplay Dailies`);toast(r==='copied'?'Result copied':'Shared');};
+  }
+  el.board.addEventListener('click',e=>{const b=e.target.closest('.tile');if(b&&!b.disabled)toggle(b.dataset.it);});
+  el.submit.addEventListener('click',submit);
+  el.clear.addEventListener('click',()=>{selected=[];paint();});
+  el.shuffle.addEventListener('click',()=>{const r=remaining();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}
+    // re-render board in shuffled order without touching solved
+    el.board.innerHTML=r.map(it=>`<button class="tile ${selected.includes(it)?'sel':''}" data-it="${it.replace(/"/g,'&quot;')}">${it}</button>`).join('');});
+  /* boot */
+  if(saved.status!=='playing'){finish();}else paint();
+  if(!st.get('seenHelp')){$('#helpDialog').showModal();st.set('seenHelp',true);}
+})();
+</script>
+</body>
+</html>

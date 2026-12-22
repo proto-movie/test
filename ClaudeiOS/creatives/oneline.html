@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130d">
+<title>One Line · Dailies</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="dailies.css">
+<style>
+/* per-game ColorChecker accent identity */
+:root{--accent:#6f7ad0;--accent-rgb:111,122,208;--accent-ink:#160f08;--accent-soft:rgba(111,122,208,.15);--accent-line:rgba(111,122,208,.5)}
+:root[data-theme="light"]{--accent:#444f9c;--accent-rgb:68,79,156;--accent-ink:#fff;--accent-soft:rgba(68,79,156,.12);--accent-line:rgba(68,79,156,.45)}
+/* One Line — a film described one clue at a time. */
+.clues{display:flex;flex-direction:column;gap:11px;margin-top:4px}
+.clue{display:flex;gap:13px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:15px 16px;animation:rise .4s var(--ease-out) both}
+.clue .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--accent);background:var(--accent-soft)}
+.clue .k{font-family:var(--mono);font-size:.62rem;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:4px}
+.clue .t{display:block;font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+.clue.lead .t{font-family:var(--display);font-weight:300;font-size:1.24rem;line-height:1.4;letter-spacing:.01em}
+.clue.locked{border-style:dashed;background:transparent}
+.clue.locked .n{color:var(--faint);background:transparent;border:1px solid var(--line)}
+.clue.locked .t{color:var(--faint);font-style:normal;font-size:.9rem}
+.misses{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+.miss{display:flex;align-items:center;gap:9px;font-size:.86rem;color:var(--muted);border:1px solid var(--line-soft);background:var(--surface);border-radius:var(--r-sm);padding:9px 12px}
+.miss svg{width:14px;height:14px;color:var(--accent);flex:none}.miss s{text-decoration:line-through;text-decoration-color:var(--faint)}
+.pips{display:flex;gap:5px}
+.pips .p{width:26px;height:4px;border-radius:2px;background:var(--line)}.pips .p.on{background:var(--accent)}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar" id="topbar"></header>
+  <header class="dayhead" id="dayhead"></header>
+  <section class="stage-wrap">
+    <div class="clues" id="clues"></div>
+    <div class="misses" id="misses"></div>
+  </section>
+  <section class="controls" id="controls">
+    <div class="status-row">
+      <span class="score"><span class="value" id="scoreValue">100</span><span class="unit">pts</span></span>
+      <span class="lives"><span class="lives-label">Guesses</span><span class="life-dots" id="lifeDots"></span></span>
+    </div>
+    <div class="search" id="search"><div class="results" id="results" role="listbox"></div>
+      <div class="search-field" id="searchField"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="guessInput" type="search" autocomplete="off" spellcheck="false" placeholder="Name the film…" role="combobox" aria-expanded="false" aria-controls="results"></div></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn btn-primary btn-block" id="guessBtn" disabled>Guess</button>
+      <button class="btn btn-ghost" id="revealBtn">Next clue <span class="cost" id="revealCost">−20</span></button>
+    </div>
+  </section>
+  <section class="result-screen" id="resultScreen"></section>
+</main>
+<dialog id="helpDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>One Line</h2><p class="lede">Name the film from as few clues as you can.</p>
+  <ul class="rules"><li class="rule"><span class="num hot">100</span><p>Start with the <strong>logline</strong>.</p></li><li class="rule"><span class="num">−20</span><p>Each new clue — the cast, the credits, the origin — costs points.</p></li><li class="rule"><span class="num">4</span><p><strong>4 guesses</strong>.</p></li></ul>
+  <button class="btn btn-primary btn-block" data-close>Got it</button></div></dialog>
+<dialog id="statsDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Your stats</h2><p class="lede" id="statsLede"></p>
+  <div class="scorecard" style="margin:0"><div class="cell"><span class="big" id="stPlayed">0</span><span class="lbl">Played</span></div><div class="cell"><span class="big" id="stWinRate">0%</span><span class="lbl">Win rate</span></div><div class="cell"><span class="big" id="stStreak">0</span><span class="lbl">Streak</span></div><div class="cell pts"><span class="big" id="stAvg">—</span><span class="lbl">Avg pts</span></div></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="films.js"></script>
+<script src="oneline-pool.js"></script>
+<script src="dailies.js"></script>
+<script>
+(function(){
+  const D=window.Dailies,$=D.$,NS='oneline';
+  D.mountTopbar({statsNs:NS});const toast=D.makeToast('#toast');
+  /* answer pool generated from MUBI's public catalogue API — see tools/build-oneline-pool.mjs */
+  const G=window.ONELINE_POOL,REC=s=>G.films[s]||null;
+  const POOL=Object.keys(G.films);
+  let answer=POOL[D.daily.index(POOL.length,37)];
+  if(D.demoExhausted(NS,answer)){D.dayHeader('#dayhead',{kicker:'Dailies',title:'One Line'});D.renderHolding({game:'One Line'});return;}
+  function poolSearch(q){q=(q||'').trim().toLowerCase();if(!q)return [];
+    const scored=[];
+    for(const s of POOL){const r=G.films[s];
+      const i=r.title.toLowerCase().indexOf(q),j=(r.original||'').toLowerCase().indexOf(q),k=r.meta.toLowerCase().indexOf(q);
+      if(i>=0||j>=0||k>=0)scored.push({it:{slug:s,title:r.title,meta:r.meta},s:i===0?0:(i>0?1:2)});}
+    scored.sort((a,b)=>a.s-b.s||a.it.title.localeCompare(b.it.title));
+    return scored.slice(0,6).map(x=>x.it);}
+  function cluesFor(s){const f=REC(s)||{};
+    return [{k:'The logline',t:f.line||'',lead:true},{k:'Starring',t:f.starring||''},{k:'Credits',t:f.credits||''},{k:'Origin',t:f.origin||''}];}
+  let CLUES=cluesFor(answer),MAX=CLUES.length,STEP=20;
+  const st=D.store(NS);
+  let state=(st.get('day')===D.daily.dayKey()&&st.get('slug')===answer&&st.get('state'))||{guesses:[],status:'playing'};
+  function persist(){st.set('day',D.daily.dayKey());st.set('slug',answer);st.set('state',state);}
+  let pending=null,results=[],active=-1,over=false;
+  const el={clues:$('#clues'),score:$('#scoreValue'),lives:$('#lifeDots'),input:$('#guessInput'),field:$('#searchField'),results:$('#results'),guessBtn:$('#guessBtn'),revealBtn:$('#revealBtn'),revealCost:$('#revealCost'),misses:$('#misses'),result:$('#resultScreen'),controls:$('#controls')};
+  D.dayHeader('#dayhead',{kicker:'Dailies',title:'One Line'});
+  function revealed(){return over?MAX:Math.min(MAX,state.guesses.length+1);}
+  function points(){return Math.max(STEP,100-(revealed()-1)*STEP);}
+  function renderLives(){let h='';const left=MAX-state.guesses.length;for(let i=0;i<MAX;i++){const sp=i<state.guesses.length;h+=`<span class="life" data-spent="${sp}" ${(!sp&&left===1)?'data-last="true"':''}></span>`;}el.lives.innerHTML=h;}
+  function paint(){
+    const rev=revealed();
+    el.clues.innerHTML=CLUES.map((c,i)=>i<rev?`<div class="clue ${c.lead?'lead':''}"><span class="n">${i+1}</span><span><span class="k">${c.k}</span><span class="t">${c.t||'—'}</span></span></div>`:`<div class="clue locked"><span class="n">${i+1}</span><span><span class="t">${c.k} — unlocks on your next guess</span></span></div>`).join('');
+    el.score.textContent=points();const atMax=rev>=MAX;el.revealBtn.disabled=over;el.revealBtn.firstChild.textContent=atMax?'Reveal answer ':'Next clue ';el.revealCost.style.display=atMax?'none':'';renderLives();
+  }
+  function renderMisses(){el.misses.innerHTML=state.guesses.filter(g=>g!==answer&&g!=='__skip__').map(g=>{const f=REC(g)||{title:g};return `<div class="miss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><s>${f.title}</s></div>`;}).join('');}
+  function onInput(){const q=el.input.value.trim();if(pending){pending=null;el.guessBtn.disabled=true;}results=poolSearch(q);active=-1;renderResults();}
+  function renderResults(){if(!results.length||!el.input.value.trim()){el.results.classList.remove('is-open');return;}el.results.innerHTML=results.map((m,i)=>`<button class="result-row" data-slug="${m.slug}" aria-selected="${i===active}"><img class="rthumb" src="${REC(m.slug).thumb}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><span class="rtt">${m.title}</span><br><span class="rsub">${m.meta||''}</span></span></button>`).join('');el.results.classList.add('is-open');}
+  function pick(slug){const m=results.find(r=>r.slug===slug)||poolSearch(slug)[0];if(!m)return;pending=m.slug;el.input.value=m.title;el.guessBtn.disabled=false;el.results.classList.remove('is-open');el.input.blur();}
+  function submit(){if(over||!pending)return;state.guesses.push(pending);if(pending===answer)state.status='won';else if(state.guesses.length>=MAX)state.status='lost';pending=null;el.input.value='';el.guessBtn.disabled=true;el.results.classList.remove('is-open');persist();if(state.status==='playing'){paint();renderMisses();el.field.classList.add('shake');setTimeout(()=>el.field.classList.remove('shake'),420);}else finish();}
+  function finalPoints(){return Math.max(STEP,100-(state.guesses.length-1)*STEP);}
+  function finish(){over=true;const won=state.status==='won';const pts=won?finalPoints():0;if(st.get('resolved')!==D.daily.dayKey()){D.store(NS).record(won,pts);st.set('resolved',D.daily.dayKey());D.renderStreak(NS);}paint();renderMisses();el.controls.style.display='none';renderResult(won,pts);}
+  function renderResult(won,pts){
+    const f=REC(answer)||{};const used=state.guesses.length;
+    const head=won?(used===1?'Got it on the logline':'Solved on clue '+used):(state.guesses.length&&state.guesses.every(g=>g==="__skip__")?"Here’s the answer":"Out of guesses");
+    const take=f.take?`<div class="take"><p>“${f.take.replace(/◼◼◼/g,f.title)}”</p><cite><b>MUBI</b> · Our take</cite></div>`:'';
+    const saved=D.cat.inWatchlist(answer);const squares=CLUES.map((c,i)=>i<used?(won?'🟩':'🟥'):'⬛').join('');
+    el.result.innerHTML=`<div class="verdict ${won?'win':''}">${head}</div><div style="display:flex;gap:14px;align-items:flex-start;margin:8px 0 2px"><img src="${f.still||''}" alt="" style="width:110px;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-img);border:1px solid var(--line);background:var(--poster-bg)" onerror="this.style.display='none'"><div><h2 class="reveal-title" style="margin:0">${f.title||answer}</h2><p class="reveal-sub">${f.meta||''}${f.country?' · '+f.country:''}</p></div></div>${take}
+      <div class="scorecard"><div class="cell pts"><span class="big">${pts}</span><span class="lbl">Points</span></div><div class="cell"><span class="big">${used||'—'}</span><span class="lbl">Clues</span></div><div class="cell"><span class="big">${D.store(NS).stats().streak}</span><span class="lbl">Streak</span></div></div>
+      ${D.shareGrid([CLUES.map((c,i)=>i<used?(won?'on':'miss'):'off')])}
+      <div class="result-actions"><button class="btn btn-ink btn-block" id="saveBtn">${saved?'On your watchlist ✓':'Add to watchlist'}</button><button class="btn btn-ghost btn-block" id="shareBtn">Share result</button>${D.nextRoundBtn()}</div>
+      <p class="mubi-credit"><a href="https://mubi.com/en/films/${answer}" target="_blank" rel="noopener">Find it on MUBI</a></p>`;
+    el.result.classList.add('show');el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    $('#saveBtn').onclick=function(){const a=D.cat.addToWatchlist(answer,'oneline');this.textContent=a?'Added to watchlist ✓':'On your watchlist ✓';this.disabled=true;};
+    $('#shareBtn').onclick=async function(){const r=await D.share(`🎬 One Line · No. ${D.daily.no()}\n${squares} ${won?used+'/'+MAX:'X/'+MAX}\nplay Dailies`);toast(r==='copied'?'Result copied':'Shared');};
+  }
+  el.input.addEventListener('input',onInput);
+  el.input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(results.length){active=(active+1)%results.length;renderResults();}}else if(e.key==='ArrowUp'){e.preventDefault();if(results.length){active=(active-1+results.length)%results.length;renderResults();}}else if(e.key==='Enter'){e.preventDefault();if(active>=0&&results[active])pick(results[active].slug);else if(pending)submit();else if(results[0])pick(results[0].slug);}else if(e.key==='Escape')el.results.classList.remove('is-open');});
+  el.results.addEventListener('click',e=>{const b=e.target.closest('.result-row');if(b)pick(b.dataset.slug);});
+  document.addEventListener('click',e=>{if(!e.target.closest('#search'))el.results.classList.remove('is-open');});
+  el.guessBtn.addEventListener('click',submit);
+  el.revealBtn.addEventListener('click',()=>{if(over)return;if(revealed()>=MAX){while(state.guesses.length<MAX)state.guesses.push('__skip__');state.status='lost';persist();finish();return;}state.guesses.push('__skip__');if(state.guesses.length>=MAX)state.status='lost';persist();if(state.status==='playing')paint();else finish();});
+  renderMisses();
+  if(state.status!=='playing'){over=true;paint();el.controls.style.display='none';renderResult(state.status==='won',state.status==='won'?finalPoints():0);}else paint();
+  if(!st.get('seenHelp')){$('#helpDialog').showModal();st.set('seenHelp',true);}
+})();
+</script>
+</body>
+</html>

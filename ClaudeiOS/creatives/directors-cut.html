@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130d">
+<title>Director's Cut · Dailies</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="dailies.css">
+<style>
+/* per-game ColorChecker accent identity */
+:root{--accent:#e7c324;--accent-rgb:231,195,36;--accent-ink:#160f08;--accent-soft:rgba(231,195,36,.15);--accent-line:rgba(231,195,36,.5)}
+:root[data-theme="light"]{--accent:#9a7d08;--accent-rgb:154,125,8;--accent-ink:#fff;--accent-soft:rgba(154,125,8,.12);--accent-line:rgba(154,125,8,.45)}
+/* Director's Cut — order a director's films, oldest to newest, against the clock. */
+.axis{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.62rem;color:var(--faint);text-transform:uppercase;letter-spacing:.12em;margin:2px 2px 10px}
+.axis::after{content:"";flex:1;height:1px;background:var(--line)}
+.axis.bottom::before{content:"";flex:1;height:1px;background:var(--line)}
+.order-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.film{display:grid;grid-template-columns:16px 24px 60px 1fr auto;align-items:center;gap:10px;padding:9px 11px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);transition:border-color .2s,background .2s;
+  cursor:grab;touch-action:none}
+.film .grip{display:flex;align-items:center;justify-content:center;color:var(--faint);cursor:grab;touch-action:none;margin-left:-2px}
+.film .grip svg{width:13px;height:20px}
+.film.dragging{border-color:var(--accent);background:var(--surface-2);position:relative;z-index:5;cursor:grabbing}
+.film.dragging .grip{cursor:grabbing}
+.film .rank{font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--faint);text-align:center}
+.film .thumb{width:60px;aspect-ratio:16/9;border-radius:var(--r-img);overflow:hidden;background:var(--poster-bg);position:relative}
+.film .thumb img{width:100%;height:100%;object-fit:cover}
+.film .ftitle{min-width:0;font-weight:600;font-size:.92rem;line-height:1.15;overflow-wrap:anywhere}
+.film .mark{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.film .mark svg{width:14px;height:14px}
+.film[data-state="right"]{border-color:var(--correct);background:var(--correct-soft)}
+.film[data-state="right"] .mark{color:var(--correct)}
+.film[data-state="wrong"]{border-color:var(--accent-line);background:var(--accent-soft)}
+.film[data-state="wrong"] .mark{color:var(--accent)}
+.nudge{display:flex;flex-direction:column;gap:3px}
+.nudge button{width:30px;height:24px;display:grid;place-items:center;border-radius:5px;color:var(--muted);background:var(--surface-2)}
+.nudge button:disabled{opacity:.3}
+.nudge svg{width:16px;height:16px}
+.timer{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-weight:700;color:var(--ink)}
+.timer svg{width:14px;height:14px;color:var(--muted)}
+.feedback{font-family:var(--mono);font-size:.74rem;color:var(--accent);text-align:center;min-height:1.2em;margin-top:10px}
+.timeline{list-style:none;display:flex;flex-direction:column;gap:7px;margin-top:14px}
+.timeline li{display:flex;align-items:center;gap:11px;padding:8px;border:1px solid var(--line);border-radius:var(--r)}
+.timeline .thumb{width:64px;aspect-ratio:16/9;border-radius:var(--r-img);overflow:hidden;background:var(--poster-bg);flex:none}
+.timeline .thumb img{width:100%;height:100%;object-fit:cover}
+.timeline .yr{font-family:var(--mono);font-weight:700;color:var(--accent);margin-left:auto}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar" id="topbar"></header>
+  <header class="dayhead" id="dayhead"></header>
+  <section class="stage-wrap">
+    <div class="axis"><span>Oldest</span></div>
+    <ol class="order-list" id="orderList" aria-label="Films to order chronologically"></ol>
+    <div class="axis bottom"><span>Newest</span></div>
+    <p class="feedback" id="feedback"></p>
+  </section>
+  <section class="controls" id="controls">
+    <div class="status-row">
+      <span class="score"><span class="value" id="scoreValue">100</span><span class="unit">pts</span></span>
+      <span class="timer" id="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M12 5V3M9 3h6" stroke-linecap="round"/></svg><span id="timerText">0:00</span></span>
+      <span class="lives"><span class="lives-label">Checks</span><span class="life-dots" id="lifeDots"></span></span>
+    </div>
+    <button class="btn btn-primary btn-block" id="submitBtn">Check order <span class="cost" id="submitCost">−10 after first</span></button>
+  </section>
+  <section class="result-screen" id="resultScreen"></section>
+</main>
+<dialog id="helpDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Director's Cut</h2><p class="lede">Put the director's films in order, oldest to newest.</p>
+  <ul class="rules"><li class="rule"><span class="num hot">100</span><p>Start at <strong>100</strong>. The clock costs <strong>1 point every 3 seconds</strong> — don't dawdle.</p></li><li class="rule"><span class="num">3</span><p><strong>3 checks.</strong> A wrong check costs 10 points and marks each film <span style="color:var(--correct)">in place</span> or <span style="color:var(--accent)">move</span>.</p></li></ul>
+  <button class="btn btn-primary btn-block" data-close>Got it</button></div></dialog>
+<dialog id="statsDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Your stats</h2><p class="lede" id="statsLede"></p>
+  <div class="scorecard" style="margin:0"><div class="cell"><span class="big" id="stPlayed">0</span><span class="lbl">Played</span></div><div class="cell"><span class="big" id="stWinRate">0%</span><span class="lbl">Win rate</span></div><div class="cell"><span class="big" id="stStreak">0</span><span class="lbl">Streak</span></div><div class="cell pts"><span class="big" id="stAvg">—</span><span class="lbl">Avg pts</span></div></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="directors-data.js"></script>
+<script src="dailies.js"></script>
+<script>
+(function(){
+  const D=window.Dailies,$=D.$,NS='directors-cut';
+  D.mountTopbar({statsNs:NS});const toast=D.makeToast('#toast');
+  const POINTS_START=100,SECS_PER_POINT=3,WRONG=10,MAX_TRIES=3,DAILY_COUNT=6;
+  /* director rounds generated from MUBI's catalogue — see tools/build-connections-directors.mjs */
+  const DIRECTORS=window.DIRECTORS_DATA.directors;
+
+  const dIdx=D.daily.index(DIRECTORS.length,11);
+  if(D.demoExhausted(NS,dIdx)){D.dayHeader('#dayhead',{kicker:'Dailies',title:"Director's Cut"});D.renderHolding({game:"Director's Cut"});return;}
+  const director=DIRECTORS[dIdx];
+  const chosen=D.daily.shuffle(director.films,D.daily.random(101+dIdx)).slice(0,Math.min(DAILY_COUNT,director.films.length));
+  const films=chosen.slice().sort((a,b)=>a.year-b.year);   // correct chronological
+  function isChrono(a){return a.every((f,i)=>i===0||a[i-1].year<=f.year);}
+  let order=D.daily.shuffle(films,D.daily.random(202+dIdx)),guard=0;
+  while(isChrono(order)&&guard++<12)order=D.daily.shuffle(order,D.daily.random(202+dIdx+guard));
+
+  const st=D.store(NS);
+  const done=st.get('day')===D.daily.dayKey()&&st.get('result');
+  let triesLeft=MAX_TRIES,wrong=0,attempts=[],startTime=null,timerId=null,over=false;
+  const el={list:$('#orderList'),score:$('#scoreValue'),timerText:$('#timerText'),lives:$('#lifeDots'),submit:$('#submitBtn'),feedback:$('#feedback'),result:$('#resultScreen'),controls:$('#controls')};
+  D.dayHeader('#dayhead',{kicker:"Director's Cut",title:director.name});
+
+  const UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>';
+  const DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg>';
+  const GRIP='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/></svg>';
+  const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg>';
+  const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  function elapsed(){return startTime?(Date.now()-startTime)/1000:0;}
+  function points(){return Math.max(0,POINTS_START-Math.floor(elapsed()/SECS_PER_POINT)-wrong*WRONG);}
+  function renderLives(){let h='';for(let i=0;i<MAX_TRIES;i++)h+=`<span class="life" data-spent="${i<wrong}" ${(i===wrong&&wrong===MAX_TRIES-1)?'data-last="true"':''}></span>`;el.lives.innerHTML=h;}
+  function startClock(){if(startTime||over)return;startTime=Date.now();timerId=setInterval(()=>{el.timerText.textContent=D.mmss(elapsed());el.score.textContent=points();},1000);}
+  function stopClock(){clearInterval(timerId);}
+
+  function renderList(){
+    el.list.innerHTML='';
+    order.forEach((f,i)=>{
+      const li=document.createElement('li');li.className='film';li.dataset.id=f.id;
+      li.innerHTML=`<span class="grip" aria-hidden="true" title="Drag to reorder">${GRIP}</span><span class="rank">${i+1}</span><span class="thumb"></span><span class="ftitle"></span><span class="mark"></span>`;
+      li.querySelector('.ftitle').textContent=f.title;
+      const img=new Image();img.alt=f.title;img.loading=i<3?'eager':'lazy';img.src=f.still;li.querySelector('.thumb').appendChild(img);
+      el.list.appendChild(li);
+    });
+    paintMarks();
+  }
+  function idx(li){return [...el.list.children].indexOf(li);}
+  function syncOrder(){const by=new Map(order.map(f=>[String(f.id),f]));order=[...el.list.children].map(li=>by.get(li.dataset.id));}
+  function refreshRanks(){[...el.list.children].forEach((li,i)=>{li.querySelector('.rank').textContent=i+1;});}
+  function paintMarks(){const last=attempts[attempts.length-1];[...el.list.children].forEach((li,i)=>{const m=li.querySelector('.mark');if(!last){li.dataset.state='';m.innerHTML='';return;}const ok=last[i];li.dataset.state=ok?'right':'wrong';m.innerHTML=ok?`${CHK}<span>In place</span>`:`${X}<span>Move</span>`;});}
+  function clearMarks(){if(!attempts.length)return;[...el.list.children].forEach(li=>{li.dataset.state='';li.querySelector('.mark').innerHTML='';});}
+  function nudge(i,dir){if(over)return;const j=i+dir;if(j<0||j>=el.list.children.length)return;startClock();const n=[...el.list.children];if(dir<0)el.list.insertBefore(n[i],n[j]);else el.list.insertBefore(n[j],n[i]);syncOrder();refreshRanks();clearMarks();el.feedback.textContent='';}
+
+  /* drag-to-reorder (pointer events: mouse + touch). Grab ANYWHERE on a row —
+     bigger touch target than the grip. A small move threshold keeps taps on the
+     up/down arrows (and quick taps) working. */
+  let drag=null;
+  el.list.addEventListener('pointerdown',e=>{
+    if(over||e.target.closest('button'))return;      // arrows keep working
+    const li=e.target.closest('.film');if(!li)return;
+    drag={li,pointerId:e.pointerId,startY:e.clientY,active:false};
+  });
+  el.list.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.pointerId)return;
+    if(!drag.active){
+      if(Math.abs(e.clientY-drag.startY)<5)return;   // distinguish tap from drag
+      drag.active=true;
+      try{drag.li.setPointerCapture(e.pointerId);}catch(_){}
+      drag.li.classList.add('dragging');startClock();clearMarks();el.feedback.textContent='';
+    }
+    e.preventDefault();
+    drag.li.style.transform=`translateY(${e.clientY-drag.startY}px)`;
+    const dr=drag.li.getBoundingClientRect(),center=dr.top+dr.height/2;
+    for(const s of [...el.list.children]){
+      if(s===drag.li)continue;
+      const r=s.getBoundingClientRect();
+      if(center>r.top&&center<r.bottom){
+        const oldTop=drag.li.offsetTop;
+        el.list.insertBefore(drag.li,center<(r.top+r.bottom)/2?s:s.nextSibling);
+        drag.startY+=drag.li.offsetTop-oldTop;                 // keep row under the pointer
+        drag.li.style.transform=`translateY(${e.clientY-drag.startY}px)`;
+        refreshRanks();break;
+      }
+    }
+  });
+  function endDrag(e){
+    if(!drag||(e&&e.pointerId!==drag.pointerId))return;
+    drag.li.style.transform='';drag.li.classList.remove('dragging');
+    try{drag.li.releasePointerCapture(drag.pointerId);}catch(_){}
+    drag=null;syncOrder();refreshRanks();
+  }
+  el.list.addEventListener('pointerup',endDrag);
+  el.list.addEventListener('pointercancel',endDrag);
+
+  function submit(){
+    if(over)return;startClock();
+    const correctness=order.map((f,i)=>f.id===films[i].id);
+    attempts.push(correctness);
+    const right=correctness.filter(Boolean).length;
+    if(right===films.length){finish(true);return;}
+    wrong++;renderLives();paintMarks();
+    el.feedback.textContent=`${right} of ${films.length} in place · ${triesLeft-wrong<=0?'no checks left':((MAX_TRIES-wrong)+' left')} · −10`;
+    el.score.textContent=points();
+    if(wrong>=MAX_TRIES)finish(false);
+  }
+  function finish(won){
+    over=true;stopClock();
+    const pts=won?points():0,secs=Math.floor(elapsed());
+    if(st.get('resolved')!==D.daily.dayKey()){D.store(NS).record(won,pts);st.set('resolved',D.daily.dayKey());st.set('day',D.daily.dayKey());st.set('result',{won:won,pts:pts,secs:secs,tries:wrong+(won?1:0)});D.renderStreak(NS);}
+    el.controls.style.display='none';document.querySelector('.stage-wrap').style.display='none';renderResult(won,pts,secs);
+  }
+  function renderResult(won,pts,secs){
+    const tries=wrong+(won?1:0);
+    const head=won?(wrong===0?'Nailed it first try':'In order'):'Out of checks';
+    const squares=(attempts[attempts.length-1]||films.map(()=>false)).map(ok=>ok?'🟩':'⬜').join('');
+    el.result.innerHTML=`<div class="verdict ${won?'win':''}">${head}</div>
+      <h2 class="reveal-title">${director.name}</h2><p class="reveal-sub">Oldest → newest</p>
+      <ol class="timeline">${films.map((f,i)=>`<li><span class="thumb"><img src="${f.still}" alt="" loading="lazy"></span><span><strong>${f.title}</strong></span><span class="yr">${f.year}</span></li>`).join('')}</ol>
+      <div class="scorecard"><div class="cell pts"><span class="big">${pts}</span><span class="lbl">Points</span></div><div class="cell"><span class="big">${D.mmss(secs)}</span><span class="lbl">Time</span></div><div class="cell"><span class="big">${tries}</span><span class="lbl">Checks</span></div></div>
+      ${D.shareGrid([(attempts[attempts.length-1]||films.map(()=>false)).map(ok=>ok?'on':'miss')])}
+      <div class="result-actions"><button class="btn btn-ghost btn-block" id="shareBtn">Share result</button>${D.nextRoundBtn()}</div>
+      <p class="mubi-credit">Film data &amp; stills from <a href="https://mubi.com" target="_blank" rel="noopener">MUBI</a></p>`;
+    el.result.classList.add('show');el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    $('#shareBtn').onclick=async function(){const r=await D.share(`🎬 Director's Cut · No. ${D.daily.no()}\n${director.name} · ${squares}\n${won?(tries+' check'+(tries>1?'s':'')+' · '+D.mmss(secs)):'missed'} · play Dailies`);toast(r==='copied'?'Result copied':'Shared');};
+  }
+  el.submit.addEventListener('click',submit);
+  renderLives();
+  if(done&&done.won!==undefined){over=true;renderList();el.controls.style.display='none';renderResult(done.won,done.pts,done.secs);}
+  else{renderList();}
+  if(!st.get('seenHelp')){$('#helpDialog').showModal();st.set('seenHelp',true);}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130d">
+<title>Name the Score · Dailies</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="dailies.css">
+<style>
+/* per-game ColorChecker accent identity */
+:root{--accent:#cc6aa6;--accent-rgb:204,106,166;--accent-ink:#160f08;--accent-soft:rgba(204,106,166,.15);--accent-line:rgba(204,106,166,.5)}
+:root[data-theme="light"]{--accent:#a23a7d;--accent-rgb:162,58,125;--accent-ink:#fff;--accent-soft:rgba(162,58,125,.12);--accent-line:rgba(162,58,125,.45)}
+/* Name the Score — Heardle-style; a clip unlocks more with each guess. */
+.player{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#0c0b0a;aspect-ratio:3/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.player .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.12);transition:filter .7s var(--ease-out),opacity .7s var(--ease-out),transform .7s var(--ease-out)}
+.player .scrim{position:absolute;inset:0;background:linear-gradient(rgba(8,7,6,.12),rgba(8,7,6,.42)),radial-gradient(90% 90% at 50% 40%,rgba(8,7,6,.34),transparent 70%)}
+.player .core{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:16px;transition:opacity .4s}
+.player.solved .core{opacity:0;pointer-events:none}
+.playbtn{width:74px;height:74px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;backdrop-filter:blur(4px);transition:background var(--hover),transform .1s}
+.playbtn:hover{background:rgba(var(--accent-rgb),.3);border-color:var(--accent)}.playbtn:active{transform:scale(.95)}
+.playbtn svg{width:30px;height:30px}.playbtn .pause{display:none}.playbtn.playing .play{display:none}.playbtn.playing .pause{display:block}
+.eq{display:flex;align-items:flex-end;gap:4px;height:30px}
+.eq span{width:4px;height:8px;background:rgba(255,255,255,.5);border-radius:2px}
+.player.playing .eq span{animation:eqb .9s ease-in-out infinite}
+.eq span:nth-child(2){animation-delay:.15s}.eq span:nth-child(3){animation-delay:.3s}.eq span:nth-child(4){animation-delay:.45s}.eq span:nth-child(5){animation-delay:.1s}.eq span:nth-child(6){animation-delay:.35s}
+@keyframes eqb{0%,100%{height:7px}50%{height:26px}}
+.bar{position:relative;width:min(100%,300px);height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+.bar .ul{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.38);transition:width .4s var(--ease-out)}
+.heard{font-family:var(--mono);font-size:.66rem;color:rgba(255,255,255,.75)}
+.udots{position:absolute;left:0;right:0;bottom:11px;z-index:2;display:flex;justify-content:center;gap:5px}
+.udot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.udot.on{background:rgba(255,255,255,.82)}.udot.cur{background:var(--accent)}
+.misses{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+.miss{display:flex;align-items:center;gap:9px;font-size:.86rem;color:var(--muted);border:1px solid var(--line-soft);background:var(--surface);border-radius:var(--r-sm);padding:9px 12px}
+.miss svg{width:14px;height:14px;color:var(--accent);flex:none}.miss s{text-decoration:line-through;text-decoration-color:var(--faint)}
+.prompt{font-family:var(--mono);font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:14px 2px 0}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar" id="topbar"></header>
+  <header class="dayhead" id="dayhead"></header>
+  <section class="stage-wrap">
+    <div class="player" id="player">
+      <img class="bg" id="bg" alt=""><div class="scrim"></div>
+      <div class="core">
+        <button class="playbtn" id="playBtn" aria-label="Play">
+          <svg class="play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="pause" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
+        <div class="eq"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="bar"><div class="ul" id="barUl"></div></div>
+        <div class="heard" id="heard">0.0s</div>
+      </div>
+      <div class="udots" id="udots"></div>
+      <audio id="aud" preload="auto"></audio>
+    </div>
+    <p class="prompt">A clip from the film’s music. Each guess unlocks more.</p>
+    <div class="misses" id="misses"></div>
+  </section>
+  <section class="controls" id="controls">
+    <div class="status-row"><span class="score"><span class="value" id="scoreValue">100</span><span class="unit">pts</span></span>
+      <span class="lives"><span class="lives-label">Guesses</span><span class="life-dots" id="lifeDots"></span></span></div>
+    <div class="search" id="search"><div class="results" id="results" role="listbox"></div>
+      <div class="search-field" id="searchField"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="guessInput" type="search" autocomplete="off" spellcheck="false" placeholder="Name the film…" role="combobox" aria-expanded="false" aria-controls="results"></div></div>
+    <div class="actions" style="margin-top:12px"><button class="btn btn-primary btn-block" id="guessBtn" disabled>Guess</button>
+      <button class="btn btn-ghost" id="revealBtn">Hear more <span class="cost" id="revealCost">−20</span></button></div>
+  </section>
+  <section class="result-screen" id="resultScreen"></section>
+</main>
+<dialog id="helpDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Name the Score</h2><p class="lede">Name the film from its music.</p>
+  <ul class="rules"><li class="rule"><span class="num hot">100</span><p>A short clip plays — start with a couple of seconds.</p></li><li class="rule"><span class="num">−20</span><p>Hear more, or guess wrong, to unlock more of the clip.</p></li><li class="rule"><span class="num">5</span><p><strong>5 cues</strong> before the full clip.</p></li></ul>
+  <button class="btn btn-primary btn-block" data-close>Got it</button></div></dialog>
+<dialog id="statsDialog"><div class="sheet"><button class="dialog-close" data-close>✕</button><h2>Your stats</h2><p class="lede" id="statsLede"></p>
+  <div class="scorecard" style="margin:0"><div class="cell"><span class="big" id="stPlayed">0</span><span class="lbl">Played</span></div><div class="cell"><span class="big" id="stWinRate">0%</span><span class="lbl">Win rate</span></div><div class="cell"><span class="big" id="stStreak">0</span><span class="lbl">Streak</span></div><div class="cell pts"><span class="big" id="stAvg">—</span><span class="lbl">Avg pts</span></div></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="films.js"></script>
+<script src="dailies.js"></script>
+<script>
+(function(){
+  const D=window.Dailies,$=D.$,NS='soundtrack';
+  D.mountTopbar({statsNs:NS});const toast=D.makeToast('#toast');
+  const SCORE={
+    'aftersun':{by:'Queen & David Bowie',note:'“Under Pressure” — the rave-lit dance that breaks the whole film open.'},
+    'in-the-mood-for-love':{by:'Shigeru Umebayashi',note:'“Yumeji’s Theme” — a waltz that turns longing into a genre of one.'},
+    'umbrellas-cherbourg':{by:'Michel Legrand',note:'Every word in the film is sung; score and screenplay are the same thing.'},
+    'climax':{by:'Patrick Hernandez',note:'“Born to Be Alive” — disco as a descent; Noé lets the music run the room.'},
+    'worst-person':{by:'Joachim Trier’s mixtape',note:'A film that runs on needle-drops — pop songs deployed like diary entries.'},
+  };
+  const POOL=Object.keys(SCORE);
+  const FORCE={3:'umbrellas-cherbourg'};   // pin round to a chosen score (demo: surface Umbrellas over Climax)
+  let answer=POOL[D.daily.index(POOL.length,53)];
+  if(FORCE[D.daily.no()]&&SCORE[FORCE[D.daily.no()]])answer=FORCE[D.daily.no()];
+  if(D.demoExhausted(NS,answer)){D.dayHeader('#dayhead',{kicker:'Dailies',title:'Name the Score'});D.renderHolding({game:'Name the Score'});return;}
+  const CAPS=[2,4,7,11,99],MAX=CAPS.length,STEP=20;
+  const st=D.store(NS);
+  let state=(st.get('day')===D.daily.dayKey()&&st.get('slug')===answer&&st.get('state'))||{guesses:[],status:'playing'};
+  function persist(){st.set('day',D.daily.dayKey());st.set('slug',answer);st.set('state',state);}
+  let pending=null,results=[],active=-1,over=false,dur=0,playTimer=null;
+  const aud=$('#aud');
+  const el={player:$('#player'),bg:$('#bg'),playBtn:$('#playBtn'),barUl:$('#barUl'),heard:$('#heard'),udots:$('#udots'),score:$('#scoreValue'),lives:$('#lifeDots'),input:$('#guessInput'),field:$('#searchField'),results:$('#results'),guessBtn:$('#guessBtn'),revealBtn:$('#revealBtn'),revealCost:$('#revealCost'),misses:$('#misses'),result:$('#resultScreen'),controls:$('#controls')};
+  D.dayHeader('#dayhead',{kicker:'Dailies',title:'Name the Score'});
+  el.udots.innerHTML=CAPS.map(()=>'<span class="udot"></span>').join('');
+  const BLUR=[44,34,26,18,11];
+  function setBg(){el.bg.onerror=function(){this.src='stills/'+answer+'.jpg';};el.bg.src='stills/'+answer+'--1.jpg';}
+  function loadAudio(){pause();dur=0;aud.src='audio/'+answer+'.m4a';aud.load();setBg();}
+
+  function revealed(){return over?MAX:Math.min(MAX,state.guesses.length+1);}
+  function cap(){const c=CAPS[revealed()-1];return dur?Math.min(c,dur):c;}
+  function points(){return Math.max(STEP,100-(revealed()-1)*STEP);}
+  function renderLives(){let h='';const left=MAX-state.guesses.length;for(let i=0;i<MAX;i++){const sp=i<state.guesses.length;h+=`<span class="life" data-spent="${sp}" ${(!sp&&left===1)?'data-last="true"':''}></span>`;}el.lives.innerHTML=h;}
+  function paint(){
+    const rev=revealed(),full=dur||CAPS[MAX-1];
+    el.barUl.style.width=Math.min(100,(cap()/full)*100)+'%';
+    el.heard.textContent=(Math.round(cap()*10)/10).toFixed(1)+'s'+(over?' · full':' / '+(Math.round(full*10)/10).toFixed(1)+'s');
+    [...el.udots.children].forEach((d,i)=>{d.classList.toggle('on',i<rev);d.classList.toggle('cur',i===rev-1&&!over);});
+    el.score.textContent=points();
+    const atMax=rev>=MAX;el.revealBtn.disabled=over;el.revealBtn.firstChild.textContent=atMax?'Reveal answer ':'Hear more ';el.revealCost.style.display=atMax?'none':'';
+    const img=el.bg;
+    if(!img.getAttribute('src'))img.style.opacity='0';
+    else if(over){img.style.filter='blur(0) brightness(1)';img.style.transform='scale(1)';img.style.opacity='1';}
+    else{img.style.filter='blur('+BLUR[Math.min(rev-1,BLUR.length-1)]+'px) brightness(.7) saturate(1.2)';img.style.transform='scale(1.12)';img.style.opacity='.85';}
+    renderLives();
+  }
+  function play(){if(!aud.src)return;try{aud.currentTime=0;}catch(e){}aud.play().then(()=>{el.player.classList.add('playing');el.playBtn.classList.add('playing');clearInterval(playTimer);playTimer=setInterval(()=>{if(aud.currentTime>=cap()-0.02)pause();},40);}).catch(()=>{});}
+  function pause(){aud.pause();clearInterval(playTimer);el.player.classList.remove('playing');el.playBtn.classList.remove('playing');}
+  function renderMisses(){el.misses.innerHTML=state.guesses.filter(g=>g!==answer&&g!=='__skip__').map(g=>{const f=D.cat.rec(g)||{title:g};return `<div class="miss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><s>${f.title}</s></div>`;}).join('');}
+  function onInput(){const q=el.input.value.trim();if(pending){pending=null;el.guessBtn.disabled=true;}results=D.cat.search(q);active=-1;renderResults();}
+  function renderResults(){if(!results.length||!el.input.value.trim()){el.results.classList.remove('is-open');return;}el.results.innerHTML=results.map((m,i)=>`<button class="result-row" data-slug="${m.slug}" aria-selected="${i===active}"><img class="rthumb" src="stills/${m.slug}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><span class="rtt">${m.title}</span><br><span class="rsub">${m.meta||''}</span></span></button>`).join('');el.results.classList.add('is-open');}
+  function pick(slug){const m=results.find(r=>r.slug===slug)||D.cat.search(slug)[0];if(!m)return;pending=m.slug;el.input.value=m.title;el.guessBtn.disabled=false;el.results.classList.remove('is-open');el.input.blur();}
+  function submit(){if(over||!pending)return;state.guesses.push(pending);if(pending===answer)state.status='won';else if(state.guesses.length>=MAX)state.status='lost';pending=null;el.input.value='';el.guessBtn.disabled=true;el.results.classList.remove('is-open');persist();if(state.status==='playing'){paint();renderMisses();el.field.classList.add('shake');setTimeout(()=>el.field.classList.remove('shake'),420);play();}else finish();}
+  function finish(){pause();over=true;const won=state.status==='won';const pts=won?points():0;if(st.get('resolved')!==D.daily.dayKey()){D.store(NS).record(won,pts);st.set('resolved',D.daily.dayKey());D.renderStreak(NS);}el.player.classList.add('solved');paint();renderMisses();el.controls.style.display='none';renderResult(won,pts);}
+  function renderResult(won,pts){
+    const f=D.cat.rec(answer)||{};const sc=SCORE[answer]||{};const used=state.guesses.length;
+    const head=won?(used===1?'Named it from the first bars':'Solved on cue '+used):(state.guesses.length&&state.guesses.every(g=>g==="__skip__")?"Here’s the answer":"Out of guesses");
+    const scoreCard=sc.note?`<div class="take"><p>${sc.note}</p><cite>What you heard · <b>${sc.by}</b></cite></div>`:'';
+    const take=f.take?`<div class="take"><p>“${f.take.quote}”</p><cite><b>${f.take.by}</b>${f.take.role?' · '+f.take.role:''}</cite></div>`:'';
+    const where=(f.where&&f.where.stream&&f.where.stream.length)?`<div class="where"><h4>Where to watch</h4><div class="chips">${f.where.stream.map(p=>`<span class="chip${p.name==='MUBI'?' mubi':''}">${p.name}</span>`).join('')}</div></div>`:'';
+    const saved=D.cat.inWatchlist(answer);const squares=CAPS.map((c,i)=>i<used?(won?'🟩':'🟥'):'⬛').join('');
+    el.result.innerHTML=`<div class="verdict ${won?'win':''}">${head}</div><h2 class="reveal-title">${f.title||answer}</h2><p class="reveal-sub">${f.meta||''}${f.country?' · '+f.country:''}</p>${scoreCard}${take}${where}
+      <div class="scorecard"><div class="cell pts"><span class="big">${pts}</span><span class="lbl">Points</span></div><div class="cell"><span class="big">${used||'—'}</span><span class="lbl">Cues</span></div><div class="cell"><span class="big">${D.store(NS).stats().streak}</span><span class="lbl">Streak</span></div></div>
+      ${D.shareGrid([CAPS.map((c,i)=>i<used?(won?'on':'miss'):'off')])}
+      <div class="result-actions"><button class="btn btn-ink btn-block" id="saveBtn">${saved?'On your watchlist ✓':'Add to watchlist'}</button><button class="btn btn-ghost btn-block" id="shareBtn">Share result</button>${D.nextRoundBtn()}</div>
+      <p class="mubi-credit"><a href="https://mubi.com/en/films/${answer}" target="_blank" rel="noopener">Find it on MUBI</a></p>`;
+    el.result.classList.add('show');el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    $('#saveBtn').onclick=function(){const a=D.cat.addToWatchlist(answer,'soundtrack');this.textContent=a?'Added to watchlist ✓':'On your watchlist ✓';this.disabled=true;};
+    $('#shareBtn').onclick=async function(){const r=await D.share(`🎬 Name the Score · No. ${D.daily.no()}\n${squares} ${won?used+'/'+MAX:'X/'+MAX}\nplay Dailies`);toast(r==='copied'?'Result copied':'Shared');};
+  }
+  aud.addEventListener('loadedmetadata',()=>{dur=isFinite(aud.duration)?aud.duration:0;paint();});
+  aud.addEventListener('ended',pause);
+  el.playBtn.addEventListener('click',()=>{if(aud.paused)play();else pause();});
+  el.input.addEventListener('input',onInput);
+  el.input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(results.length){active=(active+1)%results.length;renderResults();}}else if(e.key==='ArrowUp'){e.preventDefault();if(results.length){active=(active-1+results.length)%results.length;renderResults();}}else if(e.key==='Enter'){e.preventDefault();if(active>=0&&results[active])pick(results[active].slug);else if(pending)submit();else if(results[0])pick(results[0].slug);}else if(e.key==='Escape')el.results.classList.remove('is-open');});
+  el.results.addEventListener('click',e=>{const b=e.target.closest('.result-row');if(b)pick(b.dataset.slug);});
+  document.addEventListener('click',e=>{if(!e.target.closest('#search'))el.results.classList.remove('is-open');});
+  el.guessBtn.addEventListener('click',submit);
+  el.revealBtn.addEventListener('click',()=>{if(over)return;if(revealed()>=MAX){while(state.guesses.length<MAX)state.guesses.push('__skip__');state.status='lost';persist();finish();return;}state.guesses.push('__skip__');if(state.guesses.length>=MAX)state.status='lost';persist();if(state.status==='playing'){paint();play();}else finish();});
+  loadAudio();renderMisses();
+  if(state.status!=='playing'){over=true;el.player.classList.add('solved');paint();el.controls.style.display='none';renderResult(state.status==='won',state.status==='won'?points():0);}else paint();
+  if(!st.get('seenHelp')){$('#helpDialog').showModal();st.set('seenHelp',true);}
+})();
+</script>
+</body>
+</html>

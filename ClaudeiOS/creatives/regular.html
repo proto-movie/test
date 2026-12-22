@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130d">
+<title>The Regular · Dailies</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="dailies.css">
+<style>
+/* per-game ColorChecker accent identity (purple — patch 10) */
+:root{--accent:#9a63c9;--accent-rgb:154,99,201;--accent-ink:#1c0b2b;--accent-soft:rgba(154,99,201,.15);--accent-line:rgba(154,99,201,.5)}
+:root[data-theme="light"]{--accent:#6d3f96;--accent-rgb:109,63,150;--accent-ink:#fff;--accent-soft:rgba(109,63,150,.12);--accent-line:rgba(109,63,150,.45)}
+/* The Regular — one actor is in all of these. Fewer films seen = more points. */
+.films{display:flex;flex-direction:column;gap:11px;margin-top:4px}
+.film{display:flex;gap:13px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:10px 12px;animation:rise .4s var(--ease-out) both}
+.film .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--accent);background:var(--accent-soft)}
+.film img{flex:none;width:86px;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-img);border:1px solid var(--line);background:var(--poster-bg)}
+.film .t{font-family:var(--display);font-weight:600;font-size:.98rem;line-height:1.3}
+.film .y{font-family:var(--mono);font-size:.68rem;color:var(--faint);margin-top:2px}
+.film.locked{border-style:dashed;background:transparent}
+.film.locked .n{color:var(--faint);background:transparent;border:1px solid var(--line)}
+.film.locked .t{color:var(--faint);font-size:.86rem;font-weight:400}
+.misses{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+.miss{display:flex;align-items:center;gap:9px;font-size:.86rem;color:var(--muted);border:1px solid var(--line-soft);background:var(--surface);border-radius:var(--r-sm);padding:9px 12px}
+.miss svg{width:14px;height:14px;color:var(--accent);flex:none}.miss s{text-decoration:line-through;text-decoration-color:var(--faint)}
+/* actor typeahead avatar in result rows */
+.result-row .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--accent);background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar" id="topbar"></header>
+  <header class="dayhead" id="dayhead"></header>
+  <section class="stage-wrap">
+    <div class="films" id="films"></div>
+    <div class="misses" id="misses"></div>
+  </section>
+  <section class="controls" id="controls">
+    <div class="status-row">
+      <span class="score"><span class="value" id="scoreValue">100</span><span class="unit">pts</span></span>
+      <span class="lives"><span class="lives-label">Guesses</span><span class="life-dots" id="lifeDots"></span></span>
+    </div>
+    <div class="search" id="search"><div class="results" id="results" role="listbox"></div>
+      <div class="search-field" id="searchField"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="guessInput" type="search" autocomplete="off" spellcheck="false" placeholder="Name the actor…" role="combobox" aria-expanded="false" aria-controls="results"></div></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn btn-primary btn-block" id="guessBtn" disabled>Guess</button>
+      <button class="btn btn-ghost" id="revealBtn">Next film <span class="cost" id="revealCost">−20</span></button>
+    </div>
+  </section>
+  <section class="result-screen" id="resultScreen"></section>
+</main>
+
+<dialog id="helpDialog"><div class="sheet"><button class="dialog-close" data-close aria-label="Close">✕</button><h2>The Regular</h2><p class="lede">One actor appears in every film on the marquee. Name them.</p>
+  <ul class="rules"><li class="rule"><span class="num hot">100</span><p>Start with <strong>one film</strong> — their most obscure.</p></li><li class="rule"><span class="num">−20</span><p>Each new film is a bigger hit, and costs points.</p></li><li class="rule"><span class="num">4</span><p><strong>4 guesses</strong>.</p></li></ul>
+  <button class="btn btn-primary btn-block" data-close>Got it</button></div></dialog>
+<dialog id="statsDialog"><div class="sheet"><button class="dialog-close" data-close aria-label="Close">✕</button><h2>Your stats</h2><p class="lede" id="statsLede"></p>
+  <div class="scorecard" style="margin:0"><div class="cell"><span class="big" id="stPlayed">0</span><span class="lbl">Played</span></div><div class="cell"><span class="big" id="stWinRate">0%</span><span class="lbl">Win rate</span></div><div class="cell"><span class="big" id="stStreak">0</span><span class="lbl">Streak</span></div><div class="cell pts"><span class="big" id="stAvg">—</span><span class="lbl">Avg pts</span></div></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="regular-data.js"></script>
+<script src="dailies.js"></script>
+<script>
+(function(){
+  const D=window.Dailies,$=D.$,NS='regular';
+  D.mountTopbar({statsNs:NS});const toast=D.makeToast('#toast');
+
+  /* actor rounds + typeahead pool generated from MUBI's catalogue — see tools/build-extras.mjs */
+  const G=window.REGULAR;
+  const RIDX=D.daily.index(G.rounds.length,73);
+  if(D.demoExhausted(NS,RIDX)){D.dayHeader('#dayhead',{kicker:'Dailies',title:'The Regular'});D.renderHolding({game:'The Regular'});return;}
+  const round=G.rounds[RIDX],answer=round.name,MAX=round.films.length,STEP=20;
+
+  const st=D.store(NS);
+  let state=(st.get('gv')===G.v&&st.get('day')===D.daily.dayKey()&&st.get('round')===RIDX&&st.get('state'))||{guesses:[],status:'playing'};
+  function persist(){st.set('gv',G.v);st.set('day',D.daily.dayKey());st.set('round',RIDX);st.set('state',state);}
+
+  D.dayHeader('#dayhead',{kicker:'Dailies',title:'The Regular'});
+
+  const el={films:$('#films'),misses:$('#misses'),score:$('#scoreValue'),lives:$('#lifeDots'),
+    input:$('#guessInput'),field:$('#searchField'),results:$('#results'),guessBtn:$('#guessBtn'),
+    revealBtn:$('#revealBtn'),revealCost:$('#revealCost'),controls:$('#controls'),result:$('#resultScreen')};
+
+  let pending=null,results=[],active=-1,over=false;
+  const initials=n=>{const p=n.split(' ');return ((p[0]||'')[0]||'')+((p[p.length-1]||'')[0]||'');};
+  function revealed(){return over?MAX:Math.min(MAX,state.guesses.length+1);}
+  function finalPoints(){return Math.max(STEP,100-(state.guesses.length-1)*STEP);}
+  function points(){return Math.max(STEP,100-(revealed()-1)*STEP);}
+
+  function renderLives(){let h='';const left=MAX-state.guesses.length;for(let i=0;i<MAX;i++){const sp=i<state.guesses.length;h+=`<span class="life" data-spent="${sp}" ${(!sp&&left===1)?'data-last="true"':''}></span>`;}el.lives.innerHTML=h;}
+  function paint(){
+    const rev=revealed();
+    el.films.innerHTML=round.films.map((f,i)=>i<rev
+      ?`<div class="film"><span class="n">${i+1}</span><img src="${f.img}" alt="" loading="lazy"><span><span class="t">${f.t}</span><span class="y" style="display:block">${f.y}</span></span></div>`
+      :`<div class="film locked"><span class="n">${i+1}</span><span><span class="t">Film ${i+1} — unlocks on your next guess</span></span></div>`).join('');
+    el.score.textContent=points();const atMax=rev>=MAX;el.revealBtn.disabled=over;
+    el.revealBtn.firstChild.textContent=atMax?'Reveal answer ':'Next film ';el.revealCost.style.display=atMax?'none':'';
+    renderLives();
+  }
+  function renderMisses(){el.misses.innerHTML=state.guesses.filter(g=>g!==answer&&g!=='__skip__').map(g=>`<div class="miss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg><s>${g}</s></div>`).join('');}
+
+  function poolSearch(q){q=(q||'').trim().toLowerCase();if(!q)return [];
+    const scored=[];
+    for(const n of G.pool){const lo=n.toLowerCase(),ascii=lo.normalize('NFD').replace(/[̀-ͯ]/g,'');
+      const i=lo.indexOf(q),j=ascii.indexOf(q);if(i>=0||j>=0)scored.push({n,s:(i===0||j===0)?0:1});}
+    scored.sort((a,b)=>a.s-b.s||a.n.localeCompare(b.n));
+    return scored.slice(0,6).map(x=>x.n);}
+  function onInput(){const q=el.input.value.trim();if(pending){pending=null;el.guessBtn.disabled=true;}results=poolSearch(q);active=-1;renderResults();}
+  function renderResults(){if(!results.length||!el.input.value.trim()){el.results.classList.remove('is-open');el.input.setAttribute('aria-expanded','false');return;}
+    el.results.innerHTML=results.map((n,i)=>`<button class="result-row" role="option" data-name="${n.replace(/"/g,'&quot;')}" aria-selected="${i===active}"><span class="av">${initials(n)}</span><span><span class="rtt">${n}</span></span></button>`).join('');
+    el.results.classList.add('is-open');el.input.setAttribute('aria-expanded','true');}
+  function pick(name){pending=name;el.input.value=name;el.guessBtn.disabled=false;el.results.classList.remove('is-open');el.input.blur();}
+  function submit(){
+    if(over||!pending)return;
+    state.guesses.push(pending);
+    if(pending===answer)state.status='won';else if(state.guesses.length>=MAX)state.status='lost';
+    pending=null;el.input.value='';el.guessBtn.disabled=true;el.results.classList.remove('is-open');
+    persist();
+    if(state.status==='playing'){paint();renderMisses();el.field.classList.add('shake');setTimeout(()=>el.field.classList.remove('shake'),420);}
+    else finish();
+  }
+  function finish(){over=true;const won=state.status==='won';const pts=won?finalPoints():0;
+    if(st.get('resolved')!==D.daily.dayKey()){D.store(NS).record(won,pts);st.set('resolved',D.daily.dayKey());D.renderStreak(NS);}
+    paint();renderMisses();el.controls.style.display='none';renderResult(won,pts);}
+  function renderResult(won,pts){
+    const used=state.guesses.length;
+    const head=won?(used===1?'One film was enough':'Got them on film '+used):(state.guesses.length&&state.guesses.every(g=>g==='__skip__')?'Here’s your regular':'Out of guesses');
+    const filmRows=round.films.map(f=>`<div class="film"><img src="${f.img}" alt="" loading="lazy"><span><span class="t">${f.t}</span><span class="y" style="display:block">${f.y}</span></span></div>`).join('');
+    el.result.innerHTML=
+      `<div class="verdict ${won?'win':''}">${head}</div>
+       <h2 class="reveal-title">${answer}</h2>
+       <p class="reveal-sub">The regular across all ${MAX} films.</p>
+       <div class="films" style="margin:12px 0 4px">${filmRows}</div>
+       <div class="scorecard">
+         <div class="cell pts"><span class="big">${pts}</span><span class="lbl">Points</span></div>
+         <div class="cell"><span class="big">${used||'—'}</span><span class="lbl">Films seen</span></div>
+         <div class="cell"><span class="big">${D.store(NS).stats().streak}</span><span class="lbl">Streak</span></div>
+       </div>
+       ${D.shareGrid([round.films.map((f,i)=>i<used?(won?'on':'miss'):'off')])}
+       <div class="result-actions"><button class="btn btn-ghost btn-block" id="shareBtn">Share result</button>${D.nextRoundBtn()}</div>`;
+    el.result.classList.add('show');el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    const sq=round.films.map((f,i)=>i<used?(won?'🟩':'🟥'):'⬛').join('');
+    $('#shareBtn').onclick=async function(){const r=await D.share(`🎬 The Regular · No. ${D.daily.no()}\n${sq} ${won?used+'/'+MAX:'X/'+MAX}\nplay Dailies`);toast(r==='copied'?'Result copied':r==='shared'?'Shared':'Couldn’t share');};
+  }
+
+  el.input.addEventListener('input',onInput);
+  el.input.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();if(results.length){active=(active+1)%results.length;renderResults();}}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(results.length){active=(active-1+results.length)%results.length;renderResults();}}
+    else if(e.key==='Enter'){e.preventDefault();if(active>=0&&results[active])pick(results[active]);else if(pending)submit();else if(results[0])pick(results[0]);}
+    else if(e.key==='Escape')el.results.classList.remove('is-open');});
+  el.results.addEventListener('click',e=>{const b=e.target.closest('.result-row');if(b)pick(b.dataset.name);});
+  document.addEventListener('click',e=>{if(!e.target.closest('#search'))el.results.classList.remove('is-open');});
+  el.guessBtn.addEventListener('click',submit);
+  el.revealBtn.addEventListener('click',()=>{if(over)return;
+    if(revealed()>=MAX){while(state.guesses.length<MAX)state.guesses.push('__skip__');state.status='lost';persist();finish();return;}
+    state.guesses.push('__skip__');if(state.guesses.length>=MAX)state.status='lost';persist();
+    if(state.status==='playing')paint();else finish();});
+
+  renderMisses();
+  if(state.status!=='playing'){over=true;paint();el.controls.style.display='none';renderResult(state.status==='won',state.status==='won'?finalPoints():0);}
+  else paint();
+  if(!st.get('seenHelp')){$('#helpDialog').showModal();st.set('seenHelp',true);}
+})();
+</script>
+</body>
+</html>

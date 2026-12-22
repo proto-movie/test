@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130d">
+<title>Top Billing · Dailies</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="stylesheet" href="dailies.css">
+<style>
+/* per-game ColorChecker accent identity (red — patch 15) */
+:root{--accent:#e05252;--accent-rgb:224,82,82;--accent-ink:#2a0808;--accent-soft:rgba(224,82,82,.15);--accent-line:rgba(224,82,82,.5)}
+:root[data-theme="light"]{--accent:#a32e35;--accent-rgb:163,46,53;--accent-ink:#fff;--accent-soft:rgba(163,46,53,.12);--accent-line:rgba(163,46,53,.45)}
+/* Top Billing — which film does the MUBI crowd rate higher? */
+.tb-card{position:relative;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--poster-bg)}
+.tb-card img{display:block;width:100%;aspect-ratio:21/9;object-fit:cover;opacity:.85}
+.tb-card .info{position:absolute;inset:auto 0 0 0;padding:26px 15px 12px;background:linear-gradient(transparent,rgba(10,7,3,.88))}
+.tb-card .t{font-family:var(--display);font-weight:600;font-size:1.08rem;color:#f4ecdf;line-height:1.25}
+.tb-card .m{font-family:var(--mono);font-size:.68rem;color:rgba(244,236,223,.72);margin-top:2px}
+.tb-card .badge{position:absolute;top:10px;right:10px;display:flex;align-items:baseline;gap:5px;background:rgba(10,7,3,.78);border:1px solid var(--accent-line);border-radius:var(--r-sm);padding:6px 10px}
+.tb-card .badge .r{font-family:var(--dot);font-size:1.5rem;color:var(--accent);line-height:1}
+.tb-card .badge .n{font-family:var(--mono);font-size:.58rem;color:rgba(244,236,223,.65)}
+.tb-card .badge.hidden-r .r{color:var(--faint)}
+.tb-card.won{border-color:var(--accent-line);box-shadow:0 0 0 1px var(--accent-line)}
+.tb-vs{display:flex;align-items:center;gap:12px;margin:11px 0;color:var(--faint);font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase}
+.tb-vs::before,.tb-vs::after{content:'';flex:1;height:1px;background:var(--line)}
+.tb-q{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin:2px 2px 10px;line-height:1.5}
+.tb-q b{color:var(--ink)}
+.hl-row{display:flex;gap:9px}
+.hl-row .btn{flex:1;font-size:1rem}
+.hl-row .btn svg{width:15px;height:15px;vertical-align:-2px;margin-right:5px}
+.tb-run{display:flex;gap:5px;margin-top:12px;justify-content:center}
+.tb-run .p{width:22px;height:5px;border-radius:2.5px;background:var(--line)}
+.tb-run .p.on{background:var(--accent)}
+.tb-run .p.bad{background:var(--wrong,#d76b73)}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar" id="topbar"></header>
+  <header class="dayhead" id="dayhead"></header>
+  <section class="stage-wrap">
+    <p class="tb-q" id="question"></p>
+    <div id="anchor"></div>
+    <div class="tb-vs">versus</div>
+    <div id="challenger"></div>
+  </section>
+  <section class="controls" id="controls">
+    <div class="status-row">
+      <span class="score"><span class="value" id="runVal">0</span><span class="unit">streak</span></span>
+      <span class="lives"><span class="lives-label">Round</span><span class="value" id="roundVal" style="font-family:var(--dot);font-size:1.2rem;color:var(--accent)">1/10</span></span>
+    </div>
+    <div class="hl-row">
+      <button class="btn btn-ink" id="higherBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Higher</button>
+      <button class="btn btn-ink" id="lowerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Lower</button>
+    </div>
+    <div class="tb-run" id="run"></div>
+  </section>
+  <section class="result-screen" id="resultScreen"></section>
+</main>
+
+<dialog id="helpDialog"><div class="sheet"><button class="dialog-close" data-close aria-label="Close">✕</button><h2>Top Billing</h2><p class="lede">Which film does the MUBI crowd rate higher?</p>
+  <ul class="rules"><li class="rule"><span class="num hot">★</span><p>One film's rating is showing. Is the challenger's <strong>higher or lower</strong>?</p></li><li class="rule"><span class="num">→</span><p>Call it right and the challenger becomes the new benchmark.</p></li><li class="rule"><span class="num">✕</span><p><strong>One wrong call</strong> ends the run. Ten rounds is a perfect day.</p></li></ul>
+  <button class="btn btn-primary btn-block" data-close>Got it</button></div></dialog>
+<dialog id="statsDialog"><div class="sheet"><button class="dialog-close" data-close aria-label="Close">✕</button><h2>Your stats</h2><p class="lede" id="statsLede"></p>
+  <div class="scorecard" style="margin:0"><div class="cell"><span class="big" id="stPlayed">0</span><span class="lbl">Played</span></div><div class="cell"><span class="big" id="stWinRate">0%</span><span class="lbl">Win rate</span></div><div class="cell"><span class="big" id="stStreak">0</span><span class="lbl">Streak</span></div><div class="cell pts"><span class="big" id="stAvg">—</span><span class="lbl">Avg pts</span></div></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="topbilling-data.js"></script>
+<script src="dailies.js"></script>
+<script>
+(function(){
+  const D=window.Dailies,$=D.$,NS='topbilling';
+  D.mountTopbar({statsNs:NS});const toast=D.makeToast('#toast');
+
+  /* daily ladder: shuffle the rated pool, then walk it taking the next film whose
+     rating differs from the current benchmark by >=GAP — fair calls only */
+  const ALL=window.TOPBILLING.films,ROUNDS=10,GAP=0.3;
+  const deck=D.daily.shuffle(ALL,D.daily.random(67));
+  const seq=[deck[0]];
+  for(let i=1;i<deck.length&&seq.length<ROUNDS+1;i++){
+    if(Math.abs(deck[i].r-seq[seq.length-1].r)>=GAP)seq.push(deck[i]);
+  }
+  if(D.demoExhausted(NS,seq.slice(0,3).map(f=>f.slug).join(','))){D.dayHeader('#dayhead',{kicker:'Dailies',title:'Top Billing'});D.renderHolding({game:'Top Billing'});return;}
+
+  const st=D.store(NS);
+  let state=(st.get('day')===D.daily.dayKey()&&st.get('state'))||{calls:[],status:'playing'};
+  function persist(){st.set('day',D.daily.dayKey());st.set('state',state);}
+
+  D.dayHeader('#dayhead',{kicker:'Dailies',title:'Top Billing'});
+
+  const el={q:$('#question'),anchor:$('#anchor'),chal:$('#challenger'),run:$('#run'),runVal:$('#runVal'),
+    roundVal:$('#roundVal'),hi:$('#higherBtn'),lo:$('#lowerBtn'),controls:$('#controls'),result:$('#resultScreen')};
+
+  const fmt=n=>n>=1000?(Math.round(n/100)/10)+'k':n;
+  function card(f,showR,winner){
+    return `<div class="tb-card${winner?' won':''}">
+      <img src="${f.img}" alt="" loading="lazy">
+      <span class="badge${showR?'':' hidden-r'}"><span class="r">${showR?f.r.toFixed(1):'?.?'}</span><span class="n">${showR?fmt(f.n)+' ratings':'MUBI rating'}</span></span>
+      <div class="info"><div class="t">${f.t}</div><div class="m">${f.d} · ${f.y}</div></div></div>`;
+  }
+  const round=()=>state.calls.length;               // 0-based challenger index
+  const anchorF=()=>seq[round()];                    // benchmark shown
+  const chalF=()=>seq[round()+1];                    // hidden challenger
+  function paintRun(){
+    let h='';for(let i=0;i<ROUNDS;i++){const c=state.calls[i];h+=`<span class="p ${c===undefined?'':(c.ok?'on':'bad')}"></span>`;}
+    el.run.innerHTML=h;el.runVal.textContent=state.calls.filter(c=>c.ok).length;
+    el.roundVal.textContent=`${Math.min(round()+1,ROUNDS)}/${ROUNDS}`;
+  }
+  function paint(){
+    el.q.innerHTML=`Does the challenger rate <b>higher or lower</b> than <b>${anchorF().t}</b>?`;
+    el.anchor.innerHTML=card(anchorF(),true);
+    el.chal.innerHTML=card(chalF(),false);
+    paintRun();
+  }
+  let busy=false;
+  function call(dir){
+    if(state.status!=='playing'||busy)return;
+    const a=anchorF(),c=chalF();
+    const ok=dir==='higher'?c.r>a.r:c.r<a.r;
+    state.calls.push({ok});
+    busy=true;
+    el.chal.innerHTML=card(c,true,ok);
+    toast(ok?`Right — ${c.t} rates ${c.r.toFixed(1)}`:`It rates ${c.r.toFixed(1)} — run over`);
+    paintRun();
+    if(!ok||state.calls.length>=ROUNDS)state.status='done';
+    persist();
+    setTimeout(()=>{busy=false;if(state.status==='playing')paint();else finish();},1100);
+  }
+  function finish(){
+    const runLen=state.calls.filter(c=>c.ok).length,perfect=runLen>=ROUNDS;
+    const won=runLen>=5,pts=runLen*10;
+    if(st.get('resolved')!==D.daily.dayKey()){D.store(NS).record(won,pts);st.set('resolved',D.daily.dayKey());D.renderStreak(NS);}
+    el.controls.style.display='none';document.querySelector('.stage-wrap').style.display='none';
+    renderResult(runLen,perfect,won,pts);
+  }
+  function renderResult(runLen,perfect,won,pts){
+    const cells=state.calls.map(c=>c.ok?'on':'miss');while(cells.length<ROUNDS)cells.push('off');
+    const last=state.calls[state.calls.length-1];
+    const fell=seq[state.calls.length]; // the challenger that ended it (if it did)
+    el.result.innerHTML=
+      `<div class="verdict ${won?'win':''}">${perfect?'A perfect slate':won?'Solid run':'Run over'}</div>
+       <h2 class="reveal-title">${runLen} in a row</h2>
+       <p class="reveal-sub">${perfect?'You read the crowd like a programmer reads a season.':last&&!last.ok?`${fell.t} (${fell.r.toFixed(1)}, ${fmt(fell.n)} ratings) broke the run.`:'The crowd is fickle. Come back tomorrow.'}</p>
+       <div class="scorecard">
+         <div class="cell pts"><span class="big">${pts}</span><span class="lbl">Points</span></div>
+         <div class="cell"><span class="big">${runLen}/${ROUNDS}</span><span class="lbl">Calls</span></div>
+         <div class="cell"><span class="big">${D.store(NS).stats().streak}</span><span class="lbl">Streak</span></div>
+       </div>
+       ${D.shareGrid([cells])}
+       <div class="result-actions"><button class="btn btn-ghost btn-block" id="shareBtn">Share result</button>${D.nextRoundBtn()}</div>`;
+    el.result.classList.add('show');el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    const sq=state.calls.map(c=>c.ok?'🟩':'🟥').join('')+'⬛'.repeat(ROUNDS-state.calls.length);
+    $('#shareBtn').onclick=async function(){const r=await D.share(`🎬 Top Billing · No. ${D.daily.no()}\n${sq} ${runLen}/${ROUNDS}\nplay Dailies`);toast(r==='copied'?'Result copied':r==='shared'?'Shared':'Couldn’t share');};
+  }
+
+  el.hi.addEventListener('click',()=>call('higher'));
+  el.lo.addEventListener('click',()=>call('lower'));
+
+  if(state.status!=='playing'){el.controls.style.display='none';document.querySelector('.stage-wrap').style.display='none';
+    const runLen=state.calls.filter(c=>c.ok).length;renderResult(runLen,runLen>=ROUNDS,runLen>=5,runLen*10);}
+  else paint();
+  if(!st.get('seenHelp')){$('#helpDialog').showModal();st.set('seenHelp',true);}
+})();
+</script>
+</body>
+</html>
