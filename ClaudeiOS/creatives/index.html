@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17130d">
 <title>Dailies — programme guide (v2)</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<script>(function(d){var app=window.self!==window.top;try{d.dataset.theme=app?'light':(localStorage.getItem('dailies-theme')||'dark')}catch(e){d.dataset.theme=app?'light':'dark'}if(app){d.classList.add('in-app');d.dataset.g=(location.pathname.split('/').pop()||'').replace('.html','')}})(document.documentElement)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@500;700;900&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -158,6 +158,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
   .lb{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
 }
 </style>
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <main class="app">

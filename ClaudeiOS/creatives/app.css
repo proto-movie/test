@@ -1,0 +1,52 @@
+/* In-app skin: when a Dailies game is opened inside the MUBI super app (framed), it takes the app's look:
+   white canvas, Riforma, the app's ink and greys, and the pastel colour that game has on its Games card.
+   Everything here is scoped to html.in-app, so the standalone Dailies site is unchanged. */
+@font-face{font-family:'Riforma';font-display:swap;src:url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Regular.woff2) format('woff2')}
+@font-face{font-family:'Riforma';font-weight:500;font-display:swap;src:url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Medium.woff2) format('woff2')}
+@font-face{font-family:'Riforma';font-weight:600 900;font-display:swap;src:url(https://assets.mubicdn.net/static/fonts/RiformaLLWeb-Bold.woff2) format('woff2')}
+
+html.in-app{
+  --bg:#fff !important; --surface:#F2F2F2 !important; --surface-2:#EBEBED !important; --surface-3:#E0E0E4 !important;
+  --ink:#18140F !important; --muted:rgba(24,20,15,.66) !important; --faint:rgba(24,20,15,.48) !important;
+  --line:rgba(24,20,15,.14) !important; --line-soft:rgba(24,20,15,.07) !important; --poster-bg:#EBEBED !important;
+  --display:'Riforma',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif !important;
+  --sans:'Riforma',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif !important;
+  --mono:ui-monospace,'SF Mono',Menlo,monospace !important;
+  --r:14px !important; --r-sm:10px !important;
+  --accent:var(--app-deep) !important; --accent-rgb:var(--app-deep-rgb) !important; --accent-ink:#fff !important;
+  --accent-soft:rgba(var(--app-deep-rgb),.12) !important; --accent-line:rgba(var(--app-deep-rgb),.45) !important;
+  background:#fff;
+}
+/* game colours: --app-pastel is the card colour, --app-deep a darker tone of it that reads on white */
+html.in-app[data-g="frame"]{--app-pastel:#FFC29A;--app-deep:#B85A14;--app-deep-rgb:184,90,20}
+html.in-app[data-g="connections"]{--app-pastel:#9FE3F0;--app-deep:#0B6E86;--app-deep-rgb:11,110,134}
+html.in-app[data-g="directors-cut"]{--app-pastel:#FBE38A;--app-deep:#8A6E00;--app-deep-rgb:138,110,0}
+html.in-app[data-g="closing"]{--app-pastel:#FF9FB0;--app-deep:#B0304A;--app-deep-rgb:176,48,74}
+html.in-app[data-g="oneline"]{--app-pastel:#B8E6A0;--app-deep:#3B7A2A;--app-deep-rgb:59,122,42}
+html.in-app[data-g="soundtrack"]{--app-pastel:#D7C2FF;--app-deep:#6A4BC4;--app-deep-rgb:106,75,196}
+html.in-app[data-g="bridge"]{--app-pastel:#8EE0B0;--app-deep:#1F7A4C;--app-deep-rgb:31,122,76}
+html.in-app[data-g="vintage"]{--app-pastel:#E8C9A0;--app-deep:#80531C;--app-deep-rgb:128,83,28}
+html.in-app[data-g="topbilling"]{--app-pastel:#F59B7F;--app-deep:#B23E22;--app-deep-rgb:178,62,34}
+html.in-app[data-g="regular"]{--app-pastel:#D9F27A;--app-deep:#5E7410;--app-deep-rgb:94,116,16}
+html.in-app[data-g="emoji"]{--app-pastel:#FFE15C;--app-deep:#806A00;--app-deep-rgb:128,106,0}
+
+html.in-app body{background:#fff;color:var(--ink)}
+html.in-app body::after{display:none}                       /* no CRT scanlines */
+html.in-app .back-link, html.in-app .wordmark, html.in-app .games-nav, html.in-app #themeBtn{display:none !important}  /* the app has its own back and theme */
+html.in-app .topbar{background:#fff;border-bottom:0;padding:10px 16px 0;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.in-app .topbar .topactions{margin-left:auto}
+
+/* the day header becomes a pastel card, like the game's tile on the Games tab */
+html.in-app .dayhead{margin:6px 16px 4px;padding:18px 18px 16px;border-radius:16px;background:var(--app-pastel);color:#12141c}
+html.in-app .dayhead .kicker{color:#12141c;opacity:.72;font-family:var(--mono);letter-spacing:.12em}
+html.in-app .dayhead h1{font-weight:500;letter-spacing:-.02em;color:#12141c}
+html.in-app .dayhead .meta{color:rgba(18,20,28,.6)}
+
+/* buttons: the app's dark pills */
+html.in-app .btn{border-radius:999px;font-weight:500}
+html.in-app .btn-primary{background:#18140F;color:#fff}
+html.in-app .btn-primary:disabled{background:var(--surface-2);color:var(--faint)}
+html.in-app .btn-ink{background:#18140F;color:#fff}
+html.in-app input, html.in-app .input, html.in-app [type="text"], html.in-app [type="search"]{border-radius:12px}
+html.in-app .streak[data-active="true"]{color:var(--app-deep)}
+html.in-app dialog .sheet, html.in-app .sheet{background:#fff;color:var(--ink)}

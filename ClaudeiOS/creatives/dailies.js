@@ -104,7 +104,7 @@
   /* ---------- theme (light = paper, default) ---------- */
   const theme = {
     KEY: "dailies-theme",
-    get() { try { return localStorage.getItem(this.KEY) || "dark"; } catch { return "dark"; } },
+    get() { if (document.documentElement.classList.contains("in-app")) return "light"; try { return localStorage.getItem(this.KEY) || "dark"; } catch { return "dark"; } },
     set(v) { document.documentElement.dataset.theme = v; try { localStorage.setItem(this.KEY, v); } catch {} },
     toggle() { this.set(this.get() === "dark" ? "light" : "dark"); },
     init() { document.documentElement.dataset.theme = this.get(); },

@@ -326,11 +326,40 @@
   .sl-opt .c{ margin-left:auto; font-variant-numeric:tabular-nums; font-weight:600; } .sl-opt:disabled{ opacity:.35; } .sl-opt.on{ background:rgba(224,182,101,.18); }
   .sl-res{ text-align:left; margin-top:10px; } .sl-res .r{ padding:10px 0; border-top:1px solid var(--seam); } .sl-res .r:first-child{ border-top:0; }
   .sl-res .top{ display:flex; justify-content:space-between; gap:10px; font-size:14px; } .sl-res .top b{ font-variant-numeric:tabular-nums; } .sl-res .aw{ font-size:12px; color:var(--dim); margin-top:2px; line-height:1.35; }
+  /* game type tabs, pastel cards for every game, the coloured badge on each game screen */
+  .gtabs{ padding:16px 20px 2px; }
+  .gtabs .chip{ display:inline-flex; align-items:center; gap:7px; color:var(--text); }
+  .gtabs .chip i{ width:16px; height:16px; border-radius:5px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .gtabs .chip i svg{ width:11px; height:11px; }
+  .gtabs .chip.on i{ box-shadow:0 0 0 1.5px #fff; }
+  .gsec-h{ display:flex; align-items:center; gap:10px; }
+  .gsec-h i{ width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .gsec-h i svg{ width:16px; height:16px; }
+  .gsec-h small{ display:block; font-size:12.5px; font-weight:400; color:var(--dim); letter-spacing:0; margin-top:1px; }
+  .gsec .more{ font-size:13px; color:var(--dim); }
+  .gcard.px{ color:#12141c; }
+  .gcard.px .gplay{ background:#12141c; color:#fff; }
+  .gcard .gby{ font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; opacity:.62; margin-top:10px; }
+  .gcard .gby + .gname{ margin-top:2px !important; }
+  .gcard.px .glyph{ width:40px; height:40px; }
+  .gbadge{ width:56px; height:56px; border-radius:18px; display:flex; align-items:center; justify-content:center; margin:0 auto 10px; transform:rotate(-4deg); box-shadow:0 6px 16px rgba(24,20,15,.12); }
+  .gbadge svg{ width:32px; height:32px; }
+  .lb-pod{ display:flex; align-items:flex-end; justify-content:center; gap:10px; margin:6px 20px 14px; }
+  .lb-pod > div{ flex:1; max-width:110px; text-align:center; }
+  .lb-pod .av{ width:46px; height:46px; margin:0 auto 6px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:17px; color:#12141c; box-shadow:0 0 0 3px #fff; }
+  .lb-pod .h{ font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lb-pod .p{ font-size:11.5px; color:var(--dim); font-variant-numeric:tabular-nums; margin-bottom:6px; }
+  .lb-pod .step{ border-radius:12px 12px 4px 4px; display:flex; align-items:flex-start; justify-content:center; padding-top:8px; font-size:22px; font-weight:600; color:#12141c; }
+  .lb-mine{ margin:0 20px; background:var(--surface); border-radius:14px; padding:4px 14px; }
+  .lb-mine div{ display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--seam); font-size:14px; }
+  .lb-mine div:first-child{ border-top:0; } .lb-mine b{ font-variant-numeric:tabular-nums; font-weight:600; }
+  .lb-mine .tot{ font-weight:600; }
   .gcard.cr{ background:#17130f; color:#efe6d6; min-height:150px; }
   .gcard.cr .cr-k{ font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#e2703a; }
   .gcard.cr .gdesc{ opacity:.7; } .gcard.cr .gplay{ background:#efe6d6; color:#17130f; }
   .cr-frame{ display:block; width:100%; height:calc(100dvh - 58px - var(--safe-t)); border:0; background:#15110d; }
-  #push.cr-dark, #push.cr-dark #pushBody{ background:#15110d; }
+  #push.cr-dark, #push.cr-dark #pushBody{ background:#fff; }
+  .cr-frame{ background:#fff !important; }
   .lb-when{ font-size:11.5px; font-weight:500; letter-spacing:.04em; color:var(--dim); text-transform:uppercase; }
   .lb{ margin:0 20px; background:var(--surface); border-radius:14px; padding:4px 14px; }
   .lb-row{ display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--seam); font-size:14px; }
@@ -1213,16 +1242,8 @@
     <div class="head"><h1>Games</h1></div>
       <div class="sub games-date" id="gamesDate"></div>
       <div class="gstats" id="gStats"></div>
-    <div class="sec"><h2>Today's puzzles</h2></div>
-    <div class="games-grid" id="gamesGrid"></div>
-    <div class="sec"><h2>Team A</h2></div>
-    <div class="games-grid" id="taGrid"></div>
-    <div class="sec"><h2>Creative's Games</h2></div>
-    <div class="games-grid" id="crGrid"></div>
-    <div class="sec"><h2 style="display:flex;align-items:baseline;justify-content:space-between;width:100%">Leaderboard<span class="lb-when">Today · Global</span></h2></div>
-    <div class="lb" id="gBoard"></div>
-    <div class="sec"><h2>How it works</h2></div>
-    <p style="margin:0 20px;font-size:13.5px;line-height:1.5;color:var(--dim)">A new set of puzzles every day at midnight, drawn from films on MUBI. Every answer links back to the film, so a lucky guess can turn into tonight's watch. This is a concept: progress is kept in this browser only.</p>
+    <div class="chips gtabs" id="gTabs"></div>
+    <div id="gBody"></div>
   </section>
 
   <!-- MENU -->
@@ -2153,14 +2174,87 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     return `<button class="gcard ${g} ${wide?'wide':''} ${done?'done':''}" data-game="${g}"><div>${GAMES[g].glyph}<div class="gname" style="margin-top:10px">${GAMES[g].name}</div><div class="gdesc">${GAMES[g].desc}</div></div>
       <div class="gfoot"><span class="gplay">${done ? (s.won?'Solved':'Result') : s ? 'Continue' : 'Play'}</span><span class="gstat">${gameStatus(g)}</span></div></button>`;
   }
+  /* Games are grouped by type, each with its own tab; Leaderboard is the last tab. Every game has a pastel colour and an
+     icon (GX), used on its card, on its tab and as the badge on its game screen. */
+  const GI = {
+    star:'<svg class="glyph" viewBox="0 0 24 24" fill="#12141c"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z"/></svg>',
+    mega:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><path d="M5 16h9l21-10v30l-21-10H5z"/><path d="M11 27l3.5 11h6L17 27z" opacity=".5"/><rect x="38" y="17" width="4" height="8" rx="2"/></svg>',
+    poster:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c">' + Array.from({length:12}, (_, i) => `<rect x="${8 + (i % 3) * 10}" y="${2 + (i / 3 | 0) * 10.4}" width="8.6" height="9" rx="1.6" opacity="${[1,.3,1,.3,1,1,1,.3,.3,1,1,.3][i]}"/>`).join('') + '</svg>',
+    six:'<svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="#12141c" stroke-width="3.2" stroke-linecap="round"><path d="M8 34L22 10l14 24"/><circle cx="8" cy="34" r="5.5" fill="#12141c"/><circle cx="22" cy="10" r="5.5" fill="#12141c"/><circle cx="36" cy="34" r="5.5" fill="#12141c"/></svg>',
+    clap:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><rect x="4" y="19" width="36" height="21" rx="3"/><path d="M4.2 10.6L37.6 3l1.9 8.4L6.1 19z" opacity=".5"/><path d="M12 8.8l6 7.3M22 6.5l6 7.3M32 4.2l5 6.1" stroke="#12141c" stroke-width="2.4"/></svg>',
+    frame:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><rect x="3" y="7" width="38" height="30" rx="3" opacity=".3"/><rect x="10" y="14" width="24" height="16" rx="2"/>' + [5,12,19,26,33].map(x => `<rect x="${x + 1}" y="9" width="4" height="3" rx="1"/><rect x="${x + 1}" y="32" width="4" height="3" rx="1"/>`).join('') + '</svg>',
+    grid:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c">' + Array.from({length:16}, (_, i) => `<circle cx="${7 + (i % 4) * 10}" cy="${7 + (i / 4 | 0) * 10}" r="4" opacity="${i < 4 ? 1 : .3}"/>`).join('') + '</svg>',
+    watch:'<svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="#12141c" stroke-width="3.2" stroke-linecap="round"><circle cx="22" cy="25" r="15"/><path d="M22 25v-8M17 4h10M22 4v6M35 11l3-3"/><circle cx="22" cy="25" r="3" fill="#12141c" stroke="none"/></svg>',
+    zoom:'<svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="#12141c" stroke-width="3.4" stroke-linecap="round"><circle cx="19" cy="19" r="13"/><path d="M29 29l11 11"/><circle cx="19" cy="19" r="5.5" fill="#12141c" stroke="none"/></svg>',
+    lines:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><rect x="3" y="8" width="38" height="5" rx="2.5"/><rect x="3" y="18" width="30" height="5" rx="2.5" opacity=".55"/><rect x="3" y="28" width="22" height="5" rx="2.5" opacity=".3"/><path d="M33 26l8 5-8 5z"/></svg>',
+    note:'<svg class="glyph" viewBox="0 0 44 44"><path d="M16 33V9l21-4.5v24" fill="none" stroke="#12141c" stroke-width="3.4" stroke-linejoin="round"/><circle cx="11" cy="33" r="6.5" fill="#12141c"/><circle cx="32" cy="29" r="6.5" fill="#12141c"/></svg>',
+    bridge:'<svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="#12141c" stroke-width="3.2" stroke-linecap="round"><path d="M3 30h38M7 30c4-15 26-15 30 0M14.5 21.5V30M22 18.5V30M29.5 21.5V30"/><circle cx="5" cy="30" r="4.5" fill="#12141c"/><circle cx="39" cy="30" r="4.5" fill="#12141c"/></svg>',
+    photo:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><rect x="5" y="4" width="34" height="36" rx="3" opacity=".3"/><rect x="10" y="9" width="24" height="20" rx="1.5"/><rect x="10" y="32" width="13" height="3" rx="1.5"/></svg>',
+    bars:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><rect x="5" y="21" width="14" height="19" rx="2.5" opacity=".35"/><rect x="25" y="13" width="14" height="27" rx="2.5"/><path d="M32 1.5l7 7.5H25z"/></svg>',
+    face:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><circle cx="22" cy="14" r="9"/><path d="M4 41c1-10 8.5-15.5 18-15.5S39 31 40 41z"/></svg>',
+    smile:'<svg class="glyph" viewBox="0 0 44 44"><g fill="none" stroke="#12141c" stroke-width="3.2" stroke-linecap="round"><circle cx="22" cy="22" r="18"/><path d="M14 26c4 6 12 6 16 0"/></g><circle cx="16" cy="17" r="2.8" fill="#12141c"/><circle cx="28" cy="17" r="2.8" fill="#12141c"/></svg>',
+    joy:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><rect x="3" y="14" width="38" height="22" rx="11"/><g fill="#fff"><rect x="10" y="23" width="10" height="3" rx="1"/><rect x="13.5" y="19.5" width="3" height="10" rx="1"/><circle cx="29" cy="22" r="2.6"/><circle cx="34" cy="27" r="2.6"/></g></svg>',
+    abc:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><rect x="2" y="12" width="12" height="20" rx="2.5"/><rect x="16" y="12" width="12" height="20" rx="2.5" opacity=".55"/><rect x="30" y="12" width="12" height="20" rx="2.5" opacity=".3"/></svg>',
+    trophy:'<svg class="glyph" viewBox="0 0 44 44" fill="#12141c"><path d="M12 4h20v12a10 10 0 0 1-20 0z"/><path d="M12 8H5c0 7 3 10 8 10M32 8h7c0 7-3 10-8 10" fill="none" stroke="#12141c" stroke-width="3"/><rect x="19.5" y="25" width="5" height="8"/><rect x="12" y="34" width="20" height="6" rx="2"/></svg>',
+    q:'<svg class="glyph" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="#12141c"/><path d="M16.5 17a5.5 5.5 0 1 1 7.7 5c-1.5.7-2.2 1.6-2.2 3.2v1.3" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="22" cy="32.5" r="2.2" fill="#fff"/></svg>',
+    link:'<svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="#12141c" stroke-width="3.6" stroke-linecap="round"><path d="M19 25a8 8 0 0 0 11.3 0l6.4-6.4a8 8 0 0 0-11.3-11.3L23 9.7"/><path d="M25 19a8 8 0 0 0-11.3 0l-6.4 6.4a8 8 0 0 0 11.3 11.3l2.4-2.4"/></svg>'
+  };
+  const GX = {   // id: [card colour, icon, credit]
+    cross:['#F4A6C8'], auteur:['#C9E14A'], title:['#B9A6F4'], reel:['#7FD6C2'], double:['#FF7A45'], still:['#8FB8FF'], timeline:['#F2C94C'],
+    miasma:['#e0273b'], rainbow:['#e0873b'],
+    'ta-score':['#A6E3C9', GI.star, 'Team A'], 'ta-director':['#9BC4F5', GI.mega, 'Team A'], 'ta-poster':['#FFB38A', GI.poster, 'Team A'],
+    'ta-six':['#CDB8FF', GI.six, 'Team A'], 'ta-slate':['#C6D8FF', GI.clap, 'Team A'],
+    'cr-frame':['#FFC29A', GI.frame], 'cr-connections':['#9FE3F0', GI.grid], 'cr-directors-cut':['#FBE38A', GI.watch], 'cr-closing':['#FF9FB0', GI.zoom],
+    'cr-oneline':['#B8E6A0', GI.lines], 'cr-soundtrack':['#D7C2FF', GI.note], 'cr-bridge':['#8EE0B0', GI.bridge], 'cr-vintage':['#E8C9A0', GI.photo],
+    'cr-topbilling':['#F59B7F', GI.bars], 'cr-regular':['#D9F27A', GI.face], 'cr-emoji':['#FFE15C', GI.smile]
+  };
+  Object.keys(GAMES).forEach(g => GX[g][1] = GAMES[g].glyph);
+  Object.keys(GX).forEach(k => { if(k.startsWith('cr-')) GX[k][2] = 'Creative’s'; });
+  const GTYPES = [
+    ['arcade', 'Arcade', '#FF7A45', GI.joy, 'Fast hands, pixel thrills, beat the clock', ['miasma', 'rainbow', 'ta-poster', 'cr-directors-cut']],
+    ['words', 'Words', '#C9E14A', GI.abc, 'Letters, clues and loglines', ['cross', 'auteur', 'title', 'reel', 'cr-oneline', 'cr-emoji']],
+    ['pictures', 'Pictures', '#8FB8FF', GI.frame, 'Name the film from what you see', ['still', 'cr-frame', 'cr-closing', 'cr-vintage', 'cr-regular']],
+    ['trivia', 'Trivia', '#F2C94C', GI.q, 'Ratings, dates, scores and prizes', ['ta-score', 'ta-director', 'timeline', 'cr-topbilling', 'cr-soundtrack', 'ta-slate']],
+    ['links', 'Links', '#F4A6C8', GI.link, 'Find the threads between films and people', ['double', 'cr-connections', 'ta-six', 'cr-bridge']]
+  ];
+  let gTab = 'all';
+  function gCard(id){
+    if(id === 'miasma') return lmCardHTML();
+    if(id === 'rainbow') return grCardHTML();
+    if(id === 'ta-six') return sdCardHTML();
+    if(id === 'ta-slate') return slCardHTML();
+    if(id.startsWith('ta-')) return taCard(id.slice(3));
+    if(id.startsWith('cr-')) return crCard(id.slice(3));
+    return gcardHTML(id);
+  }
+  function gGrid(ids){   // two columns; the arcade cabinets are always wide, and an odd one out makes the first card wide
+    const rest = ids.filter(id => id !== 'miasma' && id !== 'rainbow'), odd = rest.length % 2 === 1;
+    return `<div class="games-grid">${ids.map(id => { const h = gCard(id).replace(/ wide\b/, '');
+      return id === 'miasma' || id === 'rainbow' || (odd && id === rest[0]) ? h.replace('class="gcard ', 'class="gcard wide ') : h; }).join('')}</div>`;
+  }
+  const gSecHead = (t, more) => `<div class="sec gsec"><h2 class="gsec-h"><i style="background:${t[2]}">${t[3]}</i><span>${t[1]}<small>${t[4]}</small></span></h2>${more ? `<button class="more" data-gtab="${t[0]}">${t[5].length} games</button>` : ''}</div>`;
   function renderGamesHub(){
     $('#gamesDate').textContent = TODAY.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'});
-    const keys = Object.keys(GAMES), solved = keys.filter(g => (gstate(g)||{}).won).length;
-    $('#gStats').innerHTML = `<div><b>${solvedCount()}/${keys.length*GN}</b><span>Puzzles solved</span></div><div><b>${streak()}</b><span>Day streak</span></div><div><b>${Object.keys(store.get('gameHistory', {})).length}</b><span>Days played</span></div>`;
-    $('#gamesGrid').innerHTML = lmCardHTML() + grCardHTML() + keys.map((g,i) => gcardHTML(g, i===0 && keys.length % 2 === 1)).join('');
-    $('#taGrid').innerHTML = sdCardHTML() + slCardHTML() + Object.keys(TA).map(taCard).join('');
-    $('#crGrid').innerHTML = CR_GAMES.map((g, i) => `<button class="gcard cr${i === CR_GAMES.length - 1 && CR_GAMES.length % 2 ? ' wide' : ''}" data-game="cr-${g[0]}"><div><div class="cr-k">No. ${String(i + 1).padStart(2, '0')} \u00b7 ${g[3]}</div><div class="gname" style="margin-top:8px">${g[1]}</div><div class="gdesc">${g[2]}</div></div><div class="gfoot"><span class="gplay">Play</span></div></button>`).join('');
-    renderBoard();
+    const keys = Object.keys(GAMES);
+    $('#gStats').innerHTML = `<div><b>${solvedCount()}/${keys.length*GN}</b><span>Puzzles solved</span></div><div><b>${streak()}</b><span>Day streak</span></div><div><b>${myPoints()}</b><span>Points today</span></div>`;
+    const tabs = [['all', 'All games', '#12141c', GI.grid.replace('fill="#12141c"', 'fill="#fff"').replace(/opacity="\.3"/g, 'opacity=".45"')], ...GTYPES, ['board', 'Leaderboard', '#B9A6F4', GI.trophy]];
+    $('#gTabs').innerHTML = tabs.map(t => `<button class="chip${gTab === t[0] ? ' on' : ''}" data-gtab="${t[0]}"><i style="background:${t[2]}">${t[3]}</i>${t[1]}</button>`).join('');
+    const body = $('#gBody'); if(!body) return;
+    if(gTab === 'board'){
+      body.innerHTML = `<div class="sec"><h2 style="display:flex;align-items:baseline;justify-content:space-between;width:100%">Today’s top three<span class="lb-when">Today · Global</span></h2></div><div class="lb-pod" id="gPod"></div>
+        <div class="sec"><h2>Standings</h2></div><div class="lb" id="gBoard"></div>
+        <div class="sec"><h2>Your points today</h2></div><div class="lb-mine" id="gMine"></div>`;
+      renderBoard(true);
+    } else if(gTab === 'all'){
+      body.innerHTML = GTYPES.map(t => gSecHead(t, true) + gGrid(t[5])).join('') +
+        `<div class="sec"><h2 class="gsec-h"><i style="background:#B9A6F4">${GI.trophy}</i><span>Leaderboard<small>Today · Global</small></span></h2><button class="more" data-gtab="board">See all</button></div><div class="lb" id="gBoard"></div>
+        <div class="sec"><h2>How it works</h2></div>
+        <p style="margin:0 20px;font-size:13.5px;line-height:1.5;color:var(--dim)">A new set of puzzles every day at midnight, drawn from films on MUBI. Every answer links back to the film, so a lucky guess can turn into tonight's watch. Games marked Team A and Creative’s were made by MUBI colleagues. This is a concept: progress is kept in this browser only.</p>`;
+      renderBoard(false);
+    } else {
+      const t = GTYPES.find(x => x[0] === gTab) || GTYPES[0];
+      body.innerHTML = gSecHead(t, false) + gGrid(t[5]);
+    }
   }
   /* Leaderboard: today's points. Yours come from today's puzzles (100 a solve, 25 a game played, 10 a day of streak);
      the other players are a mocked crowd that changes each day, as accounts are mocked in this concept. */
@@ -2191,12 +2285,20 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       return { f, right, opts:sh([right, ...others]) };
     });
   }
+  function pxCard(id, name, desc, foot, done){   // a pastel card for the games added after the daily puzzles
+    const x = GX[id];
+    return `<button class="gcard px ${done ? 'done' : ''}" style="background:${x[0]}" data-game="${id}"><div>${x[1]}${x[2] ? `<div class="gby">${x[2]}</div>` : ''}<div class="gname" style="margin-top:10px">${name}</div><div class="gdesc">${desc}</div></div>${foot}</button>`;
+  }
+  function crCard(k){
+    const g = CR_GAMES.find(x => x[0] === k);
+    return pxCard('cr-' + k, g[1], g[2], `<div class="gfoot"><span class="gplay">Play</span><span class="gstat">${esc(g[3])}</span></div>`, false);
+  }
   function taCard(k){
     const g = TA[k], st = taState(k), done = st.i >= g.n, stat = done ? st.pts + ' points today' : st.i ? 'Round ' + (st.i + 1) + ' of ' + g.n : g.n + ' rounds';
     const foot = `<div class="gfoot"><span class="gplay">${done ? 'Result' : st.i ? 'Continue' : 'Play'}</span><span class="gstat">${stat}</span></div>`;
-    if(k === 'poster'){ const f = taRounds(k)[0].f;
-      return `<button class="gcard ta-poster wide ${done ? 'done' : ''}" data-game="ta-poster"><img class="ta-th" src="${esc(f.pv)}" alt=""><div><div><div class="gname">${g.name}</div><div class="gdesc">${g.desc}</div></div>${foot}</div></button>`; }
-    return `<button class="gcard ta-${k} ${done ? 'done' : ''}" data-game="ta-${k}"><div>${TA_IC[k]}<div class="gname" style="margin-top:10px">${g.name}</div><div class="gdesc">${g.desc}</div></div>${foot}</button>`;
+    if(k === 'poster'){
+        return pxCard('ta-poster', g.name, g.desc, foot, done); }
+    return pxCard('ta-' + k, g.name, g.desc, foot, done);
   }
   function taOpen(k){
     const g = TA[k], rounds = taRounds(k), st = taState(k);
@@ -2270,9 +2372,8 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   function sdCardHTML(){
     const st = taState('six'), p = st.puz, s0 = p && p.route[0], tg = p && p.route[p.route.length - 1];
     const stat = st.done ? (st.won ? (st.path.length - 1) + ' hops · ' + st.pts + ' pts' : 'Gave up') : p ? (st.path.length - 1) + ' hops so far' : 'Par ' + sdDailyPar();
-    return `<button class="gcard ta-six wide ${st.done ? 'done' : ''}" data-game="ta-six">${s0 && s0.img ? `<img class="sd-bg" src="${esc(s0.img)}" alt="">` : ''}<div><div class="lm-kick">Daily challenge</div><div class="gname">Six Degrees</div>
-      <div class="gdesc">${p ? esc(s0.t) + ' → ' + esc(tg.t) : 'Hop from film to film through cast & crew · reach the target'}</div></div>
-      <div class="gfoot"><span class="gplay">${st.done ? 'Result' : p && st.path.length > 1 ? 'Continue' : 'Play'}</span><span class="gstat">${esc(stat)}</span></div></button>`;
+    return pxCard('ta-six', 'Six Degrees', p ? esc(s0.t) + ' → ' + esc(tg.t) : 'Hop from film to film through cast &amp; crew to reach the target.',
+      `<div class="gfoot"><span class="gplay">${st.done ? 'Result' : p && st.path.length > 1 ? 'Continue' : 'Play'}</span><span class="gstat">${esc(stat)}</span></div>`, st.done);
   }
   const sdNodeCard = (n, k) => `<div class="sd-card ${n.k}">${n.img ? `<img src="${esc(n.img)}" alt="">` : '<span class="ph"></span>'}<div><div class="k">${k}</div><div class="t">${esc(n.t)}</div><div class="m">${esc(sdMeta(n) || (n.k === 'f' ? 'Film' : 'Person'))}</div></div></div>`;
   function sdHome(){
@@ -2343,8 +2444,8 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   const slSpent = st => SL_ROLES.reduce((t, [r]) => t + ((slPerson(r, st.picks[r]) || {}).c || 0), 0);
   function slCardHTML(){
     const st = taState('slate'), n = Object.keys(st.picks || {}).length, f = slFocus();
-    return `<button class="gcard ta-slate wide ${st.done ? 'done' : ''}" data-game="ta-slate"><div><div class="lm-kick">Fantasy film · daily</div><div class="gname">The Slate</div><div class="gdesc">Draft a cast &amp; crew from across cinema. Their real festival wins are your points; ${esc(f[1])} counts 1.5× today.</div></div>
-      <div class="gfoot"><span class="gplay">${st.done ? 'Result' : n ? 'Continue' : 'Build today’s slate'}</span><span class="gstat">${st.done ? st.total + ' festival points' : n + '/6 picked'}</span></div></button>`;
+    return pxCard('ta-slate', 'The Slate', `Draft a cast &amp; crew. Their real festival wins are your points; ${esc(f[1])} counts 1.5× today.`,
+      `<div class="gfoot"><span class="gplay">${st.done ? 'Result' : n ? 'Continue' : 'Play'}</span><span class="gstat">${st.done ? st.total + ' fest pts' : n + '/6 picked'}</span></div>`, st.done);
   }
   function slOpen(){
     const st = taState('slate'); st.picks = st.picks || {};
@@ -2412,18 +2513,41 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     const ta = [...Object.keys(TA), 'six', 'slate'].reduce((t, k) => t + (taState(k).pts || 0), 0);
     return vals.filter(v => v).length * 100 + vals.filter(v => !v).length * 25 + ta + (vals.length || ta ? streak() * 10 : 0);
   }
-  function renderBoard(){
+  function renderBoard(full){
     const el = $('#gBoard'); if(!el) return;
-    const r = rng(DAY * 7919 + 13), crowd = pick(LB_NAMES, 9, r).map((h, i) => ({ h:'@' + h, pts:Math.round(640 - i * (35 + r() * 25)), c:LB_COLS[i % LB_COLS.length] }));
-    const me = { h:'You', pts:myPoints(), you:true };
-    const all = [...crowd, me].sort((a, b) => b.pts - a.pts || (a.you ? 1 : -1)), rank = all.indexOf(me) + 1;
-    const row = (p, i) => `<div class="lb-row${p.you ? ' you' + (i < 6 ? ' top' : '') : ''}"><span class="rk">${i + 1}</span><span class="av" style="background:${p.c || '#fff'}">${p.you ? 'Y' : esc(p.h[1].toUpperCase())}</span><span class="h">${esc(p.h)}</span><span class="pts">${p.pts}</span></div>`;
-    el.innerHTML = all.slice(0, 6).map(row).join('') + (rank > 6 ? `<div class="lb-gap">· · ·</div>${row(me, rank - 1)}` : '');
+    if(full === undefined) full = !!$('#gPod');
+    const r = rng(DAY * 7919 + 13), crowd = pick(LB_NAMES, 11, r).map((h, i) => ({ h:'@' + h, pts:Math.round(640 - i * (35 + r() * 25)), c:LB_COLS[i % LB_COLS.length] }));
+    const me = { h:'You', pts:myPoints(), you:true, c:'#12141c' };
+    const all = [...crowd, me].sort((a, b) => b.pts - a.pts || (a.you ? 1 : -1)), rank = all.indexOf(me) + 1, n = full ? 10 : 5;
+    const row = (p, i) => `<div class="lb-row${p.you ? ' you' + (i < n ? ' top' : '') : ''}"><span class="rk">${i + 1}</span><span class="av" style="background:${p.you ? '#fff' : p.c}">${p.you ? 'Y' : esc(p.h[1].toUpperCase())}</span><span class="h">${esc(p.h)}</span><span class="pts">${p.pts}</span></div>`;
+    el.innerHTML = all.slice(0, n).map(row).join('') + (rank > n ? `<div class="lb-gap">· · ·</div>${row(me, rank - 1)}` : '');
     if(!$('#gBoardNote')) el.insertAdjacentHTML('afterend', '<p class="lb-note" id="gBoardNote">100 points for each puzzle you solve today and 25 for each one you play, plus your Team A points and 10 for every day of your streak. A new board starts at midnight.</p>');
+    const pod = $('#gPod');
+    if(pod) pod.innerHTML = [1, 0, 2].map(i => { const p = all[i], hgt = [74, 52, 38][i];
+      return `<div><div class="av" style="background:${p.you ? '#12141c;color:#fff' : p.c}">${p.you ? 'Y' : esc(p.h[1].toUpperCase())}</div><div class="h">${esc(p.h)}</div><div class="p">${p.pts} pts</div><div class="step" style="height:${hgt}px;background:${['#F2C94C', '#D9D9DE', '#E8C9A0'][i]}">${i + 1}</div></div>`; }).join('');
+    const mine = $('#gMine');
+    if(mine){
+      const day = (store.get('gameHistory', {}))[DAYKEY] || {}, vals = Object.values(day), sv = vals.filter(v => v).length, pl = vals.length - sv;
+      const ta = [['Score Guesser', 'score'], ['Director Match', 'director'], ['Poster Reveal', 'poster'], ['Six Degrees', 'six'], ['The Slate', 'slate']].map(([l, k]) => [l, taState(k).pts || 0]);
+      const sk = vals.length || ta.some(x => x[1]) ? streak() * 10 : 0;
+      mine.innerHTML = [['Daily puzzles solved · ' + sv, sv * 100], ['Daily puzzles played · ' + pl, pl * 25], ...ta, ['Streak bonus · ' + streak() + ' days', sk]]
+        .map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('') + `<div class="tot"><span>Total · rank ${rank} of ${all.length}</span><b>${myPoints()}</b></div>`;
+    }
   }
   let gameTimers = [];
   function stopGameTimers(){ gameTimers.forEach(clearTimeout); gameTimers = []; document.onkeydown = null; }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-gtab]'); if(!b) return;
+    gTab = b.dataset.gtab; renderGamesHub(); const v = $('#vGames'), t = $('#gTabs');
+    if(v && t && v.scrollTop > t.offsetTop - 10) v.scrollTop = t.offsetTop - 10;
+    const on = t && t.querySelector('.chip.on'); if(on) t.scrollTo({ left:on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2, behavior:'smooth' }); });
+  function gBadge(g){   // the game's colour and icon above its title on the game screen
+    const x = GX[g], h = $('#pushBody .ghead'); if(!x || !h || h.querySelector('.gbadge')) return;
+    h.insertAdjacentHTML('afterbegin', `<span class="gbadge" style="background:${x[0]}">${x[1]}</span>`);
+  }
   function openGame(g){
+    const r = openGame0(g); gBadge(g); return r;
+  }
+  function openGame0(g){
     stopGameTimers(); document.onkeyup = null;
     if(g === 'miasma'){ gMiasma(); return; }
     if(g.startsWith('cr-')){ crOpen(g.slice(3)); return; }

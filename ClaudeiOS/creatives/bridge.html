@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17130d">
 <title>The Bridge · Dailies</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('dailies-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<script>(function(d){var app=window.self!==window.top;try{d.dataset.theme=app?'light':(localStorage.getItem('dailies-theme')||'dark')}catch(e){d.dataset.theme=app?'light':'dark'}if(app){d.classList.add('in-app');d.dataset.g=(location.pathname.split('/').pop()||'').replace('.html','')}})(document.documentElement)</script>
 <link rel="stylesheet" href="dailies.css">
 <style>
 /* per-game ColorChecker accent identity (green — the 7th patch) */
@@ -41,6 +41,7 @@
 /* actor typeahead avatar in result rows */
 .result-row .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--accent);background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
 </style>
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <main class="app">
