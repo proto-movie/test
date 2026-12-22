@@ -3785,10 +3785,23 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     out.push(...pics.reverse());
     return out;
   };
+  /* Memory: Discover and the feed hold over a thousand 1400px images, enough to make an iPhone blank the screen.
+     So images carry data-lz instead of src, get their src only near the screen, and give it back once far away;
+     a slideshow loads just the frame in view and its neighbours. */
+  const lzHTML = h => h.replace(/<img([^>]*?) src="/g, '<img$1 data-lz="');
+  const lzOn = im => { if(im && im.dataset.lz && im.getAttribute('src') !== im.dataset.lz) im.src = im.dataset.lz; };
+  const lzOff = el => el.querySelectorAll('img[data-lz][src]').forEach(im => im.removeAttribute('src'));
+  function lzSlides(sl, n){ const ims = sl.querySelectorAll('img'); for(let k = Math.max(0, n - 1); k <= Math.min(ims.length - 1, n + 1); k++) lzOn(ims[k]); }
+  function lzTile(el){   // everything in a tile, except a slideshow's far-off frames
+    const sl = el.querySelector('.dz-sl, .shw');
+    el.querySelectorAll('img[data-lz]').forEach(im => { if(!sl || !sl.contains(im)) lzOn(im); });
+    if(sl) lzSlides(sl, Math.round(sl.scrollLeft / (sl.clientWidth || 1)));
+  }
+  let lzObs = null;
   const wKey = x => /^\d+$/.test(x) ? +x : x;
   function renderWatch(){
     const list = wItems();
-    $('#vWatch').innerHTML = `<div class="w-top"><button class="back" id="wBack" aria-label="Back to Discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="wMute" aria-label="Sound">${wMuted ? WICON.muted : WICON.sound}</button></div>` + list.map((w, i) => w.show ? `
+    $('#vWatch').innerHTML = lzHTML(`<div class="w-top"><button class="back" id="wBack" aria-label="Back to Discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="wMute" aria-label="Sound">${wMuted ? WICON.muted : WICON.sound}</button></div>` + list.map((w, i) => w.show ? `
       <section class="wv pic show" data-i="${i}" data-id="${esc(w.id)}">
         <img class="poster" loading="lazy" src="${esc(w.u)}" alt="">
         <div class="shw">${w.slides.map(p => `<img class="art" loading="lazy" src="${esc(p.u)}" alt="${esc(p.c || w.t)}">`).join('')}</div>
@@ -3839,7 +3852,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
           <button data-share="${w.id}"><span class="ic">${WICON.share}</span>Share</button>
         </div>
         <div class="bar"><i></i></div>
-      </section>`).join('');
+      </section>`).join(''));
     const v = $('#vWatch');
     $('#wMute').onclick = e => { e.stopPropagation(); setMuted(!wMuted); };
     $('#wBack').onclick = e => { e.stopPropagation(); closeFeed(); };
@@ -3851,11 +3864,17 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       const sh = e.target.closest('[data-share]'); if(sh){ e.stopPropagation(); const sid = wKey(sh.dataset.share), f = typeof sid === 'number' ? critFilm(sid) : discItem(sid); if(navigator.share) navigator.share({ title:f.t, text:f.t + ' on MUBI' }).catch(() => {}); else toast('Sharing is mocked in this concept'); return; }
       if(e.target.closest('button')) return;
       const sec = e.target.closest('.wv'); if(!sec) return;
+      const vw = !sec.classList.contains('pic') && sec.querySelector('video');
+      if(vw && vw.paused && !wTapped.has(+sec.dataset.i)){   // a trailer waiting for its first tap: start it (with sound, if the browser had forced the feed muted)
+        wTapped.add(+sec.dataset.i); if(wAutoMuted) setMuted(false, true);
+        if(!vw.getAttribute('src')) vw.src = vw.dataset.src;
+        wPlay(vw); sec.classList.remove('is-paused'); wUiWake(); return;
+      }
       if(v.classList.contains('ui-hide')){ wUiWake(); return; }   // first tap just shows the overlay again
       if(wAutoMuted){ setMuted(false, true); return; }   // first tap after a forced-muted start turns sound on
       if(sec.classList.contains('pic') && (sec.classList.contains('zoomed') || e.target.closest('.art[data-dragged]'))) return;
       if(sec.classList.contains('pic')){ sec.classList.contains('is-paused') ? (sec.classList.remove('is-paused'), picRun(sec)) : (sec.classList.add('is-paused'), picStop(sec, true)); return; }
-      const vid = sec.querySelector('video'); if(vid.paused){ vid.play().catch(() => {}); sec.classList.remove('is-paused'); } else { vid.pause(); sec.classList.add('is-paused'); }
+      const vid = sec.querySelector('video'); if(vid.paused){ wTapped.add(+sec.dataset.i); if(!vid.getAttribute('src')) vid.src = vid.dataset.src; vid.play().catch(() => {}); sec.classList.remove('is-paused'); } else { vid.pause(); sec.classList.add('is-paused'); }
     };
     if(wObs) wObs.disconnect();
     wObs = new IntersectionObserver(ents => ents.forEach(en => { if(en.isIntersecting && en.intersectionRatio > .6) wFocus(+en.target.dataset.i); }), { root:v, threshold:[.6] });
@@ -3911,15 +3930,18 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       const s7 = w.seven && !w.id.startsWith('nb:');   // only 7 Perfect Seconds play by themselves; trailers and the Notebook video wait for a tap
       return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + sub)}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt="">${w.seven ? dzBm(w.id) : ''}
         <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${w.seven && !w.id.startsWith('nb:') ? '' : over(t, sub, w.seven ? '' : w.tt)}</div></div>`; };
-    $('#vDisc').innerHTML = `<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
-      ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true, b.wide)).join('')}`;
+    $('#vDisc').innerHTML = lzHTML(`<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
+      ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true, b.wide)).join('')}`);
     $('#vDisc').onclick = e => { const bm = e.target.closest('[data-bm]'); if(bm){ e.stopPropagation(); toggleBm(bm.dataset.bm); return; }
       const a = e.target.closest('[data-dz-art]'); if(a){ const sl = a.querySelector('.dz-sl'); openViewer(+a.dataset.dzArt, sl ? Math.round(sl.scrollLeft / sl.clientWidth) : 0); return; } const t = e.target.closest('[data-dz]'); if(t) openFeed(+t.dataset.dz); };
     $('#vDisc').onkeydown = e => { const a = e.target.closest('[data-dz-art]'); if(e.target.closest('button')) return;
       if(a && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openViewer(+a.dataset.dzArt, 0); return; }
       const t = e.target.closest('[data-dz]'); if(t && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openFeed(+t.dataset.dz); } };
     $$('#vDisc .dz-poster .dz-sl').forEach(sl => { const dots = sl.closest('.dz-poster').querySelectorAll('.dz-dots i'); if(!dots.length) return;
-      sl.addEventListener('scroll', () => { const n = Math.round(sl.scrollLeft / sl.clientWidth); dots.forEach((d, k) => d.classList.toggle('on', k === n)); }, { passive:true }); });
+      sl.addEventListener('scroll', () => { const n = Math.round(sl.scrollLeft / sl.clientWidth); dots.forEach((d, k) => d.classList.toggle('on', k === n)); lzSlides(sl, n); }, { passive:true }); });
+    if(lzObs) lzObs.disconnect();
+    lzObs = new IntersectionObserver(ents => ents.forEach(en => en.isIntersecting ? lzTile(en.target) : lzOff(en.target)), { root:$('#vDisc'), rootMargin:'150% 0px' });
+    $$('#vDisc .dz-t').forEach(t => lzObs.observe(t));
     // One preview at a time: the video tile most in view plays, with sound unless the feed is muted
     if(dObs) dObs.disconnect();
     const dVis = new Map();
@@ -4017,7 +4039,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     discActive(false);
     const v = $('#vWatch'); v.classList.remove('shut'); document.body.classList.remove('tabs-light'); document.body.classList.add('on-watch');
     const sec = $(`#vWatch .wv[data-i="${i}"]`); v.scrollTop = sec.offsetTop;
-    wCur = -1; wFocus(i); wUiWake();
+    wTapped.add(+i); wCur = -1; wFocus(i); wUiWake();
   }
   function closeFeed(){
     $$('#vWatch video').forEach(v => v.pause()); clearTimeout(picT);
@@ -4094,7 +4116,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     const it = showItem(sec), n = showAt(sec), w = it.slides[n]; if(!w) return;
     sec.querySelector('.sn').textContent = n + 1; sec.querySelector('.cap').textContent = w.c || (it.a === 11498 ? it.t : '');   // the column title is already above
     sec.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === n));
-    sec.querySelectorAll('.art').forEach((im, k) => { if(Math.abs(k - n) <= 1) im.loading = 'eager'; });
+    if(Math.abs(+sec.dataset.i - wCur) <= 1) lzSlides(sec.querySelector('.shw'), n);   // only near the item in view; the rest stay unloaded
   }
   function showRun(sec){
     clearTimeout(picT); const b = sec.querySelector('.bar i'), n = showAt(sec), all = showItem(sec).slides.length, ms = all > 1 ? SHOW_MS : 8000;   // a single frame (One Shot) stays up for 8 seconds
@@ -4111,15 +4133,19 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     picT = setTimeout(() => { if(+sec.dataset.i === wCur && wLive()) wNext(); }, 8000 * (1 - done / 100));
     wUiWake();
   }
+  // In the feed only 7 Perfect Seconds play by themselves; a trailer or the Notebook video plays once tapped (on the board or here)
+  const wTapped = new Set();
+  const wAuto = sec => sec.classList.contains('s7') && !sec.dataset.id.startsWith('nb:') || wTapped.has(+sec.dataset.i);
   function wFocus(i){
     if(i === wCur) return; wCur = i;
     clearTimeout(picT);
     $$('#vWatch .wv').forEach(sec => {
-      if(sec.classList.contains('pic')){ const n = +sec.dataset.i; if(Math.abs(n - i) <= 2) sec.querySelectorAll('img').forEach(im => im.loading = 'eager'); if(sec.picReset && sec.classList.contains('zoomed')) sec.picReset(); if(n === i){ sec.classList.remove('is-paused'); sec.querySelector('.bar i').style.width = '0'; if(wLive()) picRun(sec); } else picStop(sec); return; }
+      if(Math.abs(+sec.dataset.i - i) <= 1) lzTile(sec); else lzOff(sec);
+      if(sec.classList.contains('pic')){ const n = +sec.dataset.i; if(sec.picReset && sec.classList.contains('zoomed')) sec.picReset(); if(n === i){ sec.classList.remove('is-paused'); sec.querySelector('.bar i').style.width = '0'; if(wLive()) picRun(sec); } else picStop(sec); return; }
       const n = +sec.dataset.i, vid = sec.querySelector('video');
       if(Math.abs(n - i) <= 1 && !vid.getAttribute('src')){ vid.src = vid.dataset.src; vid.preload = 'auto'; }
       if(Math.abs(n - i) > 2 && vid.getAttribute('src')){ vid.pause(); vid.removeAttribute('src'); vid.load(); sec.querySelector('.poster').style.opacity = 1; }
-      if(n === i){ vid.muted = wMuted; if(wLive()) wPlay(vid); sec.classList.remove('is-paused'); }
+      if(n === i){ vid.muted = wMuted; if(!wAuto(sec)){ vid.pause(); sec.classList.add('is-paused'); } else { if(wLive()) wPlay(vid); sec.classList.remove('is-paused'); } }
       else if(!vid.paused){ vid.pause(); }
     });
   }
@@ -4129,7 +4155,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     const sec = $(`#vWatch .wv[data-i="${wCur}"]`); if(!sec) { if(on) wFocus(0); return; }
     if(sec.classList.contains('pic')){ on && !sec.classList.contains('is-paused') ? picRun(sec) : picStop(sec, true); return; }
     const vid = sec.querySelector('video');
-    if(on){ wPlay(vid); sec.classList.remove('is-paused'); } else vid.pause();
+    if(on && wAuto(sec)){ wPlay(vid); sec.classList.remove('is-paused'); } else { vid.pause(); if(on) sec.classList.add('is-paused'); }
   }
 
   /* ---------- Program Notes (Home tab) ----------
