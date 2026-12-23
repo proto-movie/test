@@ -419,6 +419,7 @@
   #vWatch.shut{ display:none !important; }
   #vWatch{ z-index:2; }
   #vDisc{ padding:0 0 calc(var(--tabbar-h) + var(--safe-b) + 24px); }
+  .app #vDisc{ background:#f6f1e7; }   /* same cream as the poster blocks */
   .dz-head{ padding:calc(18px + var(--safe-t)) 16px 12px; } .dz-head h1{ margin:0; font-weight:500; font-size:30px; letter-spacing:-.03em; } .dz-head p{ margin:2px 0 0; font-size:13px; color:#666; }
   .dz-grid{ display:grid; grid-template-columns:1fr 1fr; gap:4px; margin:4px 0; } .dz-big + .dz-big{ margin-top:4px; }
   .dz-grid .dz-m{ aspect-ratio:2/3; } .dz-big .dz-m{ aspect-ratio:3/4; } .dz-big.dz-sq .dz-m{ aspect-ratio:1; } .dz-big.dz-wide .dz-m{ aspect-ratio:16/9; } .dz-big.dz-wide .dz-o{ padding-top:40px; } .dz-big.dz-wide .dz-o .dz-tt{ max-width:55%; max-height:60px; margin-bottom:5px; } .dz-big.dz-wide .dz-c{ font-size:15px; }   /* 7 Perfect Seconds are square films */ .dz-big .dz-c{ font-size:17px; } .dz-big .dz-o{ padding:70px 14px 12px; }
@@ -688,6 +689,9 @@
   .ns-row::-webkit-scrollbar{ display:none; }
   .ns-row.lanes .fd-col{ flex-basis:76%; max-width:330px; aspect-ratio:16/9; }   /* same size as the Home cards above */
   .ns-row.lanes .fd-col .tt{ max-height:64px; }
+  .ns-row.lanes .fd-col .t{ font-size:9px; font-weight:500; letter-spacing:.03em; line-height:1.2; }   /* eyebrow, like the director names on Home's cards */
+  .ns-row.lanes .fd-col .t.solo, .ns-row.lanes .fd-col .t .sub{ font-size:15px; line-height:1.05; letter-spacing:.005em; }   /* title, like Home's film titles */
+  .ns-row.lanes .fd-col .t .sub{ margin-top:3px; }
   .gwords{ display:flex; flex-direction:column; align-items:flex-start; padding:2px 16px 60px; }
   .gword{ padding:0; background:none; border:0; text-align:left; font-size:32px; font-weight:500; letter-spacing:-.04em; line-height:1; color:#b3b3b3; text-decoration:none; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
   .gword:active, .gword.on{ color:var(--gc); }
@@ -1863,7 +1867,7 @@ function collTile(g){
 }
 // Shrink a long subtitle or solo title (22px down to 11px) until it fits the colour panel, as Browse does
 function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('.fd-col .l').forEach(l => {
-  const el = l.querySelector('.sub, .solo'); if(!el) return; const w = l.clientWidth - 28; el.style.fontSize = ''; let size = 22;
+  const el = l.querySelector('.sub, .solo'); if(!el) return; const w = l.clientWidth - 28; el.style.fontSize = ''; let size = parseFloat(getComputedStyle(el).fontSize) || 22;
   while(el.scrollWidth > w && size > 11){ size -= .5; el.style.fontSize = size + 'px'; } })); }
   async function openFilmPage(ref){
     const seq = ++fdSeq; toast('Loading…');
@@ -4205,7 +4209,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   const SRCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>';
   function openSearch(genre){
     openPush(`<div class="srch-top"><label class="srch-box">${SRCH_ICON}<input id="srchIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search films, directors, actors"><button class="srch-x" id="srchX" hidden aria-label="Clear"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg></button></label></div>
-      <iframe class="srch-frame" id="srchFrame" src="browse.html" title="Browse"></iframe>`, '');
+      <iframe class="srch-frame" id="srchFrame" src="browse.html?v=20261223" title="Browse"></iframe>`, '');
     $('#push').classList.add('srch');
     const inp = $('#srchIn'), fr = $('#srchFrame');
     const browseInput = () => { try{ return fr.contentDocument && fr.contentDocument.getElementById('searchPillInput'); }catch(err){ return null; } };
@@ -4214,13 +4218,16 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       const d = fr.contentDocument; if(!d || !/browse\.html/.test(d.URL) || !d.head) return false;
       if(d.getElementById('saEmbed')) return true;
       const st = d.createElement('style'); st.id = 'saEmbed';
-      st.textContent = '#tabbarWrap, #searchPill, #searchKbCloseBtn, .panel > .app-header{ display:none !important; } #browseActionsOverlay{ top:0 !important; }';
-      d.head.appendChild(st); return true;
+      st.textContent = '#tabbarWrap, #searchPill, #searchKbCloseBtn, .panel > .app-header{ display:none !important; } #browseActionsOverlay{ top:auto !important; bottom:var(--sa-bar, 96px) !important; }';
+      d.head.appendChild(st); placeActions(); return true;
     };
+    // Browse's Filters/Sort float bottom middle: keep them just above our own tab bar
+    const placeActions = () => { const d = fr.contentDocument, tb = $('.tabbar'); if(!d || !tb) return;
+      d.documentElement.style.setProperty('--sa-bar', Math.max(12, fr.getBoundingClientRect().bottom - tb.getBoundingClientRect().top + 12) + 'px'); };
     const early = setInterval(() => { if(inject() || !fr.isConnected) clearInterval(early); }, 20);
     setTimeout(() => clearInterval(early), 8000);
     fr.addEventListener('load', () => {
-      inject();
+      inject(); setTimeout(placeActions, 400);
       if(inp.value.trim()) feed();
       if(genre){   // opened from Home's Browse by: select that genre's pill (Series is __series__ in Browse)
         const d = fr.contentDocument, p = d && d.querySelector(`#filmPills .gpill[data-genre="${genre === 'Series' ? '__series__' : genre}"]`);

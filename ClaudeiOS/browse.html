@@ -118,6 +118,14 @@
     font-family:var(--font-ui); font-weight:600; font-size:15px; color:rgba(24,20,15,.35); }
 
   .browse-actions-overlay{ position:absolute; top:54px; right:20px; z-index:10; }
+  /* No Browse title any more: the empty header only keeps the safe-area space above the tabs */
+  #browsePanel > .app-header:empty{ padding-bottom:0; }
+  /* Filters and Sort float bottom middle, just above the tab bar */
+  #screen > .browse-actions-overlay{ top:auto; right:auto; left:50%; transform:translateX(-50%); z-index:12;
+    bottom:calc(var(--tabbar-bottom) + 70px + 12px); }
+  #screen:has(.tabbar-wrap.classic) > .browse-actions-overlay{ bottom:calc(var(--classic-bar) + env(safe-area-inset-bottom) + 12px); }
+  #screen > .browse-actions-overlay .header-actions{ gap:4px; padding:5px 8px; }
+  #screen > .browse-actions-overlay .icon-btn{ width:42px; height:42px; }
   .header-actions{
     display:flex; align-items:center; gap:2px; padding:4px; border-radius:999px;
     backdrop-filter:blur(20px) saturate(190%); -webkit-backdrop-filter:blur(20px) saturate(190%);
@@ -1024,9 +1032,7 @@
 
         <!-- BROWSE -->
         <div class="panel active" id="browsePanel" data-panel="browse">
-          <div class="app-header">
-            <h1 class="page-title riforma">Browse</h1>
-          </div>
+          <div class="app-header"></div><!-- Browse title removed: the header just keeps the safe-area space above the tabs -->
 
           <div class="expl-tabs" id="browseTabs">
             <button class="expl-tab active" data-seg="films">Films &amp; Series</button>
@@ -2311,10 +2317,10 @@
     }
     sortScrim.addEventListener('click', closeAllMenus);
 
-    // The filter/sort buttons live in the Browse page so they scroll away with the title.
+    // The filter/sort buttons float over the screen, bottom middle above the tab bar.
     var actionsOverlay = document.getElementById('browseActionsOverlay');
-    var browsePanelEl = document.getElementById('browsePanel');
-    if(actionsOverlay && browsePanelEl) browsePanelEl.appendChild(actionsOverlay);
+    var screenForActions = document.getElementById('screen');
+    if(actionsOverlay && screenForActions) screenForActions.appendChild(actionsOverlay);
 
     // Lift the scrim and menus out of the top-right overlay so they can cover the whole screen as a sheet.
     var screenEl = document.getElementById('screen');
