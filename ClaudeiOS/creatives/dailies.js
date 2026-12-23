@@ -252,5 +252,15 @@
   }
 
   theme.init();
+  // Inside the MUBI app (framed), links out to mubi.com would open a blank web sheet: a film link opens the app's own film page, any other is ignored
+  if (document.documentElement.classList.contains("in-app")) document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return;
+    e.preventDefault();
+    const m = a.href.match(/mubi\.com\/(?:[a-z]{2}\/)?films\/([^/?#]+)/);
+    if (m) try { parent.postMessage({ dailies: "film", slug: m[1] }, location.origin); } catch {}
+  }, true);
+  // ...and when the keyboard closes, undo the page shift iOS made in the app around this frame
+  if (document.documentElement.classList.contains("in-app")) document.addEventListener("focusout", () => setTimeout(() => {
+    try { const w = parent; if (w.scrollY || w.document.documentElement.scrollTop) w.scrollTo(0, 0); } catch {} }, 60));
   window.Dailies = { $, $$, reducedMotion, mubi, daily, store, cat, theme, ICON, mountTopbar, renderStreak, renderStats, dayHeader, share, makeToast, wireDialogs, animateNumber, mmss, tileRow, shareGrid, nextRoundBtn, demoExhausted, renderHolding };
 })();
