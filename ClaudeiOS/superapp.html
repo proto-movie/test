@@ -283,7 +283,14 @@
   .ta-pv{ position:relative; width:58%; margin:0 auto; aspect-ratio:2/3; border-radius:8px; overflow:hidden; background:#12141c; }
   .ta-pv img{ width:100%; height:100%; object-fit:cover; display:block; }
   .ta-tiles{ position:absolute; inset:0; display:grid; grid-template-columns:repeat(6, 1fr); grid-template-rows:repeat(8, 1fr); }
-  .ta-tiles i{ background:#1d1f27; box-shadow:inset 0 0 0 .5px rgba(255,255,255,.07); transition:opacity .45s; } .ta-tiles i.off{ opacity:0; }
+  .ta-tiles{ perspective:600px; }
+  .ta-tiles i{ position:relative; transform-style:preserve-3d; transition:transform .7s cubic-bezier(.25,1.35,.45,1); }
+  .ta-tiles i b, .ta-tiles i s{ position:absolute; inset:0; -webkit-backface-visibility:hidden; backface-visibility:hidden; }
+  .ta-tiles i b{ background:linear-gradient(135deg, #0A20A0, #001489); box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35), inset 1px 1px 0 rgba(255,255,255,.14); }
+  .ta-tiles i:nth-child(odd) b{ background:linear-gradient(135deg, #06199A, #001178); }
+  .ta-tiles i s{ background-image:var(--pv); background-size:600% 800%; transform:rotateY(180deg); }
+  .ta-tiles i.x s{ transform:rotateX(180deg); }
+  .ta-tiles i.off{ transform:rotateY(180deg); } .ta-tiles i.x.off{ transform:rotateX(180deg); }
   .ta-rev{ display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12.5px; color:var(--dim); } .ta-rev .gbtn{ height:34px; padding:0 14px; font-size:13px; }
   .ta-log{ margin-top:14px; text-align:left; } .ta-log div{ display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--seam); font-size:14px; } .ta-log div:first-child{ border-top:0; }
   .ta-log .ok{ color:#2f9e6b; font-weight:700; } .ta-log .no{ color:#d6564f; font-weight:700; } .ta-log .p{ margin-left:auto; color:var(--dim); font-variant-numeric:tabular-nums; }
@@ -679,6 +686,11 @@
   .ns-h button{ flex-shrink:0; font-size:10.5px; font-weight:500; letter-spacing:.06em; color:#000; }
   .ns-row{ display:flex; gap:4px; overflow-x:auto; padding:0 16px; scroll-snap-type:x mandatory; scroll-padding:0 16px; scrollbar-width:none; }
   .ns-row::-webkit-scrollbar{ display:none; }
+  .ns-row.lanes .fd-col{ flex-basis:76%; max-width:330px; aspect-ratio:16/9; }   /* same size as the Home cards above */
+  .ns-row.lanes .fd-col .tt{ max-height:64px; }
+  .gwords{ display:flex; flex-direction:column; align-items:flex-start; padding:2px 16px 60px; }
+  .gword{ padding:0; background:none; border:0; text-align:left; font-size:32px; font-weight:500; letter-spacing:-.04em; line-height:1; color:#b3b3b3; text-decoration:none; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
+  .gword:active, .gword.on{ color:var(--gc); }
   .ns-card{ position:relative; flex:0 0 76%; max-width:330px; aspect-ratio:16/9; overflow:hidden; background:#ddd; scroll-snap-align:start; color:#fff; text-align:left; }
   .ns-card.tall{ flex-basis:72%; max-width:300px; aspect-ratio:270/303; }
   .ns-card > img.bg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
@@ -1210,6 +1222,7 @@
     <div id="homeNow">
     <div id="nsHero"></div>
     <div id="nsRows"></div>
+    <div id="nsLanes"></div>
     <footer class="ns-foot">
       <div class="ns-logo">MUBI<svg viewBox="0 0 19 19" fill="none"><path fill="currentColor" d="M2.56641 13.5332C3.98381 13.5332 5.13358 14.6823 5.13379 16.0996C5.13379 16.7803 4.86314 17.4337 4.38184 17.915C3.90049 18.3964 3.24713 18.667 2.56641 18.667C1.149 18.6669 0 17.5171 0 16.0996C0.000210805 14.6823 1.14913 13.5333 2.56641 13.5332ZM9.33301 13.5332C10.7504 13.5332 11.9002 14.6823 11.9004 16.0996C11.9004 16.7803 11.6298 17.4337 11.1484 17.915C10.6671 18.3964 10.0137 18.667 9.33301 18.667C7.91563 18.6668 6.7666 17.517 6.7666 16.0996C6.76681 14.6824 7.91576 13.5334 9.33301 13.5332ZM2.56641 6.7666C3.98383 6.7666 5.13361 7.91563 5.13379 9.33301C5.13379 10.7505 3.98394 11.9004 2.56641 11.9004C1.149 11.9002 0 10.7505 0 9.33301C0.000175767 7.91571 1.1491 6.76674 2.56641 6.7666ZM9.33301 6.7666C10.7504 6.7666 11.9002 7.91563 11.9004 9.33301C11.9004 10.0137 11.6298 10.6671 11.1484 11.1484C10.6671 11.6298 10.0137 11.9004 9.33301 11.9004C7.91563 11.9002 6.7666 10.7504 6.7666 9.33301C6.76678 7.91573 7.91573 6.76678 9.33301 6.7666ZM16.0996 6.7666C17.517 6.7666 18.6668 7.91563 18.667 9.33301C18.667 10.0137 18.3964 10.6671 17.915 11.1484C17.4337 11.6298 16.7803 11.9004 16.0996 11.9004C14.6823 11.9002 13.5332 10.7504 13.5332 9.33301C13.5334 7.91576 14.6824 6.76681 16.0996 6.7666ZM2.56641 0C3.98385 0 5.13365 1.149 5.13379 2.56641C5.13379 3.98394 3.98394 5.13379 2.56641 5.13379C1.149 5.13365 0 3.98385 0 2.56641C0.000140728 1.14908 1.14908 0.000140728 2.56641 0ZM9.33301 0C10.7505 0 11.9002 1.149 11.9004 2.56641C11.9004 3.24713 11.6298 3.90049 11.1484 4.38184C10.6671 4.86316 10.0137 5.13379 9.33301 5.13379C7.91563 5.13361 6.7666 3.98383 6.7666 2.56641C6.76674 1.1491 7.91571 0.000175768 9.33301 0Z"/></svg></div>
       <p>Rows and films match mubi.com's UK Now Showing page as of 15 December 2026. Continue Watching, Your Watchlist and Your Retrospective use sample films.</p>
@@ -1500,6 +1513,7 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
         <div class="in"><div class="k">COLLECTION</div>${s.logo ? `<img class="logo-img" loading="lazy" src="${esc(sz(s.logo, 500))}" alt="${esc(s.t)}">` : `<h3>${esc(s.t)}</h3>`}<p>${esc(s.desc)}</p></div>${cards}</section>`;
       return `<section class="ns-sec"><div class="ns-h"><h2>${esc(s.t)}</h2>${more}</div>${cards}</section>`;
     }).join('');
+    renderHomeLanes();
     const v = $('#vHome'), tabs = $('#nsTabs');
     v.addEventListener('scroll', () => tabs.classList.toggle('stuck', v.scrollTop >= $('.ns-top').offsetTop + $('.ns-top').offsetHeight - 1), {passive:true});
     const showTab = t => {
@@ -1516,6 +1530,21 @@ const POD = {"shows":{"mubi":"https://storage.buzzsprout.com/9f4fhv9rzqaxnsiq0vk
     attachTabSwipe(v, $('#nsTabs'), [...$$('#nsTabs button')].map(b => b.dataset.ht), () => homeTabNow(), showTab,
       t => $({ now:'#homeNow', go:'#homeGo', activity:'#homeActivity' }[t]));
     showTab(homeTabNow());
+  }
+  const HOME_LANES = {"recent":[{"s":"halloween-sleepover-uk","t":"Dusk Till Dawn:","u":"The Camp Miasma Halloween Sleepover","n":"8","i":"https://images.mubicdn.net/images/film_group/2614/cache-1157263-1790241702/image-original.png","tt":"https://images.mubicdn.net/images/artworks/1026903/cache-1026903-1790243087/images-original.png","c":"#4f0303"},{"s":"drag-road-trip","t":"Girl, Where's My Car?:","u":"Drag Road Trips","n":"2","i":"https://images.mubicdn.net/images/film_group/2551/cache-1157335-1790179255/image-original.png","tt":"","c":"#ddd964"},{"s":"filmmaking","t":"Making Movies:","u":"Films about Filmmaking","n":"14","i":"https://images.mubicdn.net/images/film_group/2539/cache-1158657-1791389322/image-original.jpg","tt":"","c":"#6A5E66"},{"s":"electric-nights","t":"Electric Night:","u":"Fluorescent Cinema","n":"7","i":"https://images.mubicdn.net/images/film_group/2535/cache-1153720-1788449364/image-original.jpg","tt":"","c":"#38036c"},{"s":"bong-and-park","t":"Politics and Provocation:","u":"Bong Joon Ho and Park Chan-wook","n":"8","i":"https://images.mubicdn.net/images/film_group/2534/cache-1155031-1789049578/image-original.jpg","tt":"","c":"#080127"},{"s":"carla-simon-summer-trilogy","t":"The Sun Remembers:","u":"A Trilogy by Carla Simón","n":"3","i":"https://images.mubicdn.net/images/film_group/2533/cache-1153740-1788456931/image-original.png","tt":"","c":"#575E5C"},{"s":"brian-de-palma-uk","t":"Master of Suspense:","u":"Films by Brian De Palma","n":"6","i":"https://images.mubicdn.net/images/film_group/2515/cache-1142291-1782993358/image-original.jpg","tt":"","c":"#890D0A"},{"s":"journeys-odysseys","t":"Eyes on the Horizon:","u":"Film Odysseys","n":"6","i":"https://images.mubicdn.net/images/film_group/2511/cache-1144874-1784041134/image-original.jpg","tt":"","c":"#25429E"},{"s":"hello-world","t":"Hello World?","u":"","n":"20","i":"https://images.mubicdn.net/images/film_group/2502/cache-1149125-1787669358/image-original.jpg","tt":"https://images.mubicdn.net/images/artworks/1013915/cache-1013915-1786030107/images-original.png","c":"#3D567A"},{"s":"modern-provocations","t":"Causing a Stir:","u":"Modern Provocations","n":"7","i":"https://images.mubicdn.net/images/film_group/2482/cache-1150077-1786535236/image-original.jpg","tt":"https://images.mubicdn.net/images/artworks/1014835/cache-1014835-1786535489/images-original.png","c":"#93897A"},{"s":"american-indie-comedies","t":"Outcasts, Misfits, Dreamers:","u":"American Indie Comedies","n":"8","i":"https://images.mubicdn.net/images/film_group/2472/cache-1139620-1781790187/image-original.jpg","tt":"","c":"#0b1379"},{"s":"mythologies","t":"Of Gods and Monsters:","u":"Mythology on Film","n":"6","i":"https://images.mubicdn.net/images/film_group/2471/cache-1140875-1782406765/image-original.png","tt":"","c":"#333333"},{"s":"sonic-journeys","t":"Tuning In:","u":"Sonic Journeys","n":"15","i":"https://images.mubicdn.net/images/film_group/2455/cache-1142015-1782902499/image-original.jpg","tt":"https://images.mubicdn.net/images/artworks/1004235/cache-1004235-1782903266/images-original.png","c":"#423C2F"},{"s":"stephanie-rothman","t":"Naked Ambition:","u":"Stephanie Rothman’s Exploitation Cinema","n":"3","i":"https://images.mubicdn.net/images/film_group/2451/cache-1143162-1783434977/image-original.png","tt":"https://images.mubicdn.net/images/artworks/1005854/cache-1005854-1783435052/images-original.png","c":"#2d2528"},{"s":"luca-guadagnino-uk","t":"Pleasures of the Flesh:","u":"Films by Luca Guadagnino","n":"4","i":"https://images.mubicdn.net/images/film_group/2438/cache-1130780-1777977815/image-original.jpg","tt":"","c":"#8E757F"},{"s":"ken-loach-90","t":"Outstretched Hands:","u":"Two by Ken Loach","n":"2","i":"https://images.mubicdn.net/images/film_group/2437/cache-1129271-1777454834/image-original.jpg","tt":"","c":"#8B9400"},{"s":"summer-in-the-cities-uk","t":"Summer in the Cities","u":"","n":"7","i":"https://images.mubicdn.net/images/film_group/2436/cache-1138209-1781100329/image-original.png","tt":"","c":"#f8da44"},{"s":"stories-from-home","t":"Stories from Home","u":"","n":"6","i":"https://images.mubicdn.net/images/film_group/2427/cache-1123199-1774976126/image-original.jpg","tt":"https://images.mubicdn.net/images/artworks/965622/cache-965622-1774976211/images-original.png","c":"#1f2822"},{"s":"we-have-always-been-here","t":"We Have Always Been Here:","u":"Queer Cinema Looks Back","n":"10","i":"https://images.mubicdn.net/images/film_group/2414/cache-1134871-1779963067/image-original.png","tt":"https://images.mubicdn.net/images/artworks/995625/cache-995625-1779962608/images-original.png","c":"#fc294a"},{"s":"mitski","t":"Hand-picked by Mitski","u":"","n":"4","i":"https://images.mubicdn.net/images/film_group/2402/cache-1128011-1776939938/image-original.jpg","tt":"https://images.mubicdn.net/images/artworks/982197/cache-982197-1776940271/images-original.png","c":"#1E1E26"}],"world":[{"s":"french","t":"Français","u":"French","n":"40","i":"https://assets.mubicdn.net/images/film/339480/image-w856.jpg?1745499781","fp":[0.258,0.406],"c":"#81755C"},{"s":"spanish-latin-america","t":"Español de América Latina","u":"Spanish (Latin America)","n":"30","i":"https://assets.mubicdn.net/images/film/123/image-w856.jpg?1781621283","fp":[0.41,0.35],"c":"#496D78"},{"s":"german","t":"Deutsch","u":"German","n":"20","i":"https://assets.mubicdn.net/images/film/307322/image-w856.jpg?1745498574","fp":[0.404,0.295],"c":"#54433A"},{"s":"italian","t":"Italiano","u":"Italian","n":"13","i":"https://assets.mubicdn.net/images/film/437598/image-w856.jpg?1751620976","fp":[0.48,0.49],"c":"#535556"},{"s":"korean","t":"한국어","u":"Korean","n":"11","i":"https://assets.mubicdn.net/images/film/114/image-w856.jpg?1745500581","fp":[0.533,0.428],"c":"#837273"},{"s":"polish","t":"Polski","u":"Polish","n":"11","i":"https://assets.mubicdn.net/images/film/167986/image-w856.jpg?1745494237","fp":[0.531,0.389],"c":"#0D0D0D"},{"s":"portuguese","t":"Português","u":"Portuguese","n":"10","i":"https://assets.mubicdn.net/images/film/411498/image-w856.jpg?1771581654","fp":[0.42,0.34],"c":"#5B4A3A"},{"s":"japanese","t":"日本語","u":"Japanese","n":"9","i":"https://assets.mubicdn.net/images/film/343977/image-w856.jpg?1745501776","fp":[0.59,0.277],"c":"#463B2C"},{"s":"farsi","t":"فارسی","u":"Farsi","n":"9","i":"https://assets.mubicdn.net/images/film/441162/image-w856.jpg?1747995632","fp":[0.522,0.421],"c":"#756E60"},{"s":"arabic","t":"العربية","u":"Arabic","n":"9","i":"https://assets.mubicdn.net/images/film/99686/image-w856.jpg?1745491331","fp":[0.485,0.173],"c":"#7B7569"},{"s":"mandarin","t":"普通话","u":"Mandarin","n":"9","i":"https://assets.mubicdn.net/images/film/22596/image-w856.jpg?1745489748","fp":[0.458,0.983],"c":"#433C35"},{"s":"thai","t":"ภาษาไทย","u":"Thai","n":"7","i":"https://assets.mubicdn.net/images/film/26246/image-w856.jpg?1745490961","fp":[0.542,0.166],"c":"#254820"},{"s":"turkish","t":"Türkçe","u":"Turkish","n":"6","i":"https://assets.mubicdn.net/images/film/1357/image-w856.jpg?1745502820","fp":[0.453,0.332],"c":"#897254"},{"s":"spanish-european","t":"Castellano","u":"Spanish (European)","n":"6","i":"https://assets.mubicdn.net/images/film/473938/image-w856.jpg?1786029791","fp":[0.29,0.14],"c":"#756E61"},{"s":"norwegian","t":"Norsk","u":"Norwegian","n":"5","i":"https://assets.mubicdn.net/images/film/400360/image-w856.jpg?1757575671","fp":[0.77,0.4],"c":"#1A1C16"},{"s":"filipino","t":"Wikang Filipino","u":"Filipino","n":"5","i":"https://assets.mubicdn.net/images/film/21634/image-w856.jpg?1745490573","fp":[0.822,0.551],"c":"#686868"},{"s":"danish","t":"Dansk","u":"Danish","n":"4","i":"https://assets.mubicdn.net/images/film/401325/image-w856.jpg?1745502562","fp":[0.496,0.537],"c":"#373737"},{"s":"hungarian","t":"Magyar","u":"Hungarian","n":"4","i":"https://assets.mubicdn.net/images/film/162643/image-w856.jpg?1745493423","fp":[0.535,0.475],"c":"#6B787B"},{"s":"english","t":"English","u":"English","n":"234","i":"https://assets.mubicdn.net/images/film/340287/image-w856.jpg?1745499810","fp":[0.639,0.686],"c":"#75766A"}],"genres":[["Series","#503750"],["Drama","#8C1932"],["Comedy","#C28B00"],["Thriller","#7B1C1C"],["Documentary","#1E3264"],["Romance","#E8115B"],["Horror","#141414"],["Crime","#2B2D42"],["Sci-Fi","#7358FF"],["Action","#C2410C"],["Mystery","#4B2E83"],["Fantasy","#0F5132"],["Animation","#00A69B"],["History","#6B4F2A"],["Avant-Garde","#E13300"],["Cult","#5C0099"],["LGBTQ+","#F76700"],["Erotica","#9D174D"],["Music","#1E40AF"],["Short","#477D95"]]};
+  // Bottom of Home: Recent Collections, Explore World Cinema and Browse by, as on mubi.com's Now Showing (Genre_lanes/mubi-showing-phase1-fullwidth.html, phone layout)
+  function renderHomeLanes(){
+    const L = HOME_LANES, mc = 'https://mubi.com/en/gb/collections/';
+    const recent = L.recent.map(c => collTile({ title:c.t, subtitle:c.u, title_treatment_url:c.tt, average_colour_hex:c.c.slice(1), total_items:c.n, image:c.i, web_url:mc + c.s })).join('');
+    const world = L.world.map(c => collTile({ title:c.t, subtitle:c.u, average_colour_hex:c.c.slice(1), total_items:c.n, image:c.i, focal_point:{ x:c.fp[0], y:c.fp[1] }, web_url:'https://mubi.com/en/browse' })).join('');
+    // Browse by: Phase 1 (V8) style, text only: one genre per line, grey, taking its genre colour when tapped
+    const genres = L.genres.map(([g, col]) => `<button class="gword" data-genre="${esc(g)}" style="--gc:${col}">${esc(g)}</button>`).join('');
+    const sec = (t, h) => `<section class="ns-sec"><div class="ns-h"><h2>${t}</h2></div><div class="ns-row lanes">${h}</div></section>`;
+    const spot = $$('#nsRows .ns-coll')[1];   // Recent Collections sits right under the 2nd spotlight
+    if(spot) spot.insertAdjacentHTML('afterend', sec('Recent Collections', recent));
+    $('#nsLanes').innerHTML = (spot ? '' : sec('Recent Collections', recent)) + sec('Explore World Cinema', world) + `<section class="ns-sec"><div class="ns-h"><h2>Browse by</h2></div><div class="gwords">${genres}</div></section>`;
+    $('#nsLanes .gwords').onclick = e => { const w = e.target.closest('.gword'); if(!w) return; w.classList.add('on'); setTimeout(() => w.classList.remove('on'), 900); openSearch(w.dataset.genre); };
+    fitColTitles();
   }
   function homeTabNow(){ const t = store.get('homeTab', 'now'); return ['now','go','activity'].includes(t) ? t : 'now'; }
   function syncHeroWatch(){
@@ -2325,10 +2354,10 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       $('#taRound').textContent = (k === 'poster' ? 'Film ' : 'Round ') + (st.i + 1) + ' of ' + g.n; $('#taMsg').textContent = '';
       if(k === 'poster'){
         const order = pick(Array.from({length:48}, (_, i) => i), 48, rng(DAY + st.i * 7 + (st.v || 0) * 131)); let shown = 0;
-        $('#taQ').innerHTML = `<div class="ta-pv"><img src="${esc(f.pv)}" alt="A film poster, partly hidden"><div class="ta-tiles" id="taTiles">${'<i></i>'.repeat(48)}</div></div>
+        $('#taQ').innerHTML = `<div class="ta-pv"><img src="${esc(f.pv)}" alt="A film poster, partly hidden"><div class="ta-tiles" id="taTiles" style="--pv:url('${esc(f.pv)}')">${Array.from({length:48}, (_, i) => `<i${(i * 7 + st.i) % 3 ? '' : ' class="x"'}><b></b><s style="background-position:${(i % 6) * 20}% ${(i / 6 | 0) * 100 / 7}%"></s></i>`).join('')}</div></div>
           <div class="ta-rev"><span id="taPct">0% revealed</span><button class="gbtn" id="taMore">Reveal more</button></div>`;
         const tiles = $$('#taTiles i');
-        const reveal = n => { for(let j = 0; j < n && shown < 48; j++) tiles[order[shown++]].classList.add('off'); pct = Math.round(shown / 48 * 100); $('#taPct').textContent = pct + '% revealed'; };
+        const reveal = n => { for(let j = 0; j < n && shown < 48; j++) { const t = tiles[order[shown++]]; t.style.transitionDelay = j * 90 + 'ms'; t.classList.add('off'); } pct = Math.round(shown / 48 * 100); $('#taPct').textContent = pct + '% revealed'; };
         const tick = () => { if(locked) return; reveal(1); if(shown < 48) gameTimers.push(setTimeout(tick, 700)); };
         reveal(2); gameTimers.push(setTimeout(tick, 700));
         $('#taMore').onclick = () => reveal(6);
@@ -2340,7 +2369,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       $('#taOpts').onclick = e => { const b = e.target.closest('[data-o]'); if(!b || locked) return; locked = true; stopGameTimers();
         const ok = b.dataset.o === R.right, pts = ok ? (k === 'poster' ? Math.max(10, 100 - pct) : 50) : 0;
         $$('#taOpts .ta-opt').forEach(x => { x.disabled = true; if(x.dataset.o === R.right) x.classList.add('good'); else if(x === b) x.classList.add('bad'); });
-        if(k === 'poster') $$('#taTiles i').forEach(i => i.classList.add('off'));
+        if(k === 'poster') $$('#taTiles i').forEach((i, n) => { if(!i.classList.contains('off')){ i.style.transitionDelay = ((n % 6) + (n / 6 | 0)) * 35 + 'ms'; i.classList.add('off'); } });
         $('#taMsg').innerHTML = ok ? `<b>+${pts}</b> points` : `It was <b>${esc(k === 'score' ? '★ ' + R.right : R.right)}</b>`;
         st.log.push({ t:f.t, id:f.id, ok, pts }); st.pts += pts; st.i++; save();
         gameTimers.push(setTimeout(round, 1300));
@@ -4174,7 +4203,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
      browse.html runs in a frame with its own tab bar and search pill hidden; typing here feeds
      Browse's own search, and clearing the box returns to browsing. */
   const SRCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>';
-  function openSearch(){
+  function openSearch(genre){
     openPush(`<div class="srch-top"><label class="srch-box">${SRCH_ICON}<input id="srchIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search films, directors, actors"><button class="srch-x" id="srchX" hidden aria-label="Clear"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg></button></label></div>
       <iframe class="srch-frame" id="srchFrame" src="browse.html" title="Browse"></iframe>`, '');
     $('#push').classList.add('srch');
@@ -4193,6 +4222,10 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     fr.addEventListener('load', () => {
       inject();
       if(inp.value.trim()) feed();
+      if(genre){   // opened from Home's Browse by: select that genre's pill (Series is __series__ in Browse)
+        const d = fr.contentDocument, p = d && d.querySelector(`#filmPills .gpill[data-genre="${genre === 'Series' ? '__series__' : genre}"]`);
+        if(p){ p.click(); const r = p.parentElement; r.scrollLeft = p.offsetLeft - (r.clientWidth - p.offsetWidth) / 2; }
+      }
     });
     const feed = () => {
       const q = inp.value; $('#srchX').hidden = !q.trim();
@@ -4202,9 +4235,9 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     inp.addEventListener('input', feed);
     inp.addEventListener('keydown', e => { if(e.key === 'Enter') inp.blur(); });
     $('#srchX').onclick = e => { e.preventDefault(); inp.value = ''; feed(); inp.focus(); };
-    setTimeout(() => inp.focus(), 350);
+    if(!genre) setTimeout(() => inp.focus(), 350);
   }
-  $('#nsSearch').onclick = openSearch;
+  $('#nsSearch').onclick = () => openSearch();
 
   /* ---------- WATCH: trailers in a vertical, full-screen feed ----------
      Trailer links come from api.mubi.com (/films/:id → optimised_trailers, 720p). Only the video on
