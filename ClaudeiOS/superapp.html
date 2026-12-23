@@ -446,6 +446,7 @@
   .iv-go{ margin-top:12px; height:36px; padding:0 16px; border-radius:18px; background:#111; color:#fff; font-size:13.5px; font-weight:500; display:inline-flex; align-items:center; gap:6px; }
   .dz-dots{ display:flex; justify-content:center; gap:5px; margin-top:12px; } .dz-dots i{ width:6px; height:6px; border-radius:50%; background:rgba(0,0,0,.2); transition:background .2s, width .2s; } .dz-dots i.on{ background:#111; width:16px; border-radius:3px; }
   .dz-poster .dz-c{ margin-top:12px; color:#111; font-size:15px; }
+  .dz-grid .dz-c{ font-size:15px; line-height:1.2; letter-spacing:-.005em; } .dz-grid .dz-o .dz-tt{ max-height:60px; }   /* two-column film tiles: slightly bigger titles */
   .dz-ph{ margin:0 0 12px; } .dz-ph .h{ font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#111; } .dz-ph .d{ margin-top:3px; font-size:12px; color:#666; }
   .dz-m{ position:relative; overflow:hidden; background:#eee; }
   .dz-o .dz-tt{ display:block; max-width:88%; max-height:52px; width:auto; height:auto; margin-bottom:5px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 1px 6px rgba(0,0,0,.4)); } .dz-big .dz-o .dz-tt{ max-width:82%; max-height:100px; margin-bottom:8px; }
@@ -1039,6 +1040,7 @@
   html, body{ background:#fff; }
   /* Fill the webview edge to edge, like browse.html's stage */
   .app{ position:fixed; top:0; right:0; bottom:0; left:0; max-width:none; margin:0; box-shadow:none !important; background:var(--bg); }
+  .app{ overflow:clip; }   /* the app frame itself never scrolls: nothing parked below the screen can be scrolled into view */
   .kicker{ color:var(--ink-accent); }
   .avatar{ background:linear-gradient(160deg,#dcdce2,#b9b9c2); color:#fff; border-color:#fff; }
   .btn-primary, .play-circle, .chip.on, .pctl .pp, .toast, .gbtn.solid{ color:#fff; }
@@ -2511,6 +2513,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   ];
   // When the keyboard closes, put back any page shift iOS made for it (else the bottom of the app stays pushed up)
   document.addEventListener('focusout', () => setTimeout(() => { if(window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0); }, 60));
+  $('.app').addEventListener('scroll', e => { if(e.target.scrollTop || e.target.scrollLeft){ e.target.scrollTop = 0; e.target.scrollLeft = 0; } });   // belt and braces for browsers without overflow:clip
   window.addEventListener('message', e => {   // a Creative's game asking for a film's page (its "Find it on MUBI" link)
     if(e.origin !== location.origin || !e.data || e.data.dailies !== 'film' || !/^[\w-]+$/.test(e.data.slug || '')) return;
     openFilmPage(e.data.slug);
@@ -4423,7 +4426,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       const sub = w.seven ? (w.id.startsWith('nb:') ? esc(w.sub || 'Notebook video') : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '') + (big && w.f.y ? ' · ' + esc(w.f.y) : '');
       const s7 = w.seven && !w.id.startsWith('nb:');   // only 7 Perfect Seconds play by themselves; trailers and the Notebook video wait for a tap
       return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + sub)}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt=""${!w.seven && FOCAL[w.f.id] ? ` style="object-position:${FOCAL[w.f.id][0] * 100}% ${FOCAL[w.f.id][1] * 100}%"` : ''}>${w.seven ? dzBm(w.id) : ''}
-        <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${w.seven && !w.id.startsWith('nb:') ? '' : over(w.seven ? t : t.toUpperCase(), sub, w.seven ? '' : w.tt)}</div></div>`; };
+        <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${w.seven && !w.id.startsWith('nb:') ? '' : over(w.seven ? t : t.toUpperCase(), sub, w.seven ? '' : w.tt || critTT(w.f))}</div></div>`; };
     $('#vDisc').innerHTML = lzHTML(`<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
       ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true, b.wide)).join('')}`);
     $('#vDisc').onclick = e => { const bm = e.target.closest('[data-bm]'); if(bm){ e.stopPropagation(); toggleBm(bm.dataset.bm); return; }

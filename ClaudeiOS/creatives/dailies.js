@@ -259,6 +259,11 @@
     const m = a.href.match(/mubi\.com\/(?:[a-z]{2}\/)?films\/([^/?#]+)/);
     if (m) try { parent.postMessage({ dailies: "film", slug: m[1] }, location.origin); } catch {}
   }, true);
+  // A scrollIntoView inside the frame also scrolls the app around it (which then shows what sits below the screen): in the app, scroll this page only
+  if (document.documentElement.classList.contains("in-app")) Element.prototype.scrollIntoView = function (o) {
+    const r = this.getBoundingClientRect(), top = r.top + window.scrollY - 8;
+    window.scrollTo({ top: Math.max(0, top), behavior: (o && o.behavior) || "auto" });
+  };
   // ...and when the keyboard closes, undo the page shift iOS made in the app around this frame
   if (document.documentElement.classList.contains("in-app")) document.addEventListener("focusout", () => setTimeout(() => {
     try { const w = parent; if (w.scrollY || w.document.documentElement.scrollTop) w.scrollTo(0, 0); } catch {} }, 60));
