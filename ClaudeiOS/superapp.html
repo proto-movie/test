@@ -2155,7 +2155,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   const pkey = (g, n) => 'game.'+g+'.'+(n == null ? pnum(g) : n);
   const gstate = (g, v) => { const k = pkey(g); if(v===undefined) return store.get(k, null); store.set(k, v); };
   const pstate = (g, n) => { const s = store.get(pkey(g, n), null); return !s ? '' : s.over ? (s.won ? 'won' : 'lost') : 'wip'; };
-  const solvedCount = () => Object.keys(GAMES).reduce((a, g) => a + Array.from({length:GN}, (_,i) => pstate(g, i) === 'won' ? 1 : 0).reduce((x,y) => x+y, 0), 0);
+  const solvedCount = () => Object.keys(GAMES).filter(g => !['auteur', 'title', 'reel'].includes(g)).reduce((a, g) => a + Array.from({length:GN}, (_,i) => pstate(g, i) === 'won' ? 1 : 0).reduce((x,y) => x+y, 0), 0);
   function markResult(g, won, extra){
     const s = gstate(g) || {}; if(s.over) return;
     Object.assign(s, extra||{}, {over:true, won}); gstate(g, s);
@@ -2220,7 +2220,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   Object.keys(GX).forEach(k => { if(k.startsWith('cr-')) GX[k][2] = 'Creative’s'; });
   const GTYPES = [
     ['arcade', 'Arcade', '#FF7A45', GI.joy, 'Fast hands, pixel thrills, beat the clock', ['miasma', 'rainbow', 'ta-poster', 'cr-directors-cut']],
-    ['words', 'Words', '#C9E14A', GI.abc, 'Letters, clues and loglines', ['cross', 'auteur', 'title', 'reel', 'cr-oneline', 'cr-emoji']],
+    ['words', 'Words', '#C9E14A', GI.abc, 'Letters, clues and loglines', ['cross', 'cr-oneline', 'cr-emoji']],
     ['pictures', 'Pictures', '#8FB8FF', GI.frame, 'Name the film from what you see', ['still', 'cr-frame', 'cr-closing', 'cr-vintage', 'cr-regular']],
     ['trivia', 'Trivia', '#F2C94C', GI.q, 'Ratings, dates, scores and prizes', ['ta-score', 'ta-director', 'timeline', 'cr-topbilling', 'cr-soundtrack', 'ta-slate']],
     ['links', 'Links', '#F4A6C8', GI.link, 'Find the threads between films and people', ['double', 'cr-connections', 'ta-six', 'cr-bridge']]
@@ -2243,7 +2243,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   const gSecHead = (t, more) => `<div class="sec gsec"><h2 class="gsec-h"><i style="background:${t[2]}">${t[3]}</i><span>${t[1]}<small>${t[4]}</small></span></h2>${more ? `<button class="more" data-gtab="${t[0]}">${t[5].length} games</button>` : ''}</div>`;
   function renderGamesHub(){
     $('#gamesDate').textContent = TODAY.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'});
-    const keys = Object.keys(GAMES);
+    const keys = Object.keys(GAMES).filter(g => !['auteur', 'title', 'reel'].includes(g));
     $('#gStats').innerHTML = `<div><b>${solvedCount()}/${keys.length*GN}</b><span>Puzzles solved</span></div><div><b>${streak()}</b><span>Day streak</span></div><div><b>${myPoints()}</b><span>Points today</span></div>`;
     const tabs = [['all', 'All games', '#12141c', GI.grid.replace('fill="#12141c"', 'fill="#fff"').replace(/opacity="\.3"/g, 'opacity=".45"')], ...GTYPES, ['board', 'Leaderboard', '#B9A6F4', GI.trophy]];
     $('#gTabs').innerHTML = tabs.map(t => `<button class="chip${gTab === t[0] ? ' on' : ''}" data-gtab="${t[0]}"><i style="background:${t[2]}">${t[3]}</i>${t[1]}</button>`).join('');
