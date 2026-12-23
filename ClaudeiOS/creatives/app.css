@@ -50,3 +50,8 @@ html.in-app .btn-ink{background:#18140F;color:#fff}
 html.in-app input, html.in-app .input, html.in-app [type="text"], html.in-app [type="search"]{border-radius:12px}
 html.in-app .streak[data-active="true"]{color:var(--app-deep)}
 html.in-app dialog .sheet, html.in-app .sheet{background:#fff;color:var(--ink)}
+
+/* no phone image/text menus from a long press inside the app; result buttons say Copy, since sharing copies */
+html.in-app img{-webkit-touch-callout:none;-webkit-user-drag:none}
+html.in-app #shareBtn{font-size:0}
+html.in-app #shareBtn::after{content:'Copy result';font-size:.95rem}

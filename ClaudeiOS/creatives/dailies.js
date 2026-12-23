@@ -196,8 +196,11 @@
 
   /* ---------- share / toast / dialogs / number ---------- */
   async function share(text) {
-    try { if (navigator.share) { await navigator.share({ text }); return "shared"; } } catch { return "cancelled"; }
-    try { await navigator.clipboard.writeText(text); return "copied"; } catch { return "failed"; }
+    // Inside the MUBI app (framed) the phone's share sheet opens blank, so there the result is copied instead
+    const inApp = document.documentElement.classList.contains("in-app");
+    if (!inApp) { try { if (navigator.share) { await navigator.share({ text }); return "shared"; } } catch { return "cancelled"; } }
+    try { await navigator.clipboard.writeText(text); return "copied"; } catch {}
+    try { const t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;opacity:0;top:0"; document.body.appendChild(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok ? "copied" : "failed"; } catch { return "failed"; }
   }
   function makeToast(elOrSel) {
     const el = typeof elOrSel === "string" ? $(elOrSel) : elOrSel; let t;
