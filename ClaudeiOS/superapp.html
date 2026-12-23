@@ -444,10 +444,11 @@
   .dz-ph{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; } .dz-ph .dz-bm{ position:static; flex-shrink:0; width:34px; height:34px; background:rgba(24,20,15,.08); color:#111; margin:-4px -4px 0 0; }
   .dz-t[role="button"]{ cursor:pointer; }
   .iv-go{ margin-top:12px; height:36px; padding:0 16px; border-radius:18px; background:#111; color:#fff; font-size:13.5px; font-weight:500; display:inline-flex; align-items:center; gap:6px; }
-  .dz-dots{ display:flex; justify-content:center; gap:5px; margin-top:12px; } .dz-dots i{ width:6px; height:6px; border-radius:50%; background:rgba(0,0,0,.2); transition:background .2s, width .2s; } .dz-dots i.on{ background:#111; width:16px; border-radius:3px; }
+  .dz-dots{ display:flex; justify-content:center; gap:4px; margin-top:10px; } .dz-dots i{ width:4px; height:4px; border-radius:50%; background:rgba(0,0,0,.2); transition:background .2s, width .2s; } .dz-dots i.on{ background:#111; width:10px; border-radius:2px; }
   .dz-poster .dz-c{ margin-top:12px; color:#111; font-size:15px; }
+  .dz-grid .dz-s{ color:rgba(255,255,255,.95); }   /* the director's name on film tiles */
   .dz-grid .dz-c{ font-size:15px; line-height:1.2; letter-spacing:-.005em; } .dz-grid .dz-o .dz-tt{ max-height:60px; }   /* two-column film tiles: slightly bigger titles */
-  .dz-ph{ margin:0 0 12px; } .dz-ph .h{ font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#111; } .dz-ph .d{ margin-top:3px; font-size:12px; color:#666; }
+  .dz-ph{ margin:0 0 12px; } .dz-ph .h{ font-size:13px; font-weight:700; letter-spacing:.015em; text-transform:uppercase; color:#111; } .dz-ph .d{ margin-top:3px; font-size:12px; color:#666; }
   .dz-m{ position:relative; overflow:hidden; background:#eee; }
   .dz-o .dz-tt{ display:block; max-width:88%; max-height:52px; width:auto; height:auto; margin-bottom:5px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 1px 6px rgba(0,0,0,.4)); } .dz-big .dz-o .dz-tt{ max-width:82%; max-height:100px; margin-bottom:8px; }
   .dz-m img, .dz-m video{ display:block; width:100%; height:100%; object-fit:cover; }
@@ -508,7 +509,7 @@
   .wv.pic.show .shw::-webkit-scrollbar{ display:none; }
   .wv.pic.show .shw .art{ position:relative; left:auto; top:auto; flex:0 0 100%; width:100%; height:100%; padding:0 16px; scroll-snap-align:center; scroll-snap-stop:always; touch-action:pan-x pan-y; }
   .wv.pic.show.zoomed .shw{ overflow:hidden; z-index:4; }   /* still a scroller, so the current slide stays put */
-  .wv.pic.show .dots{ display:flex; gap:5px; margin-top:10px; } .wv.pic.show .dots i{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.35); transition:background .2s, width .2s; } .wv.pic.show .dots i.on{ background:#fff; width:16px; border-radius:3px; }
+  .wv.pic.show .dots{ display:flex; gap:4px; margin-top:10px; } .wv.pic.show .dots i{ width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.35); transition:background .2s, width .2s; } .wv.pic.show .dots i.on{ background:#fff; width:10px; border-radius:2px; }
   .dz-m .cnt{ position:absolute; right:8px; top:8px; padding:3px 8px; border-radius:10px; background:rgba(0,0,0,.55); color:#fff; font-size:11px; font-weight:500; }
   @media (orientation:landscape) and (max-height:540px){ .wv.pic.show .shw{ top:0; height:100%; } }
   /* Pinch, double-tap or ctrl-scroll to zoom a poster; drag to look around while zoomed */
@@ -4423,9 +4424,9 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
         return `<div class="dz-t pic dz-big dz-poster" data-dz-art="${w.a}" role="button" tabindex="0" aria-label="View ${esc(w.t)} full screen"><div class="dz-ph"><div><div class="h">${head}</div><div class="d">${when}</div></div>${dzBm(w.id)}</div><div class="dz-pm"><div class="dz-sl">${sl.map((p, n) => `<img loading="${n ? 'lazy' : 'eager'}" src="${esc(p.u)}" alt="${esc(p.c || cap)}">`).join('')}</div></div>${sl.length > 1 ? `<div class="dz-dots">${sl.map((_, n) => `<i class="${n ? '' : 'on'}"></i>`).join('')}</div>` : ''}${w.a === 11498 || !cap ? '' : `<div class="dz-c">${esc(cap)}</div>`}</div>`;
       }
       const t = w.seven ? w.t : w.f.t, img = w.seven ? w.st : w.f.st;
-      const sub = w.seven ? (w.id.startsWith('nb:') ? esc(w.sub || 'Notebook video') : '7 Perfect Seconds') : 'Trailer' + (w.f.d ? ' · ' + esc(w.f.d) : '') + (big && w.f.y ? ' · ' + esc(w.f.y) : '');
+      const sub = w.seven ? (w.id.startsWith('nb:') ? esc(w.sub || 'Notebook video') : '7 Perfect Seconds') : [w.f.d, big && w.f.y].filter(Boolean).map(esc).join(' · ');
       const s7 = w.seven && !w.id.startsWith('nb:');   // only 7 Perfect Seconds play by themselves; trailers and the Notebook video wait for a tap
-      return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + sub)}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt=""${!w.seven && FOCAL[w.f.id] ? ` style="object-position:${FOCAL[w.f.id][0] * 100}% ${FOCAL[w.f.id][1] * 100}%"` : ''}>${w.seven ? dzBm(w.id) : ''}
+      return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + (w.seven ? sub : 'Trailer' + (sub ? ' · ' + sub : '')))}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt=""${!w.seven && FOCAL[w.f.id] ? ` style="object-position:${FOCAL[w.f.id][0] * 100}% ${FOCAL[w.f.id][1] * 100}%"` : ''}>${w.seven ? dzBm(w.id) : ''}
         <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${w.seven && !w.id.startsWith('nb:') ? '' : over(w.seven ? t : t.toUpperCase(), sub, w.seven ? '' : w.tt || critTT(w.f))}</div></div>`; };
     $('#vDisc').innerHTML = lzHTML(`<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
       ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true, b.wide)).join('')}`);
