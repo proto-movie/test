@@ -26,6 +26,9 @@
 .film .rank{font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--faint);text-align:center}
 .film .thumb{width:60px;aspect-ratio:16/9;border-radius:var(--r-img);overflow:hidden;background:var(--poster-bg);position:relative}
 .film .thumb img{width:100%;height:100%;object-fit:cover}
+/* a long press while dragging must not open the phone's image or text menu (iOS shows it as a sheet) */
+.film{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.film img{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 .film .ftitle{min-width:0;font-weight:600;font-size:.92rem;line-height:1.15;overflow-wrap:anywhere}
 .film .mark{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:4px;white-space:nowrap}
 .film .mark svg{width:14px;height:14px}
@@ -170,6 +173,8 @@
   }
   el.list.addEventListener('pointerup',endDrag);
   el.list.addEventListener('pointercancel',endDrag);
+  el.list.addEventListener('contextmenu',e=>e.preventDefault());   // no long-press menu on the rows
+  el.list.addEventListener('dragstart',e=>e.preventDefault());
 
   function submit(){
     if(over)return;startClock();
