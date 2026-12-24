@@ -488,6 +488,9 @@
   .wv:not(.s7) .poster{ filter:blur(26px) brightness(.3) saturate(1.4); transform:scale(1.2); }
   /* Square 7s sit in the space between the top bar and the title/buttons, shrinking on short screens so they never run under the tab bar */
   .wv.s7 video, .wv.s7 .poster{ inset:auto; left:16px; top:calc(var(--safe-t) + 56px); width:calc(100% - 32px); height:calc(100% - var(--safe-t) - 56px - var(--tabbar-h) - var(--safe-b) - 176px); object-fit:contain; object-position:center; }
+  /* Vertical clips (MUBI's TikToks and YouTube Shorts) fill the screen, as they do on the phone */
+  .wv.s7.vert video{ inset:0; left:0; top:0; width:100%; height:100%; object-fit:cover; }
+  .wv.s7 .info .k + h2.s7t{ margin-top:6px; font-size:20px; }
   .wv .shade{ position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%); }
   .wv .info{ position:absolute; left:16px; right:76px; bottom:calc(var(--tabbar-h) + var(--safe-b) + 30px); }
   .wv .info .k{ font-family:var(--mono); font-size:10.5px; letter-spacing:.03em; color:rgba(255,255,255,.75); }
@@ -532,6 +535,7 @@
   @media (orientation:landscape) and (max-height:540px){
     body.on-watch .tabbar, body.on-watch .mini{ display:none !important; }
     .wv:not(.s7) video, .wv.s7 video, .wv.s7 .poster, .wv.pic .art{ inset:0; left:0; top:0; width:100%; height:100%; }
+    .wv.s7.vert video{ object-fit:contain; }
     .wv .shade{ background:linear-gradient(90deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 48%), linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 60%, rgba(0,0,0,.55) 100%); }
     .wv .info{ left:calc(16px + env(safe-area-inset-left)); right:auto; max-width:44%; bottom:calc(20px + var(--safe-b)); }
     .wv .info h2{ font-size:20px; }
@@ -4272,6 +4276,33 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     { id:'7s:steamboat', t:'Steamboat Bill, Jr.', y:1928, slug:'steamboat-bill-jr' },
     { id:'nb:split-diopters', t:'Tricks of the Trade', sub:'Split Diopters', slug:'split-diopters' }   // landscape Notebook short, in the same random pool
   ].map(x => ({ ...x, seven:true, u:'7s/web/' + x.slug + '.mp4', st:'7s/web/' + x.slug + '.jpg' }));
+  // MUBI's own videos from YouTube and TikTok (in clips/): Posteritati picks, making-ofs, games and moments.
+  // Landscape ones take a 16:9 tile and wait for a tap, like the Notebook short; vertical ones fill the screen and play by themselves, like the 7s
+  const CLIPS = [
+    { slug:'substance-making-of', t:'The Substance', sub:'Making-of featurette' },
+    { slug:'substance-screenplay', t:'The Substance', sub:'Inside the screenplay' },
+    { slug:'posteritati-mcconaughey', t:'Matthew McConaughey & Andrew Patterson', sub:'MUBI Picks at Posteritati' },
+    { slug:'posteritati-schrader', t:'Paul Schrader', sub:'MUBI Picks at Posteritati' },
+    { slug:'posteritati-japanese-breakfast', t:'Japanese Breakfast', sub:'MUBI Picks at Posteritati' },
+    { slug:'posteritati-schwartzman', t:'Jason Schwartzman', sub:'MUBI Picks at Posteritati' },
+    { slug:'aftersun-bts', t:'Aftersun', sub:'Behind the scenes' },
+    { slug:'making-of-priscilla', t:'Priscilla', sub:'The making of' },
+    { slug:'history-of-sound-on-set', t:'The History of Sound', sub:'On set' },
+    { slug:'inside-marie-antoinette', t:'Making Marie Antoinette', sub:'Inside with Sofia Coppola' },
+    { slug:'posteritati-einbinder', t:'Hannah Einbinder', sub:'MUBI Picks at Posteritati', vert:true },
+    { slug:'guess-the-film-refn', t:'Guess the film with Nicolas Winding Refn', sub:'Guess the film', vert:true },
+    { slug:'guess-the-film', t:'Guess the film', sub:'Can you name it?', vert:true },
+    { slug:'michael-caine', t:'Michael Caine (1933–2026)', sub:'In memoriam', vert:true },
+    { slug:'ghost-world-records', t:'Ghost World', sub:'Steve Buscemi’s record game', vert:true },
+    { slug:'the-curse-core', t:'The Curse', sub:'The Curse core', vert:true },
+    { slug:'coward-mud', t:'Coward', sub:'Mud and make-up', vert:true },
+    { slug:'hope-stunts', t:'Hope', sub:'Hoyeon on the stunt driving', vert:true },
+    { slug:'christmas-again', t:'Christmas Again', sub:'Charles Poekel, 2014', vert:true },
+    { slug:'breathless', t:'Breathless', sub:'Godard, born December 3, 1930', vert:true }
+  ].map(x => ({ ...x, id:'mv:' + x.slug, seven:true, clip:true, u:'clips/' + x.slug + '.mp4', st:'clips/' + x.slug + '.jpg' }));
+  const SHORTS = [...SEVENS, ...CLIPS];   // the pool mixed in between the trailers
+  const isWide = w => String(w.id).startsWith('nb:') || !!(w.clip && !w.vert);   // landscape shorts: a 16:9 tile, plays once tapped
+  const autoPlays = w => !!w.seven && !isWide(w);   // 7 Perfect Seconds and vertical clips play by themselves
   // Images from Notebook's image-led columns: the 2026 poster columns plus One Shot, Related Images, Five Inspirations and Funnies (2022 on)
   const POSTER_ARTS = {"11498": "The Best Movie Posters of 2026", "11472": "Seven Questions for Seven Designers", "11449": "F.W. Murnau’s “Faust”", "11434": "The Posters of the 1976 New York Film Festival", "11418": "The Film Posters of David Lance Goines", "11399": "The Best of Movie Poster of the Day, Part 31", "11384": "Tony Stella in Memoriam", "11362": "The Posters of the First Cannes Film Festival", "11341": "“Ponderosa” and the Top Ten Favorite Movie Posters of Designer Caspar Newbolt", "11320": "“Chilly Scenes of Winter” and the Posters of Nancy Stahl", "11305": "The Posters of Béla Tarr", "11251": "“Winter in Sokcho”", "11169": "Girls in Pictures", "11157": "The Best of Movie Poster of the Day, Part 30", "11360": "Jocelyn Charles", "11351": "Tony Leung Chiu-wai", "11338": "\"Agon\"", "11334": "\"Endless Cookie\"", "11327": "Going to the Movies", "11321": "Four Films", "11271": "“AliEN0089”", "10522": "Léa Mysius", "10499": "U.S. Girls", "10481": "The Best of Movie Poster of the Day Part 27", "10474": "Eugene Kotlyarenko", "10143": "\"Eve's Bayou\"", "10166": "Sebastien Meise", "10103": "Patrick Magee", "11024": "“Pepe”", "10975": "“Witches”", "10986": "“Paprika”", "10974": "Lynne Ramsay’s Gasps for Air", "10949": "“Lost in America”", "10944": "“A Place without Fear”", "10935": "Ed Wood‘s Angora Sweater", "10916": "Eliza Hittman’s Hands", "11142": "“Mysterious Skin”", "11118": "“Bad for a Moment”", "11107": "“Tendaberry”", "11099": "Stanley Kwan’s Computer Poetry", "11086": "“Uncle Buck”", "11087": "“Bug Diner”", "11010": "Going to the Movies", "11058": "“Grand Theft Hamlet”", "11059": "“First Reformed”", "11045": "“L’avance”", "10636": "The Best of Movie Poster of the Day Part 28", "10356": "\"Ebola Syndrome\"", "10394": "\"Universal Soldier: Day of Reckoning\"", "10357": "\"The Romance of Astrea and Celadon\"", "10375": "Lorenzo Vigas", "10344": "\"L'humanité\"", "10758": "\"Who Is Sabato De Sarno?\"", "10756": "“In the wake of emotions”", "10904": "“God’s Comedy”", "10903": "“The Hypnosis”", "10876": "”Here and Elsewhere”", "10885": "“Happy Together”", "10862": "Michael Mann’s Diners", "10861": "“Shrooms”", "10834": "The Best of Movie Poster of the Day, Part 29", "10839": "“Blackbird Blackbird Blackberry”", "10835": "“Boléro”", "10809": "Rodrigo Moreno", "10819": "“Lemon Tree”", "10292": "The Best of Movie Poster of the Day Part 26", "10306": "Ricky D'Ambrose", "10282": "\"Orlando\"", "10258": "Stephen Karam", "10255": "\"Tokyo Story\"", "11444": "“Water Lilies”", "11410": "Kyōko Kagawa", "11392": "Ratchapoom Boonbunchachoke", "11375": "Julian Radlmaier", "11250": "The Iconic Linocuts of Peter Strausfeld", "11208": "The Posters of the Thirteenth New York Film Festival", "11269": "The Best Movie Posters of 2025", "10493": "The Film Posters of Cruz Novillo", "10198": "The Ten Best Posters of Cannes 2022", "10994": "The Best Movie Posters of 2024", "10951": "The Sean Baker Font", "10924": "The Posters of the 12th New York Film Festival", "10914": "The Illustrated Alain Delon", "11120": "Thomas Hart Benton and “The Grapes of Wrath”", "11084": "The Action-Packed Posters of Mort Künstler", "11057": "An Interview with Kenny Gravillis", "10656": "Heinz Edelmann and the \"Grosses Kino\" Exhibition", "10622": "The Posters of the 11th New York Film Festival", "10598": "The Title Treatment Hall of Fame", "10562": "The Film Posters of Mihajlo Arsovski", "10532": "The Top Ten Favorite Posters of Maks Bereski, aka Plakiat", "10439": "The Illustrated Claudia Cardinale", "10404": "The Best Movie Posters of 2022", "10392": "Park Chan-wook Fan Art", "10349": "100-Year-Old Swedish Linocut Posters", "10713": "Sergei Parajanov at 100", "10681": "The Best Movie Posters of 2023", "10854": "An Interview with Dawn Baillie", "10803": "The Posters of Eiko Ishioka and Haruo Takino", "10316": "The Posters of the 10th New York Film Festival", "10260": "A King Vidor Retrospective", "10243": "“The Act of Coming Out” and the Art of Caspar Newbolt"};
   const POSTER_DATES = {"11498": "2026-12-18", "11472": "2026-11-13", "11449": "2026-10-16", "11434": "2026-09-25", "11418": "2026-08-21", "11399": "2026-07-17", "11384": "2026-06-19", "11362": "2026-05-15", "11341": "2026-04-24", "11320": "2026-03-13", "11305": "2026-02-06", "11251": "2025-11-07", "11169": "2025-07-25", "11157": "2025-07-04", "11360": "2026-06-23", "11351": "2026-05-05", "11338": "2026-04-24", "11334": "2026-04-17", "11327": "2026-04-12", "11321": "2026-03-06", "11271": "2025-12-05", "10522": "2023-05-12", "10499": "2023-04-14", "10481": "2023-04-07", "10474": "2023-03-21", "10143": "2022-05-19", "10166": "2022-05-07", "10103": "2022-05-04", "11024": "2025-01-10", "10975": "2024-11-22", "10986": "2024-11-20", "10974": "2024-11-06", "10949": "2024-10-15", "10944": "2024-10-04", "10935": "2024-09-25", "10916": "2024-09-11", "11142": "2025-06-11", "11118": "2025-05-13", "11107": "2025-04-29", "11099": "2025-04-16", "11086": "2025-04-02", "11087": "2025-04-01", "11010": "2025-04-01", "11058": "2025-02-21", "11059": "2025-02-19", "11045": "2025-02-01", "10636": "2023-10-13", "10356": "2023-01-03", "10394": "2022-12-23", "10357": "2022-12-13", "10375": "2022-11-11", "10344": "2022-11-02", "10758": "2024-03-15", "10756": "2024-03-15", "10904": "2024-08-21", "10903": "2024-08-16", "10876": "2024-08-07", "10885": "2024-07-24", "10862": "2024-07-10", "10861": "2024-07-01", "10834": "2024-06-07", "10839": "2024-06-06", "10835": "2024-06-04", "10809": "2024-05-24", "10819": "2024-05-20", "10292": "2022-09-09", "10306": "2022-09-09", "10282": "2022-08-23", "10258": "2022-08-17", "10255": "2022-08-02", "11444": "2026-10-12", "11410": "2026-08-11", "11392": "2026-07-24", "11375": "2026-07-07", "11250": "2025-11-14", "11208": "2025-09-26", "11269": "2025-12-05", "10493": "2023-05-05", "10198": "2022-05-27", "10994": "2024-12-06", "10951": "2024-10-18", "10924": "2024-09-27", "10914": "2024-09-13", "11120": "2025-05-23", "11084": "2025-03-28", "11057": "2025-02-28", "10656": "2023-11-03", "10622": "2023-09-29", "10598": "2023-08-18", "10562": "2023-07-21", "10532": "2023-06-16", "10439": "2023-02-03", "10404": "2022-12-16", "10392": "2022-12-09", "10349": "2022-10-21", "10713": "2024-01-26", "10681": "2023-12-15", "10854": "2024-07-05", "10803": "2024-05-17", "10316": "2022-09-30", "10260": "2022-08-05", "10243": "2022-07-22"};
@@ -4290,8 +4321,8 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   // Bookmarks for the Discover items that are not films (films have the watchlist instead); only in the opened feed, not on the board
   // Trailers are saved as 'tr:<film id>' (the film itself goes on the watchlist)
   function discItem(id){ if(/^tr:\d+$/.test(id)){ const n = +id.slice(3), w = WATCH.find(x => x.id === n) || WATCH_MORE.find(x => x.id === n), f = critFilm(n); return f ? { ...(w || {}), id, trailer:true, f, t:f.t, st:f.st } : null; }
-    return SEVENS.find(x => x.id === id) || PSHOWS.find(x => x.id === id) || POSTERS.find(x => x.id === id) || null; }
-  function discKind(w){ return w.trailer ? 'Trailer' : w.seven ? (w.id.startsWith('nb:') ? 'Notebook video' : '7 Perfect Seconds') : w.a === 11498 ? 'Best posters of 2026' : POSTER_SERIES[w.a] || 'Poster of the week'; }
+    return SHORTS.find(x => x.id === id) || PSHOWS.find(x => x.id === id) || POSTERS.find(x => x.id === id) || null; }
+  function discKind(w){ return w.trailer ? 'Trailer' : w.seven ? (w.clip ? w.sub : w.id.startsWith('nb:') ? 'Notebook video' : '7 Perfect Seconds') : w.a === 11498 ? 'Best posters of 2026' : POSTER_SERIES[w.a] || 'Poster of the week'; }
   const dzBm = id => `<button class="dz-bm ${dSaved.has(id) ? 'on' : ''}" data-bm="${esc(id)}" aria-label="Save">${dSaved.has(id) ? WICON.bmOn : WICON.bm}</button>`;   // board tiles and the image viewer
   const bmBtn = id => `<button class="bm ${dSaved.has(id) ? 'on' : ''}" data-bm="${esc(id)}" aria-label="Save"><span class="ic">${dSaved.has(id) ? WICON.bmOn : WICON.bm}</span>Save</button>`;
   function toggleBm(id){
@@ -4315,11 +4346,13 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     // Every image post is in the feed, newest first (oldest at the bottom), spread evenly between the trailers, with a 7s clip after every other trailer
     const pics = PSHOWS.slice().sort((x, y) => (POSTER_DATES[x.a] || '').localeCompare(POSTER_DATES[y.a] || ''));   // oldest first, so pop() takes the newest
     // The picked trailers, plus enough catalogue trailers (a fresh random set each visit) for a row of two film tiles per image post
-    const extra = shuffle(WATCH_MORE).slice(0, Math.max(0, (PSHOWS.length + SEVENS.length + 2) * 2 - WATCH.length));
+    const extra = shuffle(WATCH_MORE).slice(0, Math.max(0, (PSHOWS.length + SHORTS.length + 2) * 2 - WATCH.length));
     const trs = shuffle([...WATCH, ...extra].map(w => ({ ...w, f:critFilm(w.id) })).filter(w => w.f));
+    let deck = [];   // deal the shorts from a shuffled deck, so each one shows before any repeats
+    const nextShort = () => { if(!deck.length){ deck = shuffle(SHORTS); if(deck[0] === last && deck.length > 1) deck.push(deck.shift()); } return deck.shift(); };
     trs.forEach((t, n) => {
       out.push(t);
-      if(n % 2 === 0){ const pool = SEVENS.filter(x => x !== last); last = pool[Math.floor(Math.random() * pool.length)]; out.push(last); }
+      if(n % 2 === 0){ last = nextShort(); out.push(last); }
       for(let k = Math.ceil(pics.length / (trs.length - n)); k > 0 && pics.length; k--) out.push(pics.pop());
     });
     out.push(...pics.reverse());
@@ -4368,11 +4401,11 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
         </div>
         <div class="bar"><i></i></div>
       </section>` : w.seven ? `
-      <section class="wv s7" data-i="${i}" data-id="${esc(w.id)}">
+      <section class="wv s7${w.vert ? ' vert' : ''}${autoPlays(w) ? ' auto' : ''}" data-i="${i}" data-id="${esc(w.id)}">
         <img class="poster" alt="">
         <video playsinline muted preload="none" data-src="${esc(w.u)}"></video>
         <div class="shade"></div><div class="paused">${WICON.play}</div>
-        <div class="info"><h2 class="s7t">${esc(w.t)}</h2></div>
+        <div class="info">${w.clip ? `<div class="k">${esc(w.sub.toUpperCase())}</div>` : ''}<h2 class="s7t">${esc(w.t)}</h2></div>
         <div class="rail2">
           <button class="lk ${wLikes.has(w.id) ? 'on' : ''}" data-lk="${esc(w.id)}"><span class="ic">${WICON.heart}</span>Like</button>
           ${bmBtn(w.id)}
@@ -4444,17 +4477,19 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     const seen = new Set(), q = [];   // the feed repeats the short clips between trailers; the board shows each once
     list.forEach((w, i) => { if(!seen.has(w.id)){ seen.add(w.id); q.push(i); } });
     // 7 Perfect Seconds clips (square) and the Notebook poster tiles are spread evenly between the trailers, alternating.
-    const isNb = i => String(list[i].id).startsWith('nb:');   // landscape Notebook shorts (Tricks of the Trade) always take a 16:9 tile
-    const isSeven = i => list[i].seven && !isNb(i), isBig = i => isSeven(i) || list[i].pic;
+    const isNb = i => isWide(list[i]);   // landscape shorts (Tricks of the Trade, making-ofs, Posteritati) always take a 16:9 tile
+    const isSeven = i => list[i].seven && !isNb(i) && !list[i].vert, isBig = i => isSeven(i) || list[i].pic;
+    // films and vertical clips share the two-column rows
     const sevens = q.filter(isSeven), pics = q.filter(i => list[i].pic), rest = q.filter(i => !isBig(i) && !isNb(i)), nbs = q.filter(isNb), bigs = [], blocks = [];
-    while(sevens.length || pics.length){ if(sevens.length) bigs.push(sevens.shift()); if(pics.length) bigs.push(pics.shift()); }
+    const lead = nbs.splice(0, 1);   // the first landscape short (the feed's opener) comes after the first row
+    while(sevens.length || pics.length || nbs.length){ if(sevens.length) bigs.push(sevens.shift()); if(nbs.length) bigs.push(nbs.shift()); if(pics.length) bigs.push(pics.shift()); }
     // Film trailers in two-column rows, then the next 7s clips / posters; Notebook shorts take a full-width 16:9 tile
     let g = 0;
     while(rest.length || bigs.length){   // a row of two film trailers, then one big tile: every cream block sits between film rows
       const pair = rest.splice(0, 2);
       if(pair.length) blocks.push({ grid:pair });
-      if(++g === 1 && nbs.length){ nbs.splice(0).forEach(i => blocks.push({ big:i, wide:true })); continue; }   // the Notebook short, then films again
-      if(bigs.length) blocks.push({ big:bigs.shift() });
+      if(++g === 1 && lead.length){ blocks.push({ big:lead[0], wide:true }); continue; }   // the Notebook short, then films again
+      if(bigs.length){ const b = bigs.shift(); blocks.push({ big:b, wide:isNb(b) }); }
     }
     nbs.forEach(i => blocks.push({ big:i, wide:true }));
     const over = (t, sub, tt) => `<div class="dz-o">${tt ? `<img class="dz-tt" loading="lazy" src="${esc(sz(tt, 400))}" alt="${esc(t)}">` : `<div class="dz-c">${esc(t)}</div>`}<div class="dz-s">${sub}</div></div>`;
@@ -4464,11 +4499,11 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
         return `<div class="dz-t pic dz-big dz-poster" data-dz-art="${w.a}" role="button" tabindex="0" aria-label="View ${esc(w.t)} full screen"><div class="dz-ph"><div><div class="h">${head}</div><div class="d">${when}</div></div>${dzBm(w.id)}</div><div class="dz-pm"><div class="dz-sl">${sl.map((p, n) => `<img loading="${n ? 'lazy' : 'eager'}" src="${esc(p.u)}" alt="${esc(p.c || cap)}">`).join('')}</div></div>${sl.length > 1 ? `<div class="dz-dots">${sl.map((_, n) => `<i class="${n ? '' : 'on'}"></i>`).join('')}</div>` : ''}${w.a === 11498 || !cap ? '' : `<div class="dz-c">${esc(cap)}</div>`}</div>`;
       }
       const t = w.seven ? w.t : w.f.t, img = w.seven ? w.st : w.f.st;
-      const sub = w.seven ? (w.id.startsWith('nb:') ? esc(w.sub || 'Notebook video') : '7 Perfect Seconds') : [w.f.d, big && w.f.y].filter(Boolean).map(esc).join(' · ');
-      const s7 = w.seven && !w.id.startsWith('nb:');   // only 7 Perfect Seconds play by themselves; trailers and the Notebook video wait for a tap
-      return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + (w.seven ? sub : 'Trailer' + (sub ? ' · ' + sub : '')))}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt=""${!w.seven && FOCAL[w.f.id] ? ` style="object-position:${FOCAL[w.f.id][0] * 100}% ${FOCAL[w.f.id][1] * 100}%"` : ''}>${w.seven ? dzBm(w.id) : ''}
-        <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${w.seven && !w.id.startsWith('nb:') ? '' : over(s7 ? t : t.toUpperCase(), sub, w.seven ? '' : w.tt || critTT(w.f))}</div></div>`; };
-    $('#vDisc').innerHTML = lzHTML(`<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments and posters from the Notebook</p></div>
+      const sub = w.seven ? (w.clip ? esc(w.sub) : w.id.startsWith('nb:') ? esc(w.sub || 'Notebook video') : '7 Perfect Seconds') : [w.f.d, big && w.f.y].filter(Boolean).map(esc).join(' · ');
+      const s7 = autoPlays(w);   // only 7 Perfect Seconds and vertical clips play by themselves; trailers and landscape shorts wait for a tap
+      return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 && !w.vert ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + (w.seven ? sub : 'Trailer' + (sub ? ' · ' + sub : '')))}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt=""${!w.seven && FOCAL[w.f.id] ? ` style="object-position:${FOCAL[w.f.id][0] * 100}% ${FOCAL[w.f.id][1] * 100}%"` : ''}>${w.seven ? dzBm(w.id) : ''}
+        <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${s7 && !w.clip ? '' : over(s7 && !w.clip ? t : t.toUpperCase(), sub, w.seven ? '' : w.tt || critTT(w.f))}</div></div>`; };
+    $('#vDisc').innerHTML = lzHTML(`<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments, behind the scenes and posters from the Notebook</p></div>
       ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true, b.wide)).join('')}`);
     $('#vDisc').onclick = e => { const bm = e.target.closest('[data-bm]'); if(bm){ e.stopPropagation(); toggleBm(bm.dataset.bm); return; }
       const a = e.target.closest('[data-dz-art]'); if(a){ const sl = a.querySelector('.dz-sl'); openViewer(+a.dataset.dzArt, sl ? Math.round(sl.scrollLeft / sl.clientWidth) : 0); return; } const t = e.target.closest('[data-dz]'); if(t) openFeed(+t.dataset.dz); };
@@ -4671,9 +4706,9 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     picT = setTimeout(() => { if(+sec.dataset.i === wCur && wLive()) wNext(); }, 8000 * (1 - done / 100));
     wUiWake();
   }
-  // In the feed only 7 Perfect Seconds play by themselves; a trailer or the Notebook video plays once tapped (on the board or here)
+  // In the feed only 7 Perfect Seconds and vertical clips play by themselves; a trailer or a landscape short plays once tapped (on the board or here)
   const wTapped = new Set();
-  const wAuto = sec => sec.classList.contains('s7') && !sec.dataset.id.startsWith('nb:') || wTapped.has(+sec.dataset.i);
+  const wAuto = sec => sec.classList.contains('auto') || wTapped.has(+sec.dataset.i);
   function wFocus(i){
     if(i === wCur) return; wCur = i;
     clearTimeout(picT);
