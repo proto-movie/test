@@ -448,7 +448,7 @@
   .iv-act .dz-bm{ position:static; width:36px; height:36px; background:rgba(24,20,15,.08); color:#111; }
   /* Save buttons on Discover tiles */
   .dz-bm{ position:absolute; left:8px; top:8px; z-index:2; width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.45); color:#fff; display:flex; align-items:center; justify-content:center; }
-  .dz-bm svg{ width:16px; height:16px; } .dz-big .dz-bm{ width:34px; height:34px; left:10px; top:10px; }
+  .dz-bm svg{ width:16px; height:16px; } .dz-7v .dz-bm{ top:auto; bottom:8px; }   /* keep clear of the 7 Perfect Seconds card's title */ .dz-big .dz-bm{ width:34px; height:34px; left:10px; top:10px; }
   .dz-ph{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; } .dz-ph .dz-bm{ position:static; flex-shrink:0; width:34px; height:34px; background:rgba(24,20,15,.08); color:#111; margin:-4px -4px 0 0; }
   .dz-t[role="button"]{ cursor:pointer; }
   .iv-go{ margin-top:12px; height:36px; padding:0 16px; border-radius:18px; background:#111; color:#fff; font-size:13.5px; font-weight:500; display:inline-flex; align-items:center; gap:6px; }
@@ -4269,11 +4269,27 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   };
   let wMuted = store.get('watchMuted', false), wAutoMuted = false, wCur = -1, wObs = null;
   let wLikes = new Set(store.get('watchLikes', []));
-  // 7 Perfect Seconds (MUBI Presents): short square countdown pieces, mixed in among the trailers
+  // 7 Perfect Seconds (MUBI Presents): the released 9:16 countdown cards from MUBI's YouTube Shorts, mixed in among the trailers.
+  // Tall: two-column tiles on the board (the 2:3 crop keeps the card's title), fitted whole in the feed
   const SEVENS = [
-    { id:'7s:2001', t:'2001: A Space Odyssey', y:1968, slug:'2001-a-space-odyssey' },
-    { id:'7s:casablanca', t:'Casablanca', y:1942, slug:'casablanca' },
-    { id:'7s:steamboat', t:'Steamboat Bill, Jr.', y:1928, slug:'steamboat-bill-jr' },
+    { id:'7s:ikiru', t:'Ikiru', d:'Akira Kurosawa', y:1952, slug:'ikiru', tall:true },
+    { id:'7s:lawrence-of-arabia', t:'Lawrence of Arabia', d:'David Lean', y:1962, slug:'lawrence-of-arabia', tall:true },
+    { id:'7s:fanny-and-alexander', t:'Fanny and Alexander', d:'Ingmar Bergman', y:1983, slug:'fanny-and-alexander', tall:true },
+    { id:'7s:great-pumpkin-charlie-brown', t:'It’s the Great Pumpkin, Charlie Brown', d:'Bill Melendez', y:1966, slug:'great-pumpkin-charlie-brown', tall:true },
+    { id:'7s:dr-no', t:'Dr. No', d:'Terence Young', y:1962, slug:'dr-no', tall:true },
+    { id:'7s:faust', t:'Faust', d:'F.W. Murnau', y:1926, slug:'faust', tall:true },
+    { id:'7s:portrait-of-a-lady-on-fire', t:'Portrait of a Lady on Fire', d:'Céline Sciamma', y:2019, slug:'portrait-of-a-lady-on-fire', tall:true },
+    { id:'7s:in-the-mood-for-love', t:'In the Mood for Love', d:'Wong Kar Wai', y:2000, slug:'in-the-mood-for-love', tall:true },
+    { id:'7s:a-brighter-summer-day', t:'A Brighter Summer Day', d:'Edward Yang', y:1991, slug:'a-brighter-summer-day', tall:true },
+    { id:'7s:ran', t:'Ran', d:'Akira Kurosawa', y:1985, slug:'ran', tall:true },
+    { id:'7s:superman', t:'Superman', d:'Richard Donner', y:1978, slug:'superman', tall:true },
+    { id:'7s:la-jetee', t:'La Jetée', d:'Chris Marker', y:1962, slug:'la-jetee', tall:true },
+    { id:'7s:ohayo', t:'Ohayō', d:'Yasujirō Ozu', y:1959, slug:'ohayo', tall:true },
+    { id:'7s:casablanca-final', t:'Casablanca', d:'Michael Curtiz', y:1942, slug:'casablanca-final', tall:true },
+    { id:'7s:the-wizard-of-oz', t:'The Wizard of Oz', d:'Victor Fleming', y:1939, slug:'the-wizard-of-oz', tall:true },
+    { id:'7s:sunrise', t:'Sunrise', d:'F.W. Murnau', y:1927, slug:'sunrise', tall:true },
+    { id:'7s:a-dogs-life', t:'A Dog’s Life', d:'Charlie Chaplin', y:1918, slug:'a-dogs-life', tall:true },
+    { id:'7s:arrival-of-a-train', t:'The Arrival of a Train at La Ciotat Station', d:'Lumière Brothers', y:1896, slug:'arrival-of-a-train', tall:true },
     { id:'nb:split-diopters', t:'Tricks of the Trade', sub:'Split Diopters', slug:'split-diopters' }   // landscape Notebook short, in the same random pool
   ].map(x => ({ ...x, seven:true, u:'7s/web/' + x.slug + '.mp4', st:'7s/web/' + x.slug + '.jpg' }));
   // MUBI's own videos from YouTube and TikTok (in clips/): Posteritati picks, making-ofs, games and moments.
@@ -4478,8 +4494,8 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     list.forEach((w, i) => { if(!seen.has(w.id)){ seen.add(w.id); q.push(i); } });
     // 7 Perfect Seconds clips (square) and the Notebook poster tiles are spread evenly between the trailers, alternating.
     const isNb = i => isWide(list[i]);   // landscape shorts (Tricks of the Trade, making-ofs, Posteritati) always take a 16:9 tile
-    const isSeven = i => list[i].seven && !isNb(i) && !list[i].vert, isBig = i => isSeven(i) || list[i].pic;
-    // films and vertical clips share the two-column rows
+    const isSeven = i => list[i].seven && !isNb(i) && !list[i].vert && !list[i].tall, isBig = i => isSeven(i) || list[i].pic;
+    // films, vertical clips and the tall 7 Perfect Seconds share the two-column rows
     const sevens = q.filter(isSeven), pics = q.filter(i => list[i].pic), rest = q.filter(i => !isBig(i) && !isNb(i)), nbs = q.filter(isNb), bigs = [], blocks = [];
     const lead = nbs.splice(0, 1);   // the first landscape short (the feed's opener) comes after the first row
     while(sevens.length || pics.length || nbs.length){ if(sevens.length) bigs.push(sevens.shift()); if(nbs.length) bigs.push(nbs.shift()); if(pics.length) bigs.push(pics.shift()); }
@@ -4501,7 +4517,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
       const t = w.seven ? w.t : w.f.t, img = w.seven ? w.st : w.f.st;
       const sub = w.seven ? (w.clip ? esc(w.sub) : w.id.startsWith('nb:') ? esc(w.sub || 'Notebook video') : '7 Perfect Seconds') : [w.f.d, big && w.f.y].filter(Boolean).map(esc).join(' · ');
       const s7 = autoPlays(w);   // only 7 Perfect Seconds and vertical clips play by themselves; trailers and landscape shorts wait for a tap
-      return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 && !w.vert ? ' dz-sq' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + (w.seven ? sub : 'Trailer' + (sub ? ' · ' + sub : '')))}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt=""${!w.seven && FOCAL[w.f.id] ? ` style="object-position:${FOCAL[w.f.id][0] * 100}% ${FOCAL[w.f.id][1] * 100}%"` : ''}>${w.seven ? dzBm(w.id) : ''}
+      return `<div class="dz-t vid${cls}${s7 ? ' dz-auto' : ''}${big && s7 && !w.vert && !w.tall ? ' dz-sq' : ''}${w.tall ? ' dz-7v' : ''}" data-dz="${i}" role="button" tabindex="0" aria-label="${esc(t + ' · ' + (w.seven ? sub : 'Trailer' + (sub ? ' · ' + sub : '')))}"><div class="dz-m"><img loading="lazy" src="${esc(img)}" alt=""${!w.seven && FOCAL[w.f.id] ? ` style="object-position:${FOCAL[w.f.id][0] * 100}% ${FOCAL[w.f.id][1] * 100}%"` : ''}>${w.seven ? dzBm(w.id) : ''}
         <video muted playsinline loop preload="none" data-src="${esc(w.u)}"></video><span class="play">${WICON.play}</span>${s7 && !w.clip ? '' : over(s7 && !w.clip ? t : t.toUpperCase(), sub, w.seven ? '' : w.tt || critTT(w.f))}</div></div>`; };
     $('#vDisc').innerHTML = lzHTML(`<div class="dz-head"><h1>Discover</h1><p>Trailers, film moments, behind the scenes and posters from the Notebook</p></div>
       ${blocks.map(b => b.grid ? `<div class="dz-grid">${b.grid.map(i => tile(i)).join('')}</div>` : tile(b.big, true, b.wide)).join('')}`);
