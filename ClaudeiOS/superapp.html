@@ -448,7 +448,7 @@
   .iv-act .dz-bm{ position:static; width:36px; height:36px; background:rgba(24,20,15,.08); color:#111; }
   /* Save buttons on Discover tiles */
   .dz-bm{ position:absolute; left:8px; top:8px; z-index:2; width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.45); color:#fff; display:flex; align-items:center; justify-content:center; }
-  .dz-bm svg{ width:16px; height:16px; } .dz-7v .dz-bm{ top:auto; bottom:8px; }   /* keep clear of the 7 Perfect Seconds card's title */ .dz-big .dz-bm{ width:34px; height:34px; left:10px; top:10px; }
+  .dz-bm svg{ width:16px; height:16px; } .dz-7v .dz-bm{ top:auto; bottom:8px; } .dz-big.dz-7v .dz-m{ aspect-ratio:2/3; } .dz-big.dz-7v .dz-bm{ top:auto; bottom:10px; }   /* keep clear of the 7 Perfect Seconds card's title */ .dz-big .dz-bm{ width:34px; height:34px; left:10px; top:10px; }
   .dz-ph{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; } .dz-ph .dz-bm{ position:static; flex-shrink:0; width:34px; height:34px; background:rgba(24,20,15,.08); color:#111; margin:-4px -4px 0 0; }
   .dz-t[role="button"]{ cursor:pointer; }
   .iv-go{ margin-top:12px; height:36px; padding:0 16px; border-radius:18px; background:#111; color:#fff; font-size:13.5px; font-weight:500; display:inline-flex; align-items:center; gap:6px; }
@@ -4270,7 +4270,7 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
   let wMuted = store.get('watchMuted', false), wAutoMuted = false, wCur = -1, wObs = null;
   let wLikes = new Set(store.get('watchLikes', []));
   // 7 Perfect Seconds (MUBI Presents): the released 9:16 countdown cards from MUBI's YouTube Shorts, mixed in among the trailers.
-  // Tall: two-column tiles on the board (the 2:3 crop keeps the card's title), fitted whole in the feed
+  // Tall: always a full-width tile on the board (the 2:3 crop keeps the card's title), fitted whole in the feed
   const SEVENS = [
     { id:'7s:ikiru', t:'Ikiru', d:'Akira Kurosawa', y:1952, slug:'ikiru', tall:true },
     { id:'7s:lawrence-of-arabia', t:'Lawrence of Arabia', d:'David Lean', y:1962, slug:'lawrence-of-arabia', tall:true },
@@ -4494,8 +4494,8 @@ function fitColTitles(){ requestAnimationFrame(() => document.querySelectorAll('
     list.forEach((w, i) => { if(!seen.has(w.id)){ seen.add(w.id); q.push(i); } });
     // 7 Perfect Seconds clips (square) and the Notebook poster tiles are spread evenly between the trailers, alternating.
     const isNb = i => isWide(list[i]);   // landscape shorts (Tricks of the Trade, making-ofs, Posteritati) always take a 16:9 tile
-    const isSeven = i => list[i].seven && !isNb(i) && !list[i].vert && !list[i].tall, isBig = i => isSeven(i) || list[i].pic;
-    // films, vertical clips and the tall 7 Perfect Seconds share the two-column rows
+    const isSeven = i => list[i].seven && !isNb(i) && !list[i].vert, isBig = i => isSeven(i) || list[i].pic;
+    // films and vertical clips share the two-column rows; 7 Perfect Seconds always take a full-width tile
     const sevens = q.filter(isSeven), pics = q.filter(i => list[i].pic), rest = q.filter(i => !isBig(i) && !isNb(i)), nbs = q.filter(isNb), bigs = [], blocks = [];
     const lead = nbs.splice(0, 1);   // the first landscape short (the feed's opener) comes after the first row
     while(sevens.length || pics.length || nbs.length){ if(sevens.length) bigs.push(sevens.shift()); if(nbs.length) bigs.push(nbs.shift()); if(pics.length) bigs.push(pics.shift()); }
